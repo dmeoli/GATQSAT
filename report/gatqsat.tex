@@ -36,7 +36,8 @@
 
 \title{Graph Attention in a\\ Learned Branching Heuristic for {SAT}}
 \author{Antonio Frangioni\\
-        Dipartimento di Informatica, Universit{\`a} di Pisa\\
+        Dipartimento di Informatica, Universit{\`a} di Pisa and\\
+        Vanguard, Universit\'e Mohammed VI Polytechnique \\
         {\tt frangio@di.unipi.it}
         %
         \and
@@ -132,9 +133,18 @@ than (or different from) the training ones. This model has been extended with
 new graph representations and with ``restricted'' heuristics that query the
 network on part of the decisions only \cite{Shirokikh2023}, and
 \cite{Mojzisek2026} studies how much of the reported gains depends on the
-experimental choices around the method. Graph attention
-\cite{Velickovic2018,Brody2022} appears in some of the works above but, to the
-best of our knowledge, not inside the core block of Graph-Q-SAT.
+experimental choices around the method, while SAT-ACT \cite{Sun2026} learns the
+branching of CaDiCaL by supervision from the outcomes of independent rollouts
+(instead of by reinforcement) and is compared with Graph-Q-SAT. Graph attention
+\cite{Velickovic2018,Brody2022} has also been used in learning for SAT. In
+\cite{Jaszczur2019} a form of attention is added to a message-passing network
+trained by supervision to choose the branching literal of DPLL and CDCL, and it
+improves the predictions in most (but not all) of the settings tried; NeuroDual \cite{Farooque2024} scores the variables of an instance with a
+graph attention network to set the order of the decisions of MiniSat, and
+SAT-GATv2 \cite{ChangLiu2025} adds attention layers to a model that predicts
+satisfiability as NeuroSAT does. However, to the best of our knowledge,
+attention has not been used inside the core block of Graph-Q-SAT, i.e., in a
+heuristic learned by reinforcement and queried at each decision.
 
 \smallskip
 \noindent
