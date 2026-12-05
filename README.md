@@ -79,11 +79,13 @@ python paper_numbers.py   # the note: with restarts on graph coloring, without o
 python paper_numbers.py --baseline no_restarts     # or with_restarts, best, stronger
 python paper_numbers.py --latex                    # the rows of the four tables of the note
 
-# tables + figures from the same logs (OUT_ROOT: where the logs are; PAPER_IMG_DIR
-# and --out-dir to write the figures next to the note)
-OUT_ROOT=<logs> python make_plots.py --out-dir report/img
-OUT_ROOT=<logs> PAPER_IMG_DIR=report/img python paper_analysis.py
-OUT_ROOT=<logs> CKPT_ROOT=<checkpoints> PAPER_IMG_DIR=report/img python transfer_study.py
+# the figures of the note from the logs in runs/ (the scripts also write a few
+# figures that the note does not use)
+python make_plots.py --out-dir report/img
+PAPER_IMG_DIR=report/img python paper_analysis.py
+PAPER_IMG_DIR=report/img python transfer_study.py --plot-only
+# the evaluations of the transfer study (OUT_ROOT: where to write their logs)
+OUT_ROOT=<logs> CKPT_ROOT=<checkpoints> python transfer_study.py
 ```
 
 ### Weighted MaxSAT in the branch and bound of SMS++

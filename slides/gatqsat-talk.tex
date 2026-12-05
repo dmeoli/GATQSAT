@@ -250,7 +250,7 @@
       \begin{itemize}
         \item The model drives MiniSat without restarts; the denominator is the stronger
               MiniSat on each family (except \texttt{uuf100-430}, cf. the note): with restarts on coloring (up to 26\% fewer
-              iterations), without on uniform random 3-SAT (2.2 to 2.9 times fewer at 250
+              iterations in total), without on uniform random 3-SAT (2.2 to 2.9 times fewer at 250
               variables).
         \item 100 test instances per family (101 on \texttt{flat150-360}); graph coloring from 30 to 200 nodes, trained
               on 50.
@@ -434,8 +434,8 @@
     \item A Graph-Q-SAT as large as GAT-Q-SAT did not close the gap, attention in place
           of the sum was below Graph-Q-SAT everywhere, and attention in the pooling did not
           improve GAT-Q-SAT.
-    \item On satisfiable uniform random 3-SAT Graph-Q-SAT was clearly superior, where there
-          is no structure for the attention to weight.
+    \item On satisfiable uniform random 3-SAT Graph-Q-SAT was better with both training families,
+          possibly because there is little structure for the attention to weight.
     \item Limits: five seeds per model (two per control, three for pool) do not resolve differences of a
           few tenths; neither model is competitive with MiniSat in time; the largest SATLIB
           instances (e.g., bounded model checking) are beyond the size I could evaluate.
