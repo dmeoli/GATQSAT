@@ -437,7 +437,7 @@
     \item On satisfiable uniform random 3-SAT Graph-Q-SAT was better at both training sizes,
           possibly because there is little structure for the attention to weight.
     \item Limits: five seeds per model (two per control, three for pool) do not resolve differences of a
-          few tenths; neither model is competitive with MiniSat in time; the largest SATLIB
+          few tenths; the controls do not match the two message-passing steps that the attention layers add; neither model is competitive with MiniSat in time; the largest SATLIB
           instances (e.g., bounded model checking) are beyond the size I could evaluate.
   \end{itemize}
   \vfill

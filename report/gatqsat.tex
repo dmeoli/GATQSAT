@@ -47,7 +47,7 @@
         {\tt donato.meoli@outlook.com}
         }
 
-\date{\today}
+\date{}
 
 \begin{document}
 \maketitle
@@ -265,7 +265,7 @@ graph representation of section~\ref{sec:gqsat}.
 
 \smallskip
 \noindent
-All the runs of this note use the configuration of \cite{Kurin2020}, which we
+All the runs of this note use the configuration of \cite{Kurin2020} (chosen there for Graph-Q-SAT, and used unchanged for GAT-Q-SAT and the other variants), which we
 list here since it is not repeated elsewhere. Training uses Adam \cite{Kingma2015} with a
 constant learning rate of $2\cdot 10^{-5}$, the discount is $\gamma = 0.99$,
 the replay buffer holds 20000 transitions and the minibatches have 64 of them.
@@ -460,7 +460,7 @@ input of the same size as with the sum. The vectors $\mathbf z_k$ and the biases
 $c_k$ add 483 parameters to the 71144 of
 Graph-Q-SAT. The first control has the capacity of GAT-Q-SAT without its
 attention, and the second one has the attention (in a simpler form) without
-the added capacity. However, a weighted mean such as \eqref{eq:attnagg} does not carry
+the added capacity. Neither of them, however, has the depth of GAT-Q-SAT: its two attention layers are two further steps of message passing over the whole graph in each application of the block, and hence, with $M = 4$, the messages along the edges reach a node of GAT-Q-SAT from nodes up to 12 edges away, against 4 in Graph-Q-SAT and in both controls (in all of them, the global attribute also brings to each node a mean over all the nodes). A difference between GAT-Q-SAT and the controls may therefore also be due to this longer propagation, which a Graph-Q-SAT with two further sum-aggregating layers in the same place (or with $M = 12$) would separate from the attention; we have not trained such a model. However, a weighted mean such as \eqref{eq:attnagg} does not carry
 the degree of the node, which the sum does, as the following lemma shows.
 The same fact is shown in \cite{Xu2019} for the plain mean and in \cite{ZhangXie2020} for attention aggregation in general, together with a remedy; the degree scalers of \cite{Corso2020} are another remedy, and the gated attention of \cite{Jaszczur2019}, which is not normalized, keeps the degree.
 
@@ -597,7 +597,7 @@ restarts takes in total up to 26\% fewer iterations than without (on
 \code{flat175-417}), although the median of the ratio over the instances (the point at cap $0$ in Figure~\ref{fig:flatpair}) is $1$ on all the families but \code{flat200-479} ($0.82$). On \code{uf250-1065} and \code{uuf250-1065}, instead, it
 takes 2.2 and 2.9 times more. We divide by the stronger of the two on each
 family (the one that takes fewer iterations in all), i.e., by MiniSat with restarts on graph coloring (as in
-\cite{Kurin2020}) and without restarts on uniform random 3-SAT. The one
+\cite{Kurin2020}; on the three smallest families the two totals are equal) and without restarts on uniform random 3-SAT. The one
 exception is \code{uuf100-430}, where the run with restarts takes 6\% fewer
 iterations but where the logs of the runs trained on random formulas record only the
 other one; hence, the MRIR reported there is slightly
@@ -674,7 +674,7 @@ degrades much less when the instances grow. The ranking also holds seed by
 seed on five of the eight families: on \code{flat75-180} and from
 \code{flat125-301} on, the lowest seed of GAT-Q-SAT is above the highest of
 Graph-Q-SAT ($1.68$ against $1.48$ on \code{flat200-479}, e.g.), whereas on the other three
-families the values of the two models overlap.
+families the values of the two models overlap. If the ten runs of one of these five families were exchangeable, the five of GAT-Q-SAT would all be above the others with probability $1/252$ (an exact one-sided rank-sum test, $p \approx 0.004$ on each family).
 
 \smallskip
 \noindent
@@ -1060,7 +1060,7 @@ neither model had seen. On satisfiable uniform random 3-SAT
 Graph-Q-SAT was better at both training sizes, possibly because there is little structure
 for the attention to weight. On the unsatisfiable formulas of the same
 generator, however, the two were level or GAT-Q-SAT was ahead on average (the two runs of each model differing widely). Also, on small-world coloring Graph-Q-SAT was ahead on the graphs closest to random ones, and neither model was of use close to the lattice. Within the limits of these experiments, the attention layers
-seem to make the learned heuristic less sensitive to the size of the instances of graph coloring, while under a change of structure the evidence is mixed (better on most SATLIB families and when trained on random formulas, worse on small-world coloring). These layers cost about 60\%
+seem to make the learned heuristic less sensitive to the size of the instances of graph coloring (for the one training size that we tried, and possibly also through the longer propagation that they add), while under a change of structure the evidence is mixed (better on most SATLIB families and when trained on random formulas, worse on small-world coloring). These layers cost about 60\%
 more parameters and a more expensive decision.
 
 \smallskip
@@ -1069,7 +1069,7 @@ Several limitations should be kept in mind. First, five training seeds per
 main model (two per control and three for GAT-Q-SAT pool) are enough for the larger differences
 but not for those of a few tenths of MRIR, which may well be within the
 variance of DQN training. Second, the controls tell the attention apart from the
-capacity only for the two forms that we tried: the loss of the degree is a
+capacity, but not from the two steps of message passing that the attention layers add (cf. section~\ref{sec:gat}), and only for the two forms that we tried: the loss of the degree is a
 plausible explanation of the failure of attention aggregation, but we have not
 tested it, e.g., by passing the degree to the weighted mean as a feature, or with the remedy of \cite{ZhangXie2020}. Third, on the instances used here neither model is competitive with MiniSat
 in running time, and the restricted heuristics that should reduce the cost of
@@ -1161,7 +1161,7 @@ logs, and with the same grouping, by \code{make\_plots.py}
 (Figures~\ref{fig:thesis} and~\ref{fig:gen}) and \code{transfer\_study.py}
 (Figures~\ref{fig:transfer} and~\ref{fig:sw}), which also runs the evaluations of
 section~\ref{sec:transfer}; those of the other sections are run by
-\code{reeval.sh}. All the logs are in the repository, next to each run
+\code{reeval.sh}. All the logs of the evaluations are in the repository, next to each run
 (\code{runs/<run>}, \code{runs/<run>/reeval} and \code{runs/<run>/transfer}), and therefore the
 tables and the figures can be regenerated without evaluating any model again.
 
