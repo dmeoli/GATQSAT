@@ -117,14 +117,14 @@ supervision, which shows that message passing \cite{Gilmer2017} over the graph
 of a formula captures some of its structure. The design choices of such networks,
 and their reading as continuous relaxations of MaxSAT, are studied in
 \cite{Mojzisek2026}. NeuroCore \cite{SelsamBjorner2019}
-predicts the variables that occur in unsatisfiable cores and uses the
-prediction to re-rank the VSIDS activities periodically, while NeuroBack
+predicts the variables that occur in unsatisfiable cores and periodically
+replaces the VSIDS activities by the prediction, while NeuroBack
 \cite{Wang2024} queries the network once, before the search, so that inference
 is paid offline. Other works learn heuristics for local search
-\cite{YolcuPoczos2019,Zhang2020}. Learning the branching rule by reinforcement
-goes back at least to \cite{LagoudakisLittman2001}, and the
+\cite{YolcuPoczos2019,Zhang2020}. Learning by reinforcement which branching rule to apply
+goes back at least to \cite{LagoudakisLittman2001}. With graph networks, branching heuristics have also been learned by reinforcement for quantified Boolean formulas \cite{Lederman2020}, for model counting \cite{Vaezipoor2021} and for the proof of unsatisfiability by DPLL \cite{Cameron2024}. The
 analogous problem for Mixed-Integer Programs has been approached with
-imitation learning and graph networks \cite{Khalil2016,Gasse2019} (cf.
+imitation learning \cite{Khalil2016}, also with graph networks \cite{Gasse2019} (cf.
 \cite{Bengio2021} for a survey of learning in combinatorial optimization).
 Graph-Q-SAT \cite{Kurin2020}, on which we build, represents the state of the
 search as the bipartite graph of the formula, and learns the action-value
@@ -133,19 +133,18 @@ function of the corresponding decision process with Deep Q-Learning (DQN)
 formulas of any size, and the heuristic can be evaluated on instances larger
 than (or different from) the training ones. This model has been extended with
 new graph representations and with ``restricted'' heuristics that query the
-network on part of the decisions only \cite{Shirokikh2023}. RLAF \cite{TonshoffGrohe2026} learns by reinforcement (with policy gradient) weights and polarities for all the variables, which a single forward pass gives to the branching heuristic of the solver before the search. SAT-ACT
+network on part of the decisions only \cite{Shirokikh2023}, and two graph networks with adversarial rewards are trained by reinforcement in \cite{Fournier2022} to guide the decisions of MiniSat. RLAF \cite{TonshoffGrohe2026} learns by reinforcement (with policy gradient) weights and polarities for all the variables, which a single forward pass gives to the branching heuristic of the solver before the search. SAT-ACT
 \cite{Sun2026} learns the
 branching of CaDiCaL by supervision from the outcomes of independent rollouts
-(instead of by reinforcement), and is compared with Graph-Q-SAT. Graph attention
+(instead of by reinforcement), and is compared with Graph-Q-SAT. So is ImitSAT \cite{Zhang2026}, which learns the branching of MiniSat by imitation of expert traces, with a Transformer that reads the formula and the decisions taken so far. Graph attention
 \cite{Velickovic2018,Brody2022} has also been used in learning for SAT. In
-\cite{Jaszczur2019} a form of attention is added to a message-passing network
-trained by supervision to choose the branching literal of DPLL and CDCL, and it
+\cite{Jaszczur2019} the mean that aggregates the messages of a message-passing network is replaced by a gated form of attention. The network is trained by supervision (on the satisfiability of the formula and of the formula with each literal set) to choose the branching literal of DPLL and CDCL, and the attention
 improves the predictions in most (but not all) of the settings tried. NeuroDual \cite{Farooque2024} scores the variables of an instance with a
-graph attention network to guide the decisions of MiniSat, and
+graph attention network trained by supervision to guide the decisions of MiniSat, and
 SAT-GATv2 \cite{ChangLiu2025} adds attention layers to a model that predicts
-satisfiability as NeuroSAT does. However, to the best of our knowledge,
-attention has not been used inside the core block of Graph-Q-SAT, i.e., in a
-heuristic learned by reinforcement and queried at each decision.
+satisfiability as NeuroSAT does. A policy learned by reinforcement and queried at each decision of a CDCL solver is also part of LangSAT \cite{Pan2025}, which does not specify the network that reads the graph. However, to the best of our knowledge,
+attention has not been used inside the core block of Graph-Q-SAT, i.e., in the
+message passing of a heuristic learned by reinforcement and queried at each decision.
 
 \smallskip
 \noindent
@@ -205,9 +204,9 @@ Process. Its state is the formula \eqref{eq:cnf} simplified by the current
 partial assignment (together with the clauses learned so far), and its actions
 are the pairs of an unassigned variable and a truth value. Transitions are
 computed by the solver itself (cf. \cite[section 3]{Kurin2020}): a step is one decision followed by all that the solver does until the next decision is needed (the propagation and any number of conflicts, each with its analysis and backjump). Hence, the
-transition is deterministic (given the internal state of the solver, which the state above does not show entirely) but known only by running it (the formula is
-first simplified by the variable elimination of MiniSat, which is part of the
-environment). A reward of $-0.1$
+transition is deterministic (given the internal state of the solver) but known only by running it (the formula is
+first simplified by the variable elimination of MiniSat \cite{EenBiere2005}, which is part of the
+environment). Strictly speaking, the process is only partially observed, since the graph below shows only a part of that state. A reward of $-0.1$
 is given at each non-terminal step and $0$ at termination, which makes the
 return a function of the length of the episode alone.
 
@@ -216,7 +215,7 @@ Let $\gamma \in (0, 1)$, and let an episode terminate after $T \ge 1$ steps,
 all of them decisions of the model.
 Then its discounted return is
 \begin{equation}\label{eq:return}
-  G_T \;=\; -0.1 \sum_{t=0}^{T-2} \gamma^t \;=\; -0.1\, \frac{1 - \gamma^{T-1}}{1 - \gamma} \, ,
+  R_T \;=\; -0.1 \sum_{t=0}^{T-2} \gamma^t \;=\; -0.1\, \frac{1 - \gamma^{T-1}}{1 - \gamma} \, ,
 \end{equation}
 which is strictly decreasing in $T$. Hence, on a given formula, of two
 deterministic policies the one that terminates in fewer steps has the larger
@@ -239,8 +238,8 @@ the steps of the model only. An episode that reaches the cap (see below) ends
 with one more step, in which VSIDS completes the search and which is also
 rewarded with $-0.1$. With a cap of $\bar T$ decisions its return is therefore
 $-0.1\,(1 - \gamma^{\bar T+1})/(1 - \gamma)$, smaller than that of any episode that
-the model ends within the cap, and the ordering of the lemma extends to these
-episodes.
+the model ends within the cap (and the same for all the episodes that reach
+the cap, whatever the number of decisions that VSIDS takes after it).
 
 \smallskip
 \noindent
@@ -248,7 +247,8 @@ The action-value function
 \begin{equation}\label{eq:bellman}
   Q^\star(s,a) = \mathbb{E}\big[\,r + \gamma \max_{a'} Q^\star(s',a')\,\big]
 \end{equation}
-(the second term being $0$ when $s'$ is terminal)
+where $r$ is the reward of the transition from $s$ to the next state $s'$ under $a$
+(the second term being $0$ when $s'$ is terminal),
 is approximated by a network $Q_\theta$ trained by DQN \cite{Mnih2015}, which
 minimizes the squared one-step temporal-difference error on minibatches drawn
 uniformly from a replay buffer, with the bootstrap target computed by a copy
@@ -271,7 +271,7 @@ list here since it is not repeated elsewhere. Training uses Adam with a
 constant learning rate of $2\cdot 10^{-5}$, the discount is $\gamma = 0.99$,
 the replay buffer holds 20000 transitions and the minibatches have 64 of them.
 One update is made every 4 transitions after the first 5000, and $\theta$ is copied
-into $\theta^-$ every 10 updates. Training stops after 50000 updates (about
+into $\theta^-$ every 10 updates. Training stops at the end of the episode in which the 50000th update is made (about
 $2\cdot 10^{5}$ transitions). The exploration rate $\varepsilon$ is $1$ for the
 first 5000 transitions, then decreases linearly (by $0.99/30000$ per
 transition) until transition 30000, where it is $0.175$. From there on it is
@@ -290,7 +290,7 @@ random 3-SAT (as in the respective configurations of \cite{Kurin2020}).
 
 The state is represented \cite{Kurin2020} as a bipartite graph whose nodes are
 the unassigned variables and the clauses (original and learned) that are not
-yet satisfied, each clause restricted to its literals that are not false. (The variables eliminated by the preprocessing of MiniSat are unassigned, and hence they remain in the graph as isolated nodes, which the model may choose while VSIDS never does.) There
+yet satisfied, each clause restricted to its literals that are not false. (A variable all of whose clauses are satisfied remains in the graph as an isolated node; among these are the variables eliminated by the preprocessing of MiniSat, which the model may choose while VSIDS never does.) There
 is an edge between a variable and each clause in which it occurs (stored in
 both directions). Node features are 2-dimensional one-hot vectors that
 distinguish the two kinds of node, edge features encode in the same way the
@@ -322,7 +322,7 @@ embeddings, and $\phi^e$, $\phi^v$ and $\phi^u$ are perceptrons with one hidden
 layer of 64 units and outputs of size 64, each followed by a ReLU and a layer
 normalization. Finally, a decoder of the same form as the encoder maps the
 embedding of each variable node to 32 components, and a linear layer maps
-these to the two $Q$-values of the node. Since the weights are shared across
+these to the two $Q$-values of the node. (The decoder also maps the edges and the global attribute, but these outputs are not used.) Since the weights are shared across
 the nodes and across the $M$ rounds, one set of them applies to a formula with
 any number of variables and clauses. With this configuration the network has
 71144 parameters.
@@ -387,7 +387,7 @@ GAT-Q-SAT inserts two graph attention layers \cite{Velickovic2018} in the core
 block, between the node update and the global update of \eqref{eq:gnblock}.
 Thus, the node embeddings are recomputed from those of their neighbors, with
 learned weights, before $u'$ is computed. Each layer maps the embeddings $v_i$
-of the nodes (the first one those computed by $\phi^v$) into
+of the nodes at its input (for the first one, those computed by $\phi^v$) into
 \begin{equation}\label{eq:gat}
   \begin{gathered}
   v_i^{+} = \Big( \mathop{\Big\|}_{k=1}^{K} \sum_{j \in \mathcal N_i} \alpha^k_{ij}\, W_k v_j \Big) + \mathbf c \, ,
@@ -398,7 +398,7 @@ of the nodes (the first one those computed by $\phi^v$) into
             [\,W_k v_i \,\|\, W_k v_j \,\|\, W^e_k e'_{ji}\,]\big) \, ,
   \end{gathered}
 \end{equation}
-where $K$ is the number of heads, $\|$ denotes concatenation, $\mathbf c$ is a bias, the LeakyReLU has
+where $K$ is the number of heads, $W_k$ and $W^e_k$ are the linear maps (with no bias) of the node and of the edge embeddings in head $k$, $\mathbf w_k$ is its attention vector, $\|$ denotes concatenation, $\mathbf c$ is a bias, the LeakyReLU has
 slope $0.2$ on the negative values, and $e'_{ji}$ is the embedding of the edge
 from $j$ to $i$ computed by $\phi^e$ in the same application of the block (no
 self-loop is added, since the graph is bipartite). Hence, the coefficients
@@ -463,7 +463,7 @@ Graph-Q-SAT. The first control has the capacity of GAT-Q-SAT without its
 attention, and the second one has the attention (in a simpler form) without
 the added capacity. However, a weighted mean such as \eqref{eq:attnagg} does not carry
 the degree of the node, which the sum does, as the following lemma shows
-(cf. \cite{Xu2019}, where the same fact is shown for the plain mean).
+(cf. \cite{Xu2019}, where the same fact is shown for the plain mean, and \cite{ZhangXie2020}, where it is shown for attention aggregation in general and a remedy is proposed).
 
 \begin{lemma}\label{lem:degree}
 Let $i$ and $i'$ be two nodes with $v_i = v_{i'}$, and let the multiset of the
@@ -498,7 +498,7 @@ In both Graph-Q-SAT and GAT-Q-SAT the global update of \eqref{eq:gnblock}
 receives the plain means $\bar e'$ and $\bar v'$, so that the attribute $u$, which
 enters the update of all the edges and nodes at the next application of the block,
 weighs all the variables and clauses of the formula alike. A third model
-(GAT-Q-SAT pool) is GAT-Q-SAT with these two means replaced by
+(GAT-Q-SAT pool) is GAT-Q-SAT with these two means replaced by an attention readout (cf. \cite{Li2016})
 \begin{equation}\label{eq:attpool}
   \begin{gathered}
   \sum_{i} \bar\kappa_i\, v_i' \, , \qquad
@@ -525,8 +525,7 @@ arguments; hence, the induction of the proof goes through unchanged.
 \section{Implementation}\label{sec:impl}
 %% ===========================================================================
 
-The original implementation of \cite{Kurin2020} is written in PyTorch~1.1 with pinned
-versions of PyTorch Geometric \cite{FeyLenssen2019} and of the compiled
+The original implementation of \cite{Kurin2020} is written for PyTorch~1.1 and for the releases of 2020 of PyTorch Geometric \cite{FeyLenssen2019} and of the compiled
 extensions \code{torch-scatter} and \code{torch-sparse}. It drives a modified
 MiniSat~2.2 \cite{EenSorensson2003}, exposed to Python as a \code{gym}
 environment through a SWIG wrapper. These versions can no longer be installed
@@ -537,7 +536,7 @@ removes the two compiled extensions. The environment is constructed
 directly, without \code{gym.make} (whose checks reject the non-standard
 signatures of the MiniSat wrapper), which allows the same code to run with
 \code{gym} and with \code{gymnasium}; the SWIG wrapper is regenerated and
-rebuilt against \code{numpy}~2. Also, the version of PyTorch Geometric of the original implementation
+rebuilt against \code{numpy}~2. Also, the version of PyTorch Geometric with which our runs of 2021 were made
 stores the linear map of an attention layer twice (\code{lin\_src} and
 \code{lin\_dst}), where the current one has a single \code{lin}. When a
 checkpoint written by that version is loaded one of the two copies is kept; this loses nothing,
@@ -547,13 +546,12 @@ since in all our checkpoints the two are equal.
 \noindent
 In order to check that the port has not changed what the models compute, we
 re-ran on the new stack the evaluation of the checkpoints trained on the original one, and compared the logs. In 102 of the 128
-repeated evaluations the scores of all the instances coincide with the original ones; in the other 26 the median over the instances
-of the ratio between the iterations of MiniSat and those of the model (the
-measure \eqref{eq:mrir} of section~\ref{sec:results}) changes by at most $0.03$
-(on \code{flat30-60} at cap $500$,
+repeated evaluations the scores of all the instances coincide with the original ones (on \code{flat30-60} at cap $500$,
 e.g., the medians are $1.833$ for Graph-Q-SAT and $2.000$ for GAT-Q-SAT on both
-stacks). We have not traced the residual differences, which may be due to the
-non-determinism of the scatter operations on a GPU; they are in any case much
+stacks); in the other 26 the median over the instances
+of the ratio between the iterations of MiniSat and those of the model (the
+measure \eqref{eq:mrir} of section~\ref{sec:results}) changes by at most $0.03$. We have not traced the residual differences, which may be due to the
+order of the floating-point operations in the new releases of the libraries (repeated evaluations on the same stack give the same iterations); they are in any case much
 smaller than the differences discussed in section~\ref{sec:results}. Indeed, inference
 exercises the graph construction, the message passing, the decoder and the
 stepping of the environment together, and hence this is a reasonably stringent
@@ -615,7 +613,7 @@ section~\ref{sec:problem}, and is evaluated at its last checkpoint. On graph
 coloring, Graph-Q-SAT and GAT-Q-SAT have five runs each trained on
 \code{flat50-115} (i.e., five seeds), one of them trained with the original implementation and
 four with the port of section~\ref{sec:impl}; the two controls of
-section~\ref{sec:gat} have two runs each, and GAT-Q-SAT pool has three. On uniform random 3-SAT each variant has two runs trained on satisfiable
+section~\ref{sec:gat} have two runs each, and GAT-Q-SAT pool has three. On uniform random 3-SAT each of the two models has two runs trained on satisfiable
 formulas (one on \code{uf50-218}, one on \code{uf100-430}), whose results we
 average, and two trained on the unsatisfiable \code{uuf50-218} and
 \code{uuf100-430}, used only for a comparison in section~\ref{sec:random}. For a
@@ -660,7 +658,7 @@ family & seeds & mean & seeds & mean & $\Delta$ \\
 \bottomrule
 \end{tabular}
 \caption{Coloring-trained models on graph coloring: MRIR against MiniSat
-with restarts at cap $500$, per seed and mean over the seeds.}
+with restarts at cap $500$, per seed and mean over the seeds; the means, and the differences in the table and in the text, are computed before rounding.}
 \label{tab:numbers}
 \end{table}
 
@@ -743,7 +741,7 @@ three for GAT-Q-SAT pool, two for the controls).}
 
 \noindent
 The larger network does not explain the advantage of GAT-Q-SAT: Graph-Q-SAT
-wide stays within $0.25$ of Graph-Q-SAT on all eight families, above it on four and below on the other four (a variation of the order of the one
+wide differs from Graph-Q-SAT by $0.03$ to $0.25$ on all eight families, above it on four and below on the other four (a variation of the order of the one
 across the seeds of Graph-Q-SAT), and it is below GAT-Q-SAT on all of them, by $0.06$ to $0.53$ up to 100 nodes and by $0.89$ to $1.50$
 from 125 nodes on. Attention aggregation, instead, is below Graph-Q-SAT on all the
 families, and the worst of the variants on all of them but \code{flat50-115}:
@@ -767,9 +765,9 @@ the others. This mean, however, is largely determined by one of its three
 seeds, whose MRIR is between $0.42$ and $0.76$ on all the families but
 \code{flat30-60}, while that of the other two is between $2.09$ and $3.95$
 there. During training its median relative score on the validation part of
-\code{flat50-115} is in line with that of the other two (its median over the
-evaluations after 20000 updates, the last one excepted, is $2.29$, against $2.24$ and $2.27$, and the
-score typically moves by about a tenth from one evaluation to the next). At the
+\code{flat50-115} is in line with that of the other two: its median over the
+evaluations after 20000 updates, the last one excepted, is $2.29$, against $2.24$ and $2.27$ (for one of the two from 31000 updates on, since the earlier evaluations are not in the logs). The
+score typically moves by about a tenth from one evaluation to the next. At the
 last evaluation, however, it drops from $2.40$ to $1.09$, and this is the
 checkpoint that is evaluated; we keep the seed, since all the runs are
 evaluated at their last checkpoint (cf. the beginning of
@@ -786,7 +784,7 @@ We now evaluate on graph coloring the models trained on satisfiable uniform
 random 3-SAT, whose formulas have none of the structure of a coloring
 problem. On five of the eight families Graph-Q-SAT is below the reference
 solver, its MRIR ranging from $0.63$ to $1.16$ ($0.89$ on average). GAT-Q-SAT,
-instead, is above it on seven (from $0.94$ to $1.75$, $1.44$ on average); the
+instead, is above it on seven (from $1.15$ to $1.75$) and slightly below it on \code{flat200-479} ($0.94$), with $1.44$ on average; the
 difference between the two is $0.44$ to $0.97$ on the first seven families. On
 \code{flat200-479}, however, it drops to $0.10$, and GAT-Q-SAT too falls
 slightly below parity. Figure~\ref{fig:thesis} compares at cap
@@ -845,7 +843,7 @@ panel has thirteen families and 257 instances: AIM \cite{Asahiro1996},
 \code{jnh}, \code{dubois}, \code{pret}, pigeon hole, parity, all interval
 series, inductive inference, circuit fault analysis, the Beijing set, towers of
 Hanoi, planning \cite{KautzSelman1996} and quasigroup existence problems
-\cite{SlaneyFujitaStickel1995}. Several of these families are rather ``small'' (seven of
+\cite{SlaneyFujitaStickel1995} (the sources of the other families are listed in \cite{HoosStutzle2000}). Several of these families are rather ``small'' (seven of
 them have fewer than 10 instances), and on some of them MiniSat needs very few decisions after its
 preprocessing (fewer than 10 on 46\% of the AIM instances, e.g.); we report the
 MRIR on all the instances, as in \cite{Kurin2020}, and we also check that the
@@ -868,7 +866,7 @@ On \code{dubois} and \code{pret}, all of whose instances MiniSat solves in
 fewer than 10 decisions, the MRIR of both models is $1$, and these two families
 carry no information on the heuristic. On the other eleven GAT-Q-SAT is
 above the reference solver on eight families (from $1.03$ on inductive
-inference to $1.90$ on AIM, while it is level with it on quasigroup) and Graph-Q-SAT on six (from $1.02$ to $1.23$ on
+inference to $1.90$ on AIM, while it is level with it on quasigroup and on circuit fault analysis) and Graph-Q-SAT on six (from $1.02$ to $1.23$ on
 the Beijing set). GAT-Q-SAT is the better of the two on eight families, by
 $0.04$ to $1.00$ (and by more than $0.1$ on seven of them), Graph-Q-SAT on
 inductive inference (by $0.03$) and on towers of Hanoi (by $0.46$), and the two
@@ -1027,7 +1025,7 @@ the cap.}
 \noindent
 Table~\ref{tab:budget} reports time and MRIR on the largest coloring family at
 three values of the cap. At cap $50$ a decision of GAT-Q-SAT is more expensive
-than one of Graph-Q-SAT ($3.74$ against $2.44$ seconds for the same number
+than one of Graph-Q-SAT ($3.74$ against $2.44$ seconds for almost the same number
 of model decisions), as expected. At larger caps, instead, GAT-Q-SAT is the
 faster of the two (by a factor of $1.4$ at cap $500$ and of $2$ at cap $1000$), since it terminates in fewer decisions; indeed, each decision of a
 model costs far more than the VSIDS decisions it replaces. Graph-Q-SAT pays
@@ -1081,7 +1079,7 @@ but not for those of a few tenths of MRIR, which may well be within the
 variance of DQN training. Second, the controls tell the attention apart from the
 capacity only for the two forms that we tried: the loss of the degree is a
 plausible explanation of the failure of attention aggregation, but we have not
-tested it, e.g., by passing the degree to the weighted mean as a feature. On the instances used here neither model is competitive with MiniSat
+tested it, e.g., by passing the degree to the weighted mean as a feature, or with the remedy of \cite{ZhangXie2020}. On the instances used here neither model is competitive with MiniSat
 in running time, and the restricted heuristics that should reduce the cost of
 inference are implemented but have not been measured on instances large enough
 for them to matter. Finally, several families of the transfer panel have fewer
@@ -1142,11 +1140,11 @@ of Graph-Q-SAT, MiniSat with no restarts does not solve within an hour, so that
 no model could be compared on it with all its seeds.
 The rule leaves out all of \code{bmc} and of the large graph coloring set
 \code{gcp}, the uncompressed \code{par32}, the largest blocks-world, logistics,
-quasigroup and circuit instances and most of the Beijing set; the large random
+quasigroup and circuit instances and half of the Beijing set; the large random
 formulas of \code{LRAN} are not structured, and are not used. The small-world
 set contains 20 instances for each of the nine SATLIB levels
 \code{sw100-8-lp0-c5} to \code{sw100-8-lp8-c5} (drawn with a fixed seed from the
-100 of each level; level $k$ has morphing ratio $2^{-k}$) and the single
+100 of each level; level \code{lp}$q$ has morphing ratio $2^{-q}$) and the single
 lattice instance \code{sw100-8-p0-c5}, all with 500 variables and 3100 clauses.
 None of these instances is used in training.
 
@@ -1158,10 +1156,10 @@ denominator of \eqref{eq:mrir} is the same for all the models; for the families
 of section~\ref{sec:transfer} this is done by \code{make\_metadata.py}, which
 runs the two MiniSat configurations on each instance with a limit of 10 minutes
 and leaves out (listing it) any instance that is not solved within the limit
-(the 7 instances above). The evaluation
+(the 7 instances above; \code{ii16d1}, left out for the reason given above, is listed with them). The evaluation
 of a model on a family at a cap writes one line per instance, with the time, the
-iterations of the model and the two iterations of MiniSat. The logs of the
-runs trained on random formulas record only the ratio against MiniSat without
+iterations of the model and the two iterations of MiniSat. The logs of 2021 of the
+runs trained on random formulas record, on the random families, only the ratio against MiniSat without
 restarts. The tables of section~\ref{sec:results} are printed
 by \code{paper\_numbers.py}, which reads the logs, groups the runs by variant
 and training family, and applies the choice of the denominator described at the

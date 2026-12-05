@@ -8,11 +8,11 @@ which the colouring-trained models are evaluated with no retraining
 150000 clauses (the largest instances already evaluated, the quasigroups of order 8,
 have 512 variables and 148957 clauses). Left out by this rule: all of `bmc` and of
 the large graph colouring `gcp`, the uncompressed `par32`, `bw_large.c/d`,
-`logistics.d`, `qg5-13`, `qg7-13`, `ssa6288-047`, two `bf1355`, and the large
-random-circuit instances of `Bejing`; the large random 3-SAT of `LRAN` is not
+`logistics.d`, `qg5-13`, `qg7-13`, `ssa6288-047`, two `bf1355`, and the eight
+larger instances of `Bejing` (`3bitadd_31/32` and the `e*ddr2` scheduling ones); the large random 3-SAT of `LRAN` is not
 structured and is not used.
 
-| directory | SATLIB family | instances |
+| directory | SATLIB family | instances (with those in `excluded/`) |
 |---|---|---|
 | `ais` | All Interval Series | 4 |
 | `beijing` | Beijing competition (adders, blocks, comparators) | 8 |
@@ -35,4 +35,5 @@ has morphing ratio 1 (a random graph) and `lp8` 2^-8 (almost a ring lattice).
 **Baselines.** `METADATA` holds, per instance, the iterations of MiniSat without and
 with restarts, computed by `make_metadata.py` with a limit of 600 seconds per
 instance; an instance that MiniSat does not solve within the limit is moved to
-`excluded/` and listed in `EXCLUDED`.
+`excluded/` and listed in `EXCLUDED` (`ii16d1` is there too, since after the 200 decisions of
+one of the seeds MiniSat does not solve it within an hour).

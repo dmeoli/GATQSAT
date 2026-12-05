@@ -26,15 +26,15 @@ that separate the effect of the attention from that of the added parameters.
 | `paper_numbers.py` | the tables of the note, from the logs |
 | `make_plots.py`, `paper_analysis.py`, `transfer_study.py`, `figstyle.py` | the figures of the note, from the same logs; `transfer_study.py` also runs the evaluations on the SATLIB families |
 | `data/` | the instances, from [SATLIB](https://www.cs.ubc.ca/~hoos/SATLIB/benchm.html), with the training, validation and test splits (`train_val_test_split.sh`, seed 123456) and the `METADATA` of each family |
-| `runs/` | the checkpoints and the logs of the runs of 2021 |
+| `runs/` | the checkpoints and the logs of the runs of 2021, and the logs of the evaluations of all the runs (`reeval/`, `transfer/`) |
 | `report/` | the note (`pdflatex gatqsat.tex`) and its figures |
 | `notebooks/gatqsat.ipynb` | every experiment of the note on Colab in one *Run all*, which resumes from what is already on Drive |
-| `slides/` | the talk on the note, in English and Italian |
+| `slides/` | the talk on the note |
 
 ## The port
 
-The original code is written for PyTorch 1.1, with pinned versions of PyTorch
-Geometric and of the compiled extensions `torch-scatter` and `torch-sparse`,
+The original code is written for PyTorch 1.1 and for the releases of 2020 of
+PyTorch Geometric and of the compiled extensions `torch-scatter` and `torch-sparse`,
 which can no longer be installed together. In the port the aggregations come
 from `torch_geometric.utils.scatter`, the environment is constructed without
 `gym.make` (so that it runs with `gym` and with `gymnasium`), the SWIG wrapper

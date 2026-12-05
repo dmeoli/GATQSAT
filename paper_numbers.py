@@ -299,7 +299,7 @@ def main():
         print(f"  {d:14s} {fmt(group('Graph-Q-SAT', SAT, d, cap, b),7)} "
               f"{fmt(group('GAT-Q-SAT', SAT, d, cap, b),7)}")
 
-    print("\nTable 2 - trained on satisfiable random (control: trained on unsatisfiable)")
+    print("\nTable 3 - trained on satisfiable random (control: trained on unsatisfiable)")
     print(f"  {'family':14s} {'Graph':>7} {'GAT':>7} {'Graph*':>8} {'GAT*':>8}")
     for d in RAND:
         print(f"  {d:14s} {fmt(group('Graph-Q-SAT', SAT, d, cap, b),7)} "
@@ -307,7 +307,7 @@ def main():
               f"{fmt(group('Graph-Q-SAT', UNSAT, d, cap, b),8)} "
               f"{fmt(group('GAT-Q-SAT', UNSAT, d, cap, b),8)}")
 
-    print("\nTable 3 - flat200-479, colouring-trained, against the budget (mean over the seeds)")
+    print("\nTable 4 - flat200-479, colouring-trained, against the budget (mean over the seeds)")
     print(f"  {'model':22s} " + " ".join(f"{'cap '+str(c):>20}" for c in (50, 500, 1000)))
     for v in VARIANTS:
         cells = []
