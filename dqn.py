@@ -232,7 +232,8 @@ class DQN:
                 independent_block_layers=args.independent_block_layers,
                 use_attention=args.use_attention,
                 heads=args.heads,
-                global_pool=getattr(args, "global_pool", "mean")
+                global_pool=getattr(args, "global_pool", "mean"),
+                extra_layers=getattr(args, "extra_layers", "gat")
             ).to(args.device)
         print(str(net))
         target_net = copy.deepcopy(net)

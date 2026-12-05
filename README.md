@@ -20,7 +20,7 @@ that separate the effect of the attention from that of the added parameters.
 | `gqsat/models.py` | the encode-process-decode graph network, with the optional attention layers (`--use_attention`) and the attention aggregation (`--e2v-aggregator attention`) |
 | `gqsat/` | learner, agents (also the restricted heuristics), replay buffer, command line (`utils.py`) |
 | `minisat/` | the modified MiniSat 2.2 and its environment (SWIG `_GymSolver.so`) |
-| `dqn.py`, `train.sh` | the training, and the entry point with the published configuration (`graphqsat`, `gatqsat`, `graphwide`, `attnagg`) |
+| `dqn.py`, `train.sh` | the training, and the entry point with the published configuration (`graphqsat`, `gatqsat`, `graphwide`, `attnagg`, `gatpool`, `graphdeep`) |
 | `evaluate.py`, `evaluate.sh`, `reeval.sh` | the evaluation, one line per instance with the time, the iterations of the model and those of MiniSat with and without restarts; `reeval.sh` runs the evaluations of the note by phase |
 | `make_metadata.py`, `add_metadata.py` | the iterations of MiniSat on each instance of a family (`METADATA`) |
 | `paper_numbers.py` | the tables of the note, from the logs |

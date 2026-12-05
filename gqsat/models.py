@@ -9,6 +9,24 @@ from torch_geometric.nn import Sequential, GATConv as EdgeGATConv
 from torch_geometric.utils import scatter, softmax
 
 
+class SumConv(torch.nn.Module):
+    """The layer of EdgeGATConv with all the attention coefficients equal to 1:
+    v_i^+ = sum_{j in N_i} W v_j + c, over the edges from j to i, with no
+    self-loop. It has the linear map W and the bias c of the GAT layer, and not
+    the maps and vectors that only compute the coefficients (edge_attr is not
+    used)."""
+
+    def __init__(self, in_channels, out_channels, heads=1):
+        super().__init__()
+        self.lin = Lin(in_channels, heads * out_channels, bias=False)
+        self.bias = torch.nn.Parameter(torch.zeros(heads * out_channels))
+
+    def forward(self, x, edge_index, edge_attr=None):
+        src, dst = edge_index
+        out = scatter(self.lin(x)[src], dst, dim=0, dim_size=x.size(0), reduce='sum')
+        return out + self.bias
+
+
 class SATModel(torch.nn.Module):
 
     def __init__(self, save_name=None):
@@ -218,9 +236,12 @@ class GraphNet(SATModel):
             layer_norm=True,
             use_attention=False,
             heads=3,
-            global_pool='mean'
+            global_pool='mean',
+            extra_layers='gat'
     ):
         super().__init__(save_name)
+        if extra_layers not in ['gat', 'sum']:
+            raise ValueError('unknown extra layers {}'.format(extra_layers))
         if global_pool not in ['mean', 'attention']:
             raise ValueError('unknown global pooling {}'.format(global_pool))
         if e2v_agg not in ['sum', 'mean', 'attention']:
@@ -340,7 +361,25 @@ class GraphNet(SATModel):
                                  self.pool(edge_attr, e_indices, u, getattr(self, 'att_e', None))], dim=1)
                 return self.global_mlp(out)
 
-        if use_attention:
+        if use_attention and extra_layers == 'sum':
+
+            # the two layers of GAT-Q-SAT with the attention coefficients equal
+            # to 1, i.e. two more steps of sum aggregation in the same place:
+            # the same depth as GAT-Q-SAT, with no attention
+            self.attention_model = Sequential('mlp_x, edge_index, mlp_edge_attr', [
+                (SumConv(v_out, hidden_size, heads=heads),
+                 'mlp_x, edge_index, mlp_edge_attr -> gat_x'),
+                activation(inplace=True),
+                (SumConv(heads * hidden_size, v_out),
+                 'gat_x, edge_index, mlp_edge_attr -> gat_x'),
+                activation(inplace=True),
+                (LayerNorm(v_out) if layer_norm else lambda gat_x: gat_x)
+            ])
+
+            self.op = ModifiedMetaLayer(EdgeModel(), NodeModel(), GlobalModel(),
+                                        attention_model=self.attention_model)
+
+        elif use_attention:
 
             self.attention_model = Sequential('mlp_x, edge_index, mlp_edge_attr', [
                 (EdgeGATConv(
@@ -417,7 +456,8 @@ class EncodeProcessDecode(SATModel):
             layer_norm=True,
             use_attention=False,
             heads=3,
-            global_pool='mean'
+            global_pool='mean',
+            extra_layers='gat'
     ):
         super().__init__(save_name)
         # all dims are tuples with (v,e) feature sizes
@@ -454,7 +494,8 @@ class EncodeProcessDecode(SATModel):
             layer_norm=layer_norm,
             use_attention=use_attention,
             heads=heads,
-            global_pool=global_pool
+            global_pool=global_pool,
+            extra_layers=extra_layers
         )
 
         self.decoder = None

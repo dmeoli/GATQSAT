@@ -492,6 +492,14 @@ def build_argparser():
         action="store_true",
         help="Use the attention mechanism in the core graph net")
     parser.add_argument(
+        "--extra-layers",
+        default="gat",
+        choices=["gat", "sum"],
+        help="The two layers that --use_attention adds to the core block: graph "
+             "attention (GAT-Q-SAT) or the same layers with all the coefficients "
+             "equal to 1, i.e. sum aggregation (the same depth with no attention)"
+    )
+    parser.add_argument(
         "--heads",
         type=int,
         default=3,

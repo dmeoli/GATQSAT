@@ -22,6 +22,8 @@
 #               with what "tables" asks of them; runs not trained yet, or still
 #               training, are skipped;
 #               the checkpoints are read from CKPT_ROOT, i.e. the Drive folder
+#   depth     : the control on depth (train.sh graphdeep, five seeds), with
+#               what "seeds" asks of the other runs; checkpoints under CKPT_ROOT
 #   aa        : the timing noise, i.e. the colouring pair on flat200-479 at cap 500
 #               evaluated again into OUT_ROOT/aa, to be compared with the log of
 #               the same evaluation in OUT_ROOT (same model, same instances)
@@ -51,6 +53,9 @@ SEED_RUNS="gqsat_graphqsat gqsat_gatqsat gqsat_graphqsat_s3 gqsat_gatqsat_s3 \
            gqsat_graphwide_s1 gqsat_graphwide_s2 gqsat_attnagg_s1 gqsat_attnagg_s2 \
            gqsat_graphqsat_s4 gqsat_gatqsat_s4 gqsat_graphqsat_s5 gqsat_gatqsat_s5 \
            gqsat_gatpool_s1 gqsat_gatpool_s2 gqsat_gatpool_s3"
+# the control on depth: the layers of GAT-Q-SAT with no attention, five seeds
+DEPTH_RUNS="gqsat_graphdeep_s1 gqsat_graphdeep_s2 gqsat_graphdeep_s3 \
+            gqsat_graphdeep_s4 gqsat_graphdeep_s5"
 CKPT_ROOT="${CKPT_ROOT:-}"
 RANDOM_RUNS="Dec21_01-59-59_6bed2aa9b612 Dec21_14-55-50_5eccdc34d583 \
              Dec23_01-48-54_90582559eea7 Dec23_14-42-44_90582559eea7 \
@@ -70,9 +75,10 @@ run_dir() {  # run -> its directory: runs/<run> in the repository, else under CK
     if [ -d "runs/$1" ]; then echo "runs/$1"; else echo "${CKPT_ROOT:?CKPT_ROOT not set}/$1"; fi
 }
 
-model_of() {  # run -> graphqsat | gatqsat | graphwide | attnagg | gatpool
+model_of() {  # run -> graphqsat | gatqsat | graphwide | attnagg | gatpool | graphdeep
     local y; y="$(run_dir "$1")/model.yaml"
     if grep -aq "global_pool: attention" "$y"; then echo gatpool
+    elif grep -aq "extra_layers: sum" "$y"; then echo graphdeep
     elif grep -aq "use_attention: true" "$y"; then echo gatqsat
     elif grep -aq "e2v_agg: attention" "$y"; then echo attnagg
     elif grep -aqE "hidden_size: 104$" "$y"; then echo graphwide
@@ -156,7 +162,7 @@ one() {  # run dataset cap
     fi
 }
 
-case "${1:?usage: reeval.sh <tables|colouring|transfer|random|seeds|aa>}" in
+case "${1:?usage: reeval.sh <tables|colouring|transfer|random|seeds|depth|aa>}" in
     tables)
         for r in $COLOURING_RUNS; do for d in $FLAT; do one "$r" "$d" 500; done; done
         for r in $COLOURING_RUNS; do for c in 50 1000; do one "$r" flat200-479 "$c"; done; done
@@ -169,6 +175,9 @@ case "${1:?usage: reeval.sh <tables|colouring|transfer|random|seeds|aa>}" in
     seeds)
         for r in $SEED_RUNS; do for d in $FLAT; do one "$r" "$d" 500; done; done
         for r in $SEED_RUNS; do for c in 50 1000; do one "$r" flat200-479 "$c"; done; done ;;
+    depth)
+        for r in $DEPTH_RUNS; do for d in $FLAT; do one "$r" "$d" 500; done; done
+        for r in $DEPTH_RUNS; do for c in 50 1000; do one "$r" flat200-479 "$c"; done; done ;;
     aa)
         [ -n "$OUT_ROOT" ] || { echo "aa needs OUT_ROOT" >&2; exit 1; }
         OUT_ROOT="$OUT_ROOT/aa"

@@ -3,7 +3,7 @@
 #
 # Usage:
 #   [SEED=<n>] bash train.sh <variant> <train_path> <val_path> [logdir]
-#     variant  : graphqsat | gatqsat | graphwide | attnagg | gatpool
+#     variant  : graphqsat | gatqsat | graphwide | attnagg | gatpool | graphdeep
 #       graphqsat : Graph-Q-SAT, the published configuration
 #       gatqsat   : two GAT layers added to the core block (113256 parameters)
 #       graphwide : Graph-Q-SAT with hidden layers of 104 units (113504
@@ -13,6 +13,10 @@
 #       gatpool   : gatqsat with attention in place of the mean that pools the
 #                   nodes and the edges into the global attribute (3 heads,
 #                   averaged)
+#       graphdeep : gatqsat with all the attention coefficients equal to 1, i.e.
+#                   Graph-Q-SAT with two more layers of sum aggregation in the
+#                   core block: the depth of gatqsat with no attention (96104
+#                   parameters)
 #     SEED     : seed of python, numpy and torch (unset: not seeded)
 #     GRAD_CLIP: gradient clipping, 0.1 on graph coloring (default) and 1.0 on
 #                uniform random 3-SAT, as in the published configuration
@@ -36,7 +40,8 @@ case "$VARIANT" in
   graphwide) ATTN=""; HIDDEN=104 ;;
   attnagg)   ATTN="--heads 3"; AGG=attention ;;
   gatpool)   ATTN="--use_attention --heads 3 --global-pool attention" ;;
-  *) echo "unknown variant '$VARIANT' (graphqsat|gatqsat|graphwide|attnagg|gatpool)"; exit 1 ;;
+  graphdeep) ATTN="--use_attention --heads 3 --extra-layers sum" ;;
+  *) echo "unknown variant '$VARIANT' (graphqsat|gatqsat|graphwide|attnagg|gatpool|graphdeep)"; exit 1 ;;
 esac
 SEEDARG=""
 GRAD_CLIP="${GRAD_CLIP:-0.1}"
