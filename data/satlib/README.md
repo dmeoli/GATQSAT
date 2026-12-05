@@ -5,8 +5,8 @@ which the colouring-trained models are evaluated with no retraining
 (`transfer_study.py` at the root of the repository), next to `../aim` and `../planning`.
 
 **Selection.** Every instance of the family with at most 2000 variables and at most
-150000 clauses (the largest instances already evaluated, the quasigroups of order 8,
-have 512 variables and 148957 clauses). Left out by this rule: all of `bmc` and of
+150000 clauses (the largest instances in the panel have 1728 variables, and the largest number of
+clauses is 148957, in a quasigroup of order 8). Left out by this rule: all of `bmc` and of
 the large graph colouring `gcp`, the uncompressed `par32`, `bw_large.c/d`,
 `logistics.d`, `qg5-13`, `qg7-13`, `ssa6288-047`, two `bf1355`, and the eight
 larger instances of `Bejing` (`3bitadd_31/32` and the `e*ddr2` scheduling ones); the large random 3-SAT of `LRAN` is not

@@ -25,6 +25,7 @@
 \usepackage{graphicx}
 \usepackage{subcaption}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdftitle={Graph Attention in a Learned Branching Heuristic for SAT},pdfauthor={Antonio Frangioni, Donato Meoli}}
 \geometry{margin=2.6cm}
 \graphicspath{{img/}}
 
@@ -104,8 +105,8 @@ leads to the smallest search tree). The heuristic is therefore a natural place f
 policy, and a convenient one, since a poor decision costs time but not
 correctness (the solver is sound and complete whatever the policy does). We
 restrict ourselves to the choice of the variable and of its value, and we leave
-restarts, clause deletion and preprocessing as they are in MiniSat
-\cite{EenSorensson2003}.
+clause deletion and preprocessing as they are in MiniSat
+\cite{EenSorensson2003}, which, as in the code of \cite{Kurin2020}, runs without restarts when the model guides it.
 
 \smallskip
 \noindent
@@ -122,10 +123,10 @@ replaces the VSIDS activities by the prediction, while NeuroBack
 \cite{Wang2024} queries the network once, before the search, so that inference
 is paid offline. Other works learn heuristics for local search
 \cite{YolcuPoczos2019,Zhang2020}. Learning by reinforcement which branching rule to apply
-goes back at least to \cite{LagoudakisLittman2001}. With graph networks, branching heuristics have also been learned by reinforcement for quantified Boolean formulas \cite{Lederman2020}, for model counting \cite{Vaezipoor2021} and for the proof of unsatisfiability by DPLL \cite{Cameron2024}. The
+goes back at least to \cite{LagoudakisLittman2001}. With graph networks, branching heuristics have also been learned by reinforcement for quantified Boolean formulas \cite{Lederman2020}, and with evolution strategies for model counting \cite{Vaezipoor2021}; in \cite{Cameron2024} a permutation-equivariant network over the matrix of clauses and variables, trained as in AlphaZero, takes the first decisions of DPLL proofs of unsatisfiability. The
 analogous problem for Mixed-Integer Programs has been approached with
-imitation learning \cite{Khalil2016}, also with graph networks \cite{Gasse2019} (cf.
-\cite{Bengio2021} for a survey of learning in combinatorial optimization).
+imitation learning \cite{Khalil2016}, also with graph networks \cite{Gasse2019}, and with reinforcement \cite{Etheve2020,Scavuzzo2022}, and that of constraint satisfaction with reinforcement and graph networks \cite{Song2022} (cf.
+\cite{Bengio2021,Cappart2023} for surveys of learning in combinatorial optimization).
 Graph-Q-SAT \cite{Kurin2020}, on which we build, represents the state of the
 search as the bipartite graph of the formula, and learns the action-value
 function of the corresponding decision process with Deep Q-Learning (DQN)
@@ -136,15 +137,15 @@ new graph representations and with ``restricted'' heuristics that query the
 network on part of the decisions only \cite{Shirokikh2023}, and two graph networks with adversarial rewards are trained by reinforcement in \cite{Fournier2022} to guide the decisions of MiniSat. RLAF \cite{TonshoffGrohe2026} learns by reinforcement (with policy gradient) weights and polarities for all the variables, which a single forward pass gives to the branching heuristic of the solver before the search. SAT-ACT
 \cite{Sun2026} learns the
 branching of CaDiCaL by supervision from the outcomes of independent rollouts
-(instead of by reinforcement), and is compared with Graph-Q-SAT. So is ImitSAT \cite{Zhang2026}, which learns the branching of MiniSat by imitation of expert traces, with a Transformer that reads the formula and the decisions taken so far. Graph attention
+(instead of by reinforcement), and is compared with Graph-Q-SAT. So is ImitSAT \cite{Zhang2026}, which learns the branching of MiniSat by imitation of the decisions that survive in its own runs, with a Transformer that reads the formula and a prefix of these decisions, and which is queried for a small number of decisions only. Graph attention
 \cite{Velickovic2018,Brody2022} has also been used in learning for SAT. In
 \cite{Jaszczur2019} the mean that aggregates the messages of a message-passing network is replaced by a gated form of attention. The network is trained by supervision (on the satisfiability of the formula and of the formula with each literal set) to choose the branching literal of DPLL and CDCL, and the attention
 improves the predictions in most (but not all) of the settings tried. NeuroDual \cite{Farooque2024} scores the variables of an instance with a
 graph attention network trained by supervision to guide the decisions of MiniSat, and
-SAT-GATv2 \cite{ChangLiu2025} adds attention layers to a model that predicts
-satisfiability as NeuroSAT does. A policy learned by reinforcement and queried at each decision of a CDCL solver is also part of LangSAT \cite{Pan2025}, which does not specify the network that reads the graph. However, to the best of our knowledge,
-attention has not been used inside the core block of Graph-Q-SAT, i.e., in the
-message passing of a heuristic learned by reinforcement and queried at each decision.
+SAT-GATv2 \cite{ChangLiu2025}, which follows GAT-SAT \cite{Chang2022}, adds attention layers to a model that predicts
+satisfiability as NeuroSAT does. Outside SAT, graph attention has been used for the branching of Mixed-Integer Programs, by imitation \cite{Seyfi2023} and by reinforcement \cite{ZhangGu2025}, and in a DQN for weighted constraint satisfaction \cite{Chen2022wcsp}. A policy learned by reinforcement and queried at each decision of a CDCL solver is also part of LangSAT \cite{Pan2025}, which does not specify the network that reads the graph. However, to the best of our knowledge,
+attention has not been used inside the core block of Graph-Q-SAT, nor, for SAT, in the
+message passing of a branching heuristic learned by reinforcement and queried at each decision.
 
 \smallskip
 \noindent
@@ -207,7 +208,7 @@ computed by the solver itself (cf. \cite[section 3]{Kurin2020}): a step is one d
 transition is deterministic (given the internal state of the solver) but known only by running it (the formula is
 first simplified by the variable elimination of MiniSat \cite{EenBiere2005}, which is part of the
 environment). Strictly speaking, the process is only partially observed, since the graph below shows only a part of that state. A reward of $-0.1$
-is given at each non-terminal step and $0$ at termination, which makes the
+is given at each non-terminal step and $0$ at termination (for an episode that the model ends; cf. below for those that reach the cap), which makes the
 return a function of the length of the episode alone.
 
 \begin{lemma}\label{lem:return}
@@ -401,7 +402,7 @@ of the nodes at its input (for the first one, those computed by $\phi^v$) into
 where $K$ is the number of heads, $W_k$ and $W^e_k$ are the linear maps (with no bias) of the node and of the edge embeddings in head $k$, $\mathbf w_k$ is its attention vector, $\|$ denotes concatenation, $\mathbf c$ is a bias, the LeakyReLU has
 slope $0.2$ on the negative values, and $e'_{ji}$ is the embedding of the edge
 from $j$ to $i$ computed by $\phi^e$ in the same application of the block (no
-self-loop is added, since the graph is bipartite). Hence, the coefficients
+self-loop is added, and hence $v_i$ enters $v_i^+$ only through the scores; in particular, at an isolated node both sums are empty, and the attention layers return the same vector at all such nodes, whatever the state). Hence, the coefficients
 $\alpha^k_{ij}$ depend on the current edge embeddings, which carry the polarity
 of the literal together with what the block has added to it. In our
 configuration the first layer has $K = 3$ heads of size 64 (concatenated into
@@ -424,7 +425,7 @@ non-local block of two attention layers \eqref{eq:gat} inserted between the
 node and the global update (in violet the edge and node blocks and the two
 arrows that bring their outputs to the attention layers, in ochre the global
 block and the arrow that brings the output of the attention layers before
-it). Blocks drawn after \cite{Battaglia2018}.}
+it). Blocks drawn after \cite{Battaglia2018}; the functions $\phi$ and $\rho$ of the non-local block are those of the attention layers, not those of \eqref{eq:gnblock}.}
 \label{fig:gatepd}
 \end{figure}
 
@@ -463,7 +464,7 @@ Graph-Q-SAT. The first control has the capacity of GAT-Q-SAT without its
 attention, and the second one has the attention (in a simpler form) without
 the added capacity. However, a weighted mean such as \eqref{eq:attnagg} does not carry
 the degree of the node, which the sum does, as the following lemma shows
-(cf. \cite{Xu2019}, where the same fact is shown for the plain mean, and \cite{ZhangXie2020}, where it is shown for attention aggregation in general and a remedy is proposed).
+(cf. \cite{Xu2019}, where the same fact is shown for the plain mean, and \cite{ZhangXie2020}, where it is shown for attention aggregation in general and a remedy is proposed; cf. also the degree scalers of \cite{Corso2020}).
 
 \begin{lemma}\label{lem:degree}
 Let $i$ and $i'$ be two nodes with $v_i = v_{i'}$, and let the multiset of the
@@ -498,7 +499,7 @@ In both Graph-Q-SAT and GAT-Q-SAT the global update of \eqref{eq:gnblock}
 receives the plain means $\bar e'$ and $\bar v'$, so that the attribute $u$, which
 enters the update of all the edges and nodes at the next application of the block,
 weighs all the variables and clauses of the formula alike. A third model
-(GAT-Q-SAT pool) is GAT-Q-SAT with these two means replaced by an attention readout (cf. \cite{Li2016})
+(GAT-Q-SAT pool) is GAT-Q-SAT with these two means replaced by an attention readout (cf. \cite{Li2016}, where the weights are sigmoid gates instead of a softmax over the nodes)
 \begin{equation}\label{eq:attpool}
   \begin{gathered}
   \sum_{i} \bar\kappa_i\, v_i' \, , \qquad
@@ -545,12 +546,12 @@ since in all our checkpoints the two are equal.
 \smallskip
 \noindent
 In order to check that the port has not changed what the models compute, we
-re-ran on the new stack the evaluation of the checkpoints trained on the original one, and compared the logs. In 102 of the 128
-repeated evaluations the scores of all the instances coincide with the original ones (on \code{flat30-60} at cap $500$,
+re-ran on the new stack the evaluation of the checkpoints trained on the stack of 2021, and compared the logs. In 102 of the 128
+repeated evaluations the scores of the instances coincide with the original ones, as a multiset (the logs of 2021 do not record which instance each score belongs to; on \code{flat30-60} at cap $500$,
 e.g., the medians are $1.833$ for Graph-Q-SAT and $2.000$ for GAT-Q-SAT on both
 stacks); in the other 26 the median over the instances
 of the ratio between the iterations of MiniSat and those of the model (the
-measure \eqref{eq:mrir} of section~\ref{sec:results}) changes by at most $0.03$. We have not traced the residual differences, which may be due to the
+measure \eqref{eq:mrir} of section~\ref{sec:results}) changes by at most $0.031$. We have not traced the residual differences, which may be due to the
 order of the floating-point operations in the new releases of the libraries (repeated evaluations on the same stack give the same iterations); they are in any case much
 smaller than the differences discussed in section~\ref{sec:results}. Indeed, inference
 exercises the graph construction, the message passing, the decoder and the
@@ -746,7 +747,7 @@ across the seeds of Graph-Q-SAT), and it is below GAT-Q-SAT on all of them, by $
 from 125 nodes on. Attention aggregation, instead, is below Graph-Q-SAT on all the
 families, and the worst of the variants on all of them but \code{flat50-115}:
 it is already $0.40$ below Graph-Q-SAT on the training family, and from
-\code{flat125-301} on its MRIR is between $0.48$ and $0.64$, i.e., it takes about twice as many decisions as the reference
+\code{flat125-301} on its MRIR is between $0.48$ and $0.64$, i.e., it takes $1.6$ to $2.1$ times as many decisions as the reference
 solver. Hence, in these experiments the attention is of use when it is added
 to the sum of \eqref{eq:gnblock}, as in GAT-Q-SAT, and harmful when it replaces
 it. A
@@ -908,7 +909,7 @@ only 11 to 17 decisions, and the MRIR falls also because the reference solver
 becomes much faster. Graph-Q-SAT is ahead at the three highest levels, i.e., on
 the graphs closest to those of training, by $0.29$ to $1.15$ (although one of
 the seeds of GAT-Q-SAT reaches $2.29$ at $p = 1$); below them the two models
-are level within $0.14$. On this family, then, the attention does not
+differ by at most $0.14$, on values of the MRIR below $0.6$. On this family, then, the attention does not
 help as the graphs become regular, and neither model is of use on graphs close
 to the lattice.
 
@@ -1056,7 +1057,7 @@ Graph-Q-SAT, and compared the resulting model, GAT-Q-SAT, with Graph-Q-SAT at
 matched training set and configuration. On all the graph-coloring families but
 the smallest one, where the two were level, GAT-Q-SAT took fewer decisions. The
 difference was small on instances of about the training size and large (up to
-about $1.5$) on those three and four times larger, where Graph-Q-SAT approached
+about $1.5$) on those 2.5 to 4 times larger (cf. \cite{Knyazev2019} on when attention helps graph networks generalize to larger graphs), where Graph-Q-SAT approached
 the reference solver. A Graph-Q-SAT with as many parameters as GAT-Q-SAT did
 not close this gap, attention that replaced the sum of the messages, instead of
 being added to it, was worse than Graph-Q-SAT on all the families, and
@@ -1066,7 +1067,7 @@ due to the size of the families, on some of the structured families that
 neither model had seen. On satisfiable uniform random 3-SAT, instead,
 Graph-Q-SAT was clearly superior, consistently with the absence of structure
 for the attention to weight. On the unsatisfiable formulas of the same
-generator, however, the two were level or GAT-Q-SAT was ahead. Within the limits of these experiments, the attention layers
+generator, however, the two were level or GAT-Q-SAT was ahead. Also, on small-world coloring Graph-Q-SAT was ahead on the graphs closest to the training ones, and neither model was of use close to the lattice. Within the limits of these experiments, the attention layers
 seem to make the learned heuristic less sensitive to the size and to the nature
 of the test instances when these have some structure, at the cost of about 60\%
 more parameters and of a more expensive decision.
@@ -1167,7 +1168,7 @@ beginning of section~\ref{sec:results}. The figures are drawn from the same
 logs, and with the same grouping, by \code{make\_plots.py}
 (Figures~\ref{fig:flatpair} and~\ref{fig:randpair}), \code{paper\_analysis.py}
 (Figures~\ref{fig:thesis} and~\ref{fig:gen}) and \code{transfer\_study.py}
-(Figure~\ref{fig:transfer}), which also runs the evaluations of
+(Figures~\ref{fig:transfer} and~\ref{fig:sw}), which also runs the evaluations of
 section~\ref{sec:transfer}; those of the other sections are run by
 \code{reeval.sh}. All the logs are in the repository, next to each run
 (\code{runs/<run>/reeval} and \code{runs/<run>/transfer}), and therefore the

@@ -3,7 +3,7 @@
 
 The runs, their grouping and the baseline are those of paper_numbers.py, so the
 bars and the curves drawn here are the numbers of the tables: the coloring
-group is the pair trained on flat50-115 (both seeds), the random group the runs
+group is the runs trained on flat50-115 (all the seeds), the random group the runs
 trained on satisfiable uniform random 3-SAT (the four trained on unsatisfiable
 formulas are a control and are not pooled with them), and the MRIR is read
 against MiniSat with restarts on coloring and without on random 3-SAT.

@@ -41,9 +41,9 @@ from `torch_geometric.utils.scatter`, the environment is constructed without
 is rebuilt against `numpy` 2, and the checkpoints of 2021 load with the current
 `GATConv` (`SATModel.reconcile_gat_lin_keys`, since the old version stored the
 same linear map twice, as `lin_src` and `lin_dst`). The evaluation of the
-checkpoints of 2021 on the new stack reproduces the scores of 2021 on every
-instance in 102 of 128 evaluations, and the median ratio changes by at most 0.03
-in the others (on `flat30-60` at cap 500 the MRIR is 1.833 for Graph-Q-SAT and
+checkpoints of 2021 on the new stack reproduces the scores of 2021 (as a multiset, since the logs of
+2021 do not name the instances) in 102 of 128 evaluations, and the median ratio
+changes by at most 0.031 in the others (on `flat30-60` at cap 500 the MRIR is 1.833 for Graph-Q-SAT and
 2.000 for GAT-Q-SAT on both stacks). The runs of 2026 add a seed (`--seed`,
 or `SEED=<n> bash train.sh ...`).
 
