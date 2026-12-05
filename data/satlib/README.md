@@ -24,13 +24,13 @@ structured and is not used.
 | `parity` | parity learning, `par8`, `par16`, `par32-*-c` | 25 |
 | `pigeon-hole` | pigeon hole, unsatisfiable | 5 |
 | `pret` | 2-colouring forced unsatisfiable | 8 |
-| `quasigroup` | quasigroup (Latin square) completion | 20 |
-| `sw-lp0` ... `sw-lp8` | small-world colouring, rewiring probability 2^-k | 20 each |
+| `quasigroup` | quasigroup (Latin square) existence problems | 20 |
+| `sw-lp0` ... `sw-lp8` | small-world colouring, morphing ratio 2^-k | 20 each |
 | `sw-p0` | small-world colouring, ring lattice (p = 0) | 1 |
 
 The small-world levels are a sample of 20 of the 100 instances of each SATLIB family
 `sw100-8-lpk-c5` (python `random.Random(0)`, see the commit that added them); `lp0`
-has rewiring probability 1 (a random graph) and `lp8` 2^-8 (almost a ring lattice).
+has morphing ratio 1 (a random graph) and `lp8` 2^-8 (almost a ring lattice).
 
 **Baselines.** `METADATA` holds, per instance, the iterations of MiniSat without and
 with restarts, computed by `make_metadata.py` with a limit of 600 seconds per

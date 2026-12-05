@@ -133,10 +133,10 @@ function of the corresponding decision process with Deep Q-Learning (DQN)
 formulas of any size, and the heuristic can be evaluated on instances larger
 than (or different from) the training ones. This model has been extended with
 new graph representations and with ``restricted'' heuristics that query the
-network on part of the decisions only \cite{Shirokikh2023}, while SAT-ACT
+network on part of the decisions only \cite{Shirokikh2023}. RLAF \cite{TonshoffGrohe2026} learns by reinforcement (with policy gradient) weights and polarities for all the variables, which a single forward pass gives to the branching heuristic of the solver before the search. SAT-ACT
 \cite{Sun2026} learns the
 branching of CaDiCaL by supervision from the outcomes of independent rollouts
-(instead of by reinforcement) and is compared with Graph-Q-SAT. Graph attention
+(instead of by reinforcement), and is compared with Graph-Q-SAT. Graph attention
 \cite{Velickovic2018,Brody2022} has also been used in learning for SAT. In
 \cite{Jaszczur2019} a form of attention is added to a message-passing network
 trained by supervision to choose the branching literal of DPLL and CDCL, and it
@@ -204,9 +204,8 @@ Following \cite{Kurin2020}, the solver is the environment of a Markov Decision
 Process. Its state is the formula \eqref{eq:cnf} simplified by the current
 partial assignment (together with the clauses learned so far), and its actions
 are the pairs of an unassigned variable and a truth value. Transitions are
-computed by the solver itself (cf. \cite[section 3]{Kurin2020}): a step is one decision followed by the propagation, the
-conflict analysis and the backjumping that it triggers, and therefore the
-transition is deterministic but known only by running it (the formula is
+computed by the solver itself (cf. \cite[section 3]{Kurin2020}): a step is one decision followed by all that the solver does until the next decision is needed (the propagation and any number of conflicts, each with its analysis and backjump). Hence, the
+transition is deterministic (given the internal state of the solver, which the state above does not show entirely) but known only by running it (the formula is
 first simplified by the variable elimination of MiniSat, which is part of the
 environment). A reward of $-0.1$
 is given at each non-terminal step and $0$ at termination, which makes the
@@ -238,8 +237,8 @@ almost the same return ($\gamma^{300} < 0.05$): the reward separates a ``short''
 episode from a ``long'' one much better than two long ones. Also, the lemma counts
 the steps of the model only. An episode that reaches the cap (see below) ends
 with one more step, in which VSIDS completes the search and which is also
-rewarded with $-0.1$. With a cap of $C$ decisions its return is therefore
-$-0.1\,(1 - \gamma^{C+1})/(1 - \gamma)$, smaller than that of any episode that
+rewarded with $-0.1$. With a cap of $\bar T$ decisions its return is therefore
+$-0.1\,(1 - \gamma^{\bar T+1})/(1 - \gamma)$, smaller than that of any episode that
 the model ends within the cap, and the ordering of the lemma extends to these
 episodes.
 
@@ -291,7 +290,7 @@ random 3-SAT (as in the respective configurations of \cite{Kurin2020}).
 
 The state is represented \cite{Kurin2020} as a bipartite graph whose nodes are
 the unassigned variables and the clauses (original and learned) that are not
-yet satisfied, each clause restricted to its literals that are not false. There
+yet satisfied, each clause restricted to its literals that are not false. (The variables eliminated by the preprocessing of MiniSat are unassigned, and hence they remain in the graph as isolated nodes, which the model may choose while VSIDS never does.) There
 is an edge between a variable and each clause in which it occurs (stored in
 both directions). Node features are 2-dimensional one-hot vectors that
 distinguish the two kinds of node, edge features encode in the same way the
@@ -349,7 +348,7 @@ $G^{\sigma\tau}$, after the renaming.
 \begin{proof}
 The encoder and the decoder act on each edge, node and global attribute
 separately, and so do $\phi^e$, $\phi^v$ and $\phi^u$ given their arguments.
-In \eqref{eq:gnblock} a node enters the arguments of $\phi^v$ only through the
+In \eqref{eq:gnblock} the neighbors of a node enter the arguments of $\phi^v$ only through the
 sum over $\mathcal N_i$, and the global update only through the means over all
 the edges and nodes, none of which depends on the order of its terms. Hence, by
 induction on the $M$ applications of the block, the embedding of each element
@@ -391,7 +390,7 @@ learned weights, before $u'$ is computed. Each layer maps the embeddings $v_i$
 of the nodes (the first one those computed by $\phi^v$) into
 \begin{equation}\label{eq:gat}
   \begin{gathered}
-  v_i^{+} = \mathop{\Big\|}_{k=1}^{K} \sum_{j \in \mathcal N_i} \alpha^k_{ij}\, W_k v_j + b \, ,
+  v_i^{+} = \Big( \mathop{\Big\|}_{k=1}^{K} \sum_{j \in \mathcal N_i} \alpha^k_{ij}\, W_k v_j \Big) + \mathbf c \, ,
   \qquad
   \alpha^k_{ij} = \frac{\exp \omega^k_{ij}}{\sum_{j' \in \mathcal N_i} \exp \omega^k_{ij'}} \, ,
   \\
@@ -399,7 +398,7 @@ of the nodes (the first one those computed by $\phi^v$) into
             [\,W_k v_i \,\|\, W_k v_j \,\|\, W^e_k e'_{ji}\,]\big) \, ,
   \end{gathered}
 \end{equation}
-where $K$ is the number of heads, $\|$ denotes concatenation, the LeakyReLU has
+where $K$ is the number of heads, $\|$ denotes concatenation, $\mathbf c$ is a bias, the LeakyReLU has
 slope $0.2$ on the negative values, and $e'_{ji}$ is the embedding of the edge
 from $j$ to $i$ computed by $\phi^e$ in the same application of the block (no
 self-loop is added, since the graph is bipartite). Hence, the coefficients
@@ -407,7 +406,7 @@ $\alpha^k_{ij}$ depend on the current edge embeddings, which carry the polarity
 of the literal together with what the block has added to it. In our
 configuration the first layer has $K = 3$ heads of size 64 (concatenated into
 192 components) and the second a single head, which returns to size 64; each
-layer is followed by a ReLU, and the output by a layer normalization. (In the
+layer is followed by a ReLU, and the output by a layer normalization. This output takes the place of $v_i'$ in the rest of the block, i.e., in the global update, in the next application of the block and in the decoder. (In the
 notation of Figure~\ref{fig:gatepd}, $\alpha^e$ are the coefficients
 $\alpha^k_{ij}$ and $\beta^e$ the messages $W_k v_j$.) All the rest of the
 network (the encoder, the edge and node updates
@@ -469,17 +468,17 @@ the degree of the node, which the sum does, as the following lemma shows
 \begin{lemma}\label{lem:degree}
 Let $i$ and $i'$ be two nodes with $v_i = v_{i'}$, and let the multiset of the
 edge embeddings $e'_{i'j}$, $j \in \mathcal N_{i'}$, be that of the
-$e'_{ij}$, $j \in \mathcal N_i$, with each element repeated $k \ge 1$ times
-(so that $|\mathcal N_{i'}| = k\, |\mathcal N_i|$). Then \eqref{eq:attnagg}
+$e'_{ij}$, $j \in \mathcal N_i$, with each element repeated $h \ge 1$ times
+(so that $|\mathcal N_{i'}| = h\, |\mathcal N_i|$). Then \eqref{eq:attnagg}
 gives the same vector at $i$ and at $i'$, while the sum of \eqref{eq:gnblock}
-gives at $i'$ $k$ times its value at $i$.
+gives at $i'$ $h$ times its value at $i$.
 \end{lemma}
 
 \begin{proof}
 The score $\mu^k_{ij}$ depends on $j$ only through $e'_{ij}$, and hence the
-$k$ copies of a term at $i'$ have the score of that term at $i$; the
-denominator of $\lambda^k_{i'j}$ is $k$ times that of $\lambda^k_{ij}$, so that
-each copy has $1/k$ of the coefficient of the original term, and the $k$
+$h$ copies of a term at $i'$ have the score of that term at $i$; the
+denominator of $\lambda^k_{i'j}$ is $h$ times that of $\lambda^k_{ij}$, so that
+each copy has $1/h$ of the coefficient of the original term, and the $h$
 copies add up to it. The sum, instead, is linear in the multiplicity of its
 terms.
 \end{proof}
@@ -502,10 +501,10 @@ weighs all the variables and clauses of the formula alike. A third model
 (GAT-Q-SAT pool) is GAT-Q-SAT with these two means replaced by
 \begin{equation}\label{eq:attpool}
   \begin{gathered}
-  \sum_{i} \bar\gamma_i\, v_i' \, , \qquad
-  \bar\gamma_i = \frac1K \sum_{k=1}^{K} \gamma^k_i \, ,
+  \sum_{i} \bar\kappa_i\, v_i' \, , \qquad
+  \bar\kappa_i = \frac1K \sum_{k=1}^{K} \kappa^k_i \, ,
   \\
-  \gamma^k_i = \frac{\exp \eta^k_i}{\sum_{i'} \exp \eta^k_{i'}} \, , \qquad
+  \kappa^k_i = \frac{\exp \eta^k_i}{\sum_{i'} \exp \eta^k_{i'}} \, , \qquad
   \eta^k_i = \mathrm{LeakyReLU}\big(\mathbf y_k^{\!\top} [\, v_i' \,\|\, u \,] + d_k\big) \, ,
   \end{gathered}
 \end{equation}
@@ -516,9 +515,9 @@ vectors and biases of its own. These add 966 parameters to the 113256 of GAT-Q-S
 model lets the global attribute summarize the formula by the variables and
 clauses that the network deems relevant, instead of all of them alike; the two
 controls test GAT-Q-SAT, whereas this model is meant as a possible improvement
-of it. All the three variants keep the invariance of
-Proposition~\ref{prop:inv}. In fact, \eqref{eq:gat}, \eqref{eq:attnagg} and
-\eqref{eq:attpool} replace a sum or a mean by a sum over the same set whose
+of it. GAT-Q-SAT and its three variants keep the invariance of
+Proposition~\ref{prop:inv}. In fact, \eqref{eq:gat} adds, and \eqref{eq:attnagg} and
+\eqref{eq:attpool} put in place of a sum or a mean, a sum over a set whose
 coefficients are a softmax over that set, which is permuted together with its
 arguments; hence, the induction of the proof goes through unchanged.
 
@@ -566,7 +565,7 @@ trained in this way).
 \noindent
 Finally, the evaluation code implements three of the restricted heuristics of
 \cite{Shirokikh2023}, which reduce the number of forward passes. In the first
-one the model takes the first $T$ decisions and VSIDS the rest. In the second
+one the model takes the first $D$ decisions and VSIDS the rest. In the second
 one a forward pass gives the $L$ best actions, which are executed in order
 (skipping those whose variable has meanwhile been assigned) before the network
 is queried again. In the third one the $Q$-values computed at the root
@@ -601,7 +600,7 @@ sequence of \cite{Luby1993}), and the choice of the denominator of
 restarts takes up to 26\% fewer iterations than without (on
 \code{flat175-417}); on \code{uf250-1065} and \code{uuf250-1065}, however, it
 takes 2.2 and 2.9 times more. We divide by the stronger of the two on each
-family, i.e., by MiniSat with restarts on graph coloring (as in
+family (the one that takes fewer iterations in all), i.e., by MiniSat with restarts on graph coloring (as in
 \cite{Kurin2020}) and without restarts on uniform random 3-SAT. The one
 exception is \code{uuf100-430}, where the run with restarts takes 6\% fewer
 iterations but where the logs of the runs trained on random formulas record only the
@@ -745,10 +744,10 @@ three for GAT-Q-SAT pool, two for the controls).}
 \noindent
 The larger network does not explain the advantage of GAT-Q-SAT: Graph-Q-SAT
 wide stays within $0.25$ of Graph-Q-SAT on all eight families, above it on four and below on the other four (a variation of the order of the one
-across the seeds of Graph-Q-SAT), and it is below GAT-Q-SAT on all of them, by $0.06$ to $0.54$ up to 100 nodes and by $0.89$ to $1.49$
+across the seeds of Graph-Q-SAT), and it is below GAT-Q-SAT on all of them, by $0.06$ to $0.53$ up to 100 nodes and by $0.89$ to $1.50$
 from 125 nodes on. Attention aggregation, instead, is below Graph-Q-SAT on all the
 families, and the worst of the variants on all of them but \code{flat50-115}:
-it is already $0.41$ below Graph-Q-SAT on the training family, and from
+it is already $0.40$ below Graph-Q-SAT on the training family, and from
 \code{flat125-301} on its MRIR is between $0.48$ and $0.64$, i.e., it takes about twice as many decisions as the reference
 solver. Hence, in these experiments the attention is of use when it is added
 to the sum of \eqref{eq:gnblock}, as in GAT-Q-SAT, and harmful when it replaces
@@ -763,14 +762,14 @@ it.
 \smallskip
 \noindent
 GAT-Q-SAT pool does not improve GAT-Q-SAT: its mean is below that of GAT-Q-SAT
-on all the families, by $0.09$ on \code{flat30-60} and by $0.55$ to $1.34$ on
+on all the families, by $0.08$ on \code{flat30-60} and by $0.55$ to $1.35$ on
 the others. This mean, however, is largely determined by one of its three
 seeds, whose MRIR is between $0.42$ and $0.76$ on all the families but
 \code{flat30-60}, while that of the other two is between $2.09$ and $3.95$
 there. During training its median relative score on the validation part of
 \code{flat50-115} is in line with that of the other two (its median over the
-evaluations after 20000 updates is $2.29$, against $2.24$ and $2.27$, and the
-score typically moves by a few tenths from one evaluation to the next). At the
+evaluations after 20000 updates, the last one excepted, is $2.29$, against $2.24$ and $2.27$, and the
+score typically moves by about a tenth from one evaluation to the next). At the
 last evaluation, however, it drops from $2.40$ to $1.09$, and this is the
 checkpoint that is evaluated; we keep the seed, since all the runs are
 evaluated at their last checkpoint (cf. the beginning of
@@ -827,8 +826,8 @@ more than on the particular instances, and the learned weighting of the
 neighbors seems to be of some use even on a structure that the model has not
 seen in training. We remark, however, that the absolute difference is smaller
 here than in section~\ref{sec:indist} ($0.55$ against $0.72$ on average),
-and that the MRIR of both models decreases with the size of the coloring
-instances.
+and that the MRIR of GAT-Q-SAT decreases, on the whole, with the size of the coloring
+instances (from $1.75$ to $0.94$), while that of Graph-Q-SAT is highest at 75 nodes.
 
 \FloatBarrier
 \subsection{Cross-domain transfer}\label{sec:transfer}
@@ -845,8 +844,8 @@ with and without restarts, solves it within 10 minutes (cf. the appendix). The r
 panel has thirteen families and 257 instances: AIM \cite{Asahiro1996},
 \code{jnh}, \code{dubois}, \code{pret}, pigeon hole, parity, all interval
 series, inductive inference, circuit fault analysis, the Beijing set, towers of
-Hanoi, planning \cite{KautzSelman1996} and quasigroup completion
-\cite{GomesSelman1997}. Several of these families are rather ``small'' (seven of
+Hanoi, planning \cite{KautzSelman1996} and quasigroup existence problems
+\cite{SlaneyFujitaStickel1995}. Several of these families are rather ``small'' (seven of
 them have fewer than 10 instances), and on some of them MiniSat needs very few decisions after its
 preprocessing (fewer than 10 on 46\% of the AIM instances, e.g.); we report the
 MRIR on all the instances, as in \cite{Kurin2020}, and we also check that the
@@ -874,7 +873,7 @@ the Beijing set). GAT-Q-SAT is the better of the two on eight families, by
 $0.04$ to $1.00$ (and by more than $0.1$ on seven of them), Graph-Q-SAT on
 inductive inference (by $0.03$) and on towers of Hanoi (by $0.46$), and the two
 are level on circuit fault analysis. Leaving out the instances that MiniSat
-solves in fewer than 10 decisions changes this ranking only on circuit fault
+solves in fewer than 10 decisions (with and without restarts) changes this ranking only on circuit fault
 analysis, where Graph-Q-SAT moves ahead ($1.05$ against $0.96$); on AIM,
 instead, the gap widens ($3.12$ against $1.20$). We remark, however, that the
 variation across the seeds is large: the values of the seeds of the two models
@@ -890,10 +889,13 @@ are to be read with particular care.
 
 \smallskip
 \noindent
-Small-world coloring \cite{Walsh1999} allows a more controlled experiment,
+Small-world coloring (cf. \cite{Walsh1999}) allows a more controlled experiment,
 since it varies the structure of the graph within one problem. Its instances
-are the 5-coloring problems of graphs on 100 vertices obtained from a ring
-lattice by rewiring each edge with probability $p$, and SATLIB provides nine levels, from $p = 1$ (a
+are the 5-coloring problems of graphs on 100 vertices and 400 edges obtained by
+morphing a random graph with a ring lattice (each vertex joined to its 8 nearest
+neighbors) \cite{Gent1999}. The edges common to the two are kept, together
+with a fraction $p$ of the other edges of the random graph and a fraction $1 - p$
+of those of the lattice. SATLIB provides nine levels, from $p = 1$ (a
 random graph) to $p = 2^{-8}$ (almost the lattice), plus the lattice itself.
 Figure~\ref{fig:sw} reports the MRIR of the coloring-trained models on 20
 instances per level (one for the lattice). The MRIR of both models
@@ -901,7 +903,7 @@ decreases, on the whole, as $p$ decreases. Graph-Q-SAT is above parity for $p \g
 to $1.24$), and GAT-Q-SAT only at $p = 1$ ($1.04$), being slightly below it at
 $p = 2^{-1}$ and $2^{-2}$ ($0.97$ and $0.95$); both are below parity from
 $p = 2^{-3}$ on, and about $0.04$ at $p = 2^{-8}$. Up to $p = 2^{-6}$ the
-decisions of MiniSat do not decrease (their median is between 99 and 247 at each level), and hence the decline is due to the models, which take more and
+decisions of MiniSat remain of the same order (their median is between 99 and 247 at each level), and hence the decline is due to the models, which take more and
 more decisions as the graphs move away from the random ones of the training
 family. At $p = 2^{-7}$, $2^{-8}$ and on the lattice, instead, MiniSat needs
 only 11 to 17 decisions, and the MRIR falls also because the reference solver
@@ -916,7 +918,7 @@ to the lattice.
 \centering
 \includegraphics[width=0.75\textwidth]{transfer_sw.png}
 \caption{Coloring-trained models on small-world coloring: MRIR at cap $200$
-against the stronger MiniSat run, as a function of the rewiring probability of
+against the stronger MiniSat run, as a function of the morphing ratio $p$ of
 the graphs (log scale; 20 instances per level, one for the lattice).}
 \label{fig:sw}
 \end{figure}
@@ -930,7 +932,7 @@ formulas (mean of the runs trained on \code{uf50-218} and \code{uf100-430}) on
 the satisfiable and on the unsatisfiable families of the same generator.
 Figure~\ref{fig:randpair} shows the same models as a function of the cap. On the
 satisfiable families Graph-Q-SAT is better at all sizes: by $0.35$ at 50
-variables, by $0.49$ at 100, and by $3.09$ at 250, where its MRIR is $4.78$
+variables, by $0.50$ at 100, and by $3.09$ at 250, where its MRIR is $4.78$
 against $1.69$. (The run of Graph-Q-SAT trained on \code{uf100-430} alone reaches $6.19$
 there, on instances 2.5 times larger than the training ones.) This is
 consistent with the remark of section~\ref{sec:gat}: at the phase transition the
@@ -1032,8 +1034,9 @@ model costs far more than the VSIDS decisions it replaces. Graph-Q-SAT pays
 $12$ times the time of cap $50$ to reach a lower MRIR at cap $1000$ ($1.17$
 against $1.61$), and one of its seeds ends up below the reference solver
 there. Going from cap $50$ to cap $500$ improves
-GAT-Q-SAT by $0.19$, and going to $1000$ changes nothing, since its episodes
-terminate before the cap is reached.
+GAT-Q-SAT by $0.19$, while going to $1000$ leaves it almost unchanged ($2.44$
+against $2.45$). In fact, from 20 to 30 of the 100 episodes of each seed reach the cap
+of $500$, but the median of a seed moves by less than $0.06$.
 
 \smallskip
 \noindent
@@ -1129,7 +1132,7 @@ length), \code{dubois} (13, unsatisfiable), \code{pret} (8, unsatisfiable
 and \code{par16}), all interval series (4),
 inductive inference (40), circuit fault analysis (9: the \code{bf} and
 \code{ssa} instances within the limit), the Beijing set (8), towers of Hanoi
-(1), planning (8, blocks world and logistics) and quasigroup completion (20),
+(1), planning (8, blocks world and logistics) and quasigroup existence (20),
 i.e., 257 instances. The limit of 10 minutes on MiniSat leaves out 7 further
 instances within the bounds on the size (the five compressed \code{par32},
 \code{hole10} and \code{hanoi5}), which MiniSat does not solve in that time;
@@ -1143,7 +1146,7 @@ quasigroup and circuit instances and most of the Beijing set; the large random
 formulas of \code{LRAN} are not structured, and are not used. The small-world
 set contains 20 instances for each of the nine SATLIB levels
 \code{sw100-8-lp0-c5} to \code{sw100-8-lp8-c5} (drawn with a fixed seed from the
-100 of each level; level $k$ has rewiring probability $2^{-k}$) and the single
+100 of each level; level $k$ has morphing ratio $2^{-k}$) and the single
 lattice instance \code{sw100-8-p0-c5}, all with 500 variables and 3100 clauses.
 None of these instances is used in training.
 

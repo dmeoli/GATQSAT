@@ -4,7 +4,7 @@
 Evaluates the models trained on graph coloring (flat50-115), with no
 retraining, on the structured SATLIB families of data (AIM, planning and
 those under data/satlib), and on the small-world coloring instances at
-the nine rewiring levels of SATLIB, from a random graph (p = 1) to a ring
+the nine morphing levels of SATLIB, from a random graph (p = 1) to a ring
 lattice (p = 0).
 
 Every evaluation writes one line per problem, with the iterations of the model
@@ -45,7 +45,7 @@ FAMILIES = [
     ("Beijing", "beijing"), ("hanoi", "hanoi"), ("planning", "planning"),
     ("quasi-\ngroup", "quasigroup"),
 ]
-# the small-world levels: lpk has rewiring probability 2^-k, p0 is the lattice
+# the small-world levels: lpk has morphing ratio 2^-k, p0 is the lattice
 SW = [(f"sw-lp{k}", 2.0 ** -k) for k in range(9)] + [("sw-p0", 0.0)]
 CAP = 200
 MAIN = ["Graph-Q-SAT", "GAT-Q-SAT"]
@@ -219,7 +219,7 @@ def main():
     ax.grid(axis="y", alpha=.3); fig.tight_layout()
     fig.savefig(f"{od}/transfer.png"); plt.close(fig); print("wrote", f"{od}/transfer.png")
 
-    # the small-world levels: MRIR against the rewiring probability
+    # the small-world levels: MRIR against the morphing ratio
     fig, ax = plt.subplots(figsize=fs.SINGLE)
     xs = [k for k in range(len(SW))]
     for v in variants:
@@ -231,7 +231,7 @@ def main():
     ticks = [0.01, 0.03, 0.1, 0.25, 0.5, 1, 2, 4]
     ax.set_yticks(ticks); ax.set_yticklabels([f"{t:g}" for t in ticks]); ax.minorticks_off()
     ax.set_xticks(xs); ax.set_xticklabels(["1"] + [f"$2^{{-{k}}}$" for k in range(1, 9)] + ["0"])
-    ax.set_xlabel("rewiring probability (1: random graph, 0: ring lattice)")
+    ax.set_xlabel("morphing ratio $p$ (1: random graph, 0: ring lattice)")
     ax.set_ylabel(f"MRIR (cap {CAP}, log scale)")
     ax.legend(); ax.grid(alpha=.3); fig.tight_layout()
     fig.savefig(f"{od}/transfer_sw.png"); plt.close(fig); print("wrote", f"{od}/transfer_sw.png")
