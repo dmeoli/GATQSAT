@@ -249,7 +249,7 @@
     \begin{column}{0.5\textwidth}
       \begin{itemize}
         \item The model drives MiniSat without restarts; the denominator is the stronger
-              MiniSat on each family: with restarts on coloring (up to 26\% fewer
+              MiniSat on each family (except \texttt{uuf100-430}, cf. the note): with restarts on coloring (up to 26\% fewer
               iterations), without on uniform random 3-SAT (2.2 to 2.9 times fewer at 250
               variables).
         \item 100 test instances per family (101 on \texttt{flat150-360}); graph coloring from 30 to 200 nodes, trained
@@ -361,9 +361,9 @@
   \begin{columns}
     \begin{column}{0.92\textwidth}\footnotesize
       Ochre Graph-Q-SAT, violet GAT-Q-SAT.
-      Trained on uniform random 3-SAT, Graph-Q-SAT is below MiniSat on five of the eight
-      coloring families, GAT-Q-SAT above it on seven: the weighting of the neighbors helps
-      also on a structure not seen in training.
+      Trained on uniform random 3-SAT (mean of two runs, which differ much), Graph-Q-SAT is
+      below MiniSat on five of the eight coloring families, GAT-Q-SAT above it on seven: the
+      weighting of the neighbors seems to help also on a structure not seen in training.
     \end{column}
   \end{columns}
 \end{frame}

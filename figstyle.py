@@ -37,11 +37,10 @@ plt.rcParams.update({
 # in every figure: the eight graph-coloring families have eight distinct
 # colors, the uniform random ones three more, and an unsatisfiable family has
 # the color of the satisfiable one with as many variables, lighter (and its
-# curve dashed).  The two main models are in the violet of the theme, light
-# lilac Graph-Q-SAT and deep violet GAT-Q-SAT, which are told apart by their
-# lightness; the other three variants, which only appear next to them, take
-# hues far from violet and from one another (orange, green and blue, checked
-# for protanopia and deuteranopia).  The marks stay plain (no hatches, solid
+# curve dashed).  The two main models are in complementary colors, GAT-Q-SAT in
+# the deep violet of the theme and Graph-Q-SAT in ochre; the other three
+# variants, which only appear next to them, take hues far from both and from
+# one another (brick, green and blue, checked for protanopia and deuteranopia).  The marks stay plain (no hatches, solid
 # lines): the colors alone tell the models apart.
 from matplotlib import colors as mcolors
 
