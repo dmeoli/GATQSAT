@@ -288,11 +288,11 @@
           con \texttt{gym} e con \texttt{gymnasium}; il wrapper di MiniSat \`e ricompilato
           su \texttt{numpy}~2; i checkpoint originali si caricano con il \texttt{GATConv}
           attuale.}
-    \item \T{The original checkpoints, evaluated on the new stack, give the same iterations
-          as on the original one on every instance in 63 of 86 evaluations, and medians within
+    \item \T{The original checkpoints, evaluated on the new stack, give the same scores
+          as on the original one on every instance in 102 of 128 evaluations, and medians within
           $0.03$ in the others (on \texttt{flat30-60}: $1.833$ and $2.000$ on both stacks).}%
-          {I checkpoint originali, valutati sul nuovo stack, danno le stesse iterazioni che
-          sul vecchio su ogni istanza in 63 valutazioni su 86, e mediane entro $0.03$ nelle
+          {I checkpoint originali, valutati sul nuovo stack, danno gli stessi punteggi che
+          sul vecchio su ogni istanza in 102 valutazioni su 128, e mediane entro $0.03$ nelle
           altre (su \texttt{flat30-60}: $1.833$ e $2.000$ su entrambi gli stack).}
     \item \T{The training path was checked by retraining the two coloring models from scratch
           (four of the five seeds of each).}%
@@ -325,9 +325,9 @@
               {Il modello guida MiniSat senza restart; al denominatore c'\`e il MiniSat pi\`u
               forte su ogni famiglia: con i restart sul coloring (fino al 26\% di iterazioni in
               meno), senza sul random 3-SAT uniforme (da 2.2 a 2.9 volte meno a 250 variabili).}
-        \item \T{100 test instances per family; graph coloring from 30 to 200 nodes, trained
+        \item \T{100 test instances per family (101 on \texttt{flat150-360}); graph coloring from 30 to 200 nodes, trained
               on 50.}%
-              {100 istanze di test per famiglia; coloring da 30 a 200 nodi, addestrato su 50.}
+              {100 istanze di test per famiglia (101 su \texttt{flat150-360}); coloring da 30 a 200 nodi, addestrato su 50.}
       \end{itemize}
     \end{column}
   \end{columns}

@@ -14,11 +14,13 @@
 #                   nodes and the edges into the global attribute (3 heads,
 #                   averaged)
 #     SEED     : seed of python, numpy and torch (unset: not seeded)
+#     GRAD_CLIP: gradient clipping, 0.1 on graph coloring (default) and 1.0 on
+#                uniform random 3-SAT, as in the published configuration
 #
 # Hyperparameters below reproduce the original Graph-Q-SAT training exactly
 # (verified against the released checkpoints): in particular the per-episode
 # decision cap (train/test_time_max_decisions_allowed 500), penalty_size 0.1 and
-# grad_clip 0.1 — omitting these (i.e. relying on argparse defaults) destabilises
+# grad_clip — omitting these (i.e. relying on argparse defaults) destabilises
 # the DQN and the agent never learns. Auto-resumes from <logdir>/status.yaml.
 set -e
 
@@ -37,6 +39,7 @@ case "$VARIANT" in
   *) echo "unknown variant '$VARIANT' (graphqsat|gatqsat|graphwide|attnagg|gatpool)"; exit 1 ;;
 esac
 SEEDARG=""
+GRAD_CLIP="${GRAD_CLIP:-0.1}"
 [ -n "${SEED:-}" ] && SEEDARG="--seed $SEED"
 
 mkdir -p "$LOGDIR"
@@ -45,7 +48,7 @@ mkdir -p "$LOGDIR"
 # (Robust to stale Colab notebook cells: this script is always pulled fresh.)
 if [ -f "$LOGDIR/status.yaml" ] && ! { \
       grep -qE '^[[:space:]]*train_time_max_decisions_allowed:[[:space:]]*500[[:space:]]*$' "$LOGDIR/status.yaml" && \
-      grep -qE '^[[:space:]]*grad_clip:[[:space:]]*0\.1[[:space:]]*$' "$LOGDIR/status.yaml" && \
+      grep -qE "^[[:space:]]*grad_clip:[[:space:]]*${GRAD_CLIP//./\\.}[[:space:]]*\$" "$LOGDIR/status.yaml" && \
       grep -qE '^[[:space:]]*penalty_size:[[:space:]]*0\.1[[:space:]]*$' "$LOGDIR/status.yaml"; }; then
     echo ">>> discarding mis-configured checkpoint in $LOGDIR (will retrain from scratch)"
     rm -rf "$LOGDIR"; mkdir -p "$LOGDIR"
@@ -72,7 +75,7 @@ python3 dqn.py \
   --eps-init 1.0 --eps-final 0.01 --eps-decay-steps 30000 --gamma 0.99 \
   --batch-updates $UPDATES --history-len 1 --init-exploration-steps 5000 \
   --step-freq 4 --target-update-freq 10 --loss mse --opt adam \
-  --save-freq 500 --grad_clip 0.1 --grad_clip_norm_type 2 \
+  --save-freq 500 --grad_clip $GRAD_CLIP --grad_clip_norm_type 2 \
   --eval-freq 1000 --eval-time-limit 3600 --core-steps 4 \
   --expert-exploration-prob 0.0 --priority_alpha 0.5 --priority_beta 0.5 \
   --e2v-aggregator $AGG --n_hidden 1 --hidden_size $HIDDEN \

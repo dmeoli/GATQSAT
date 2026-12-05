@@ -41,8 +41,8 @@ from `torch_geometric.utils.scatter`, the environment is constructed without
 is rebuilt against `numpy` 2, and the checkpoints of 2021 load with the current
 `GATConv` (`SATModel.reconcile_gat_lin_keys`, since the old version stored the
 same linear map twice, as `lin_src` and `lin_dst`). The evaluation of the
-checkpoints of 2021 on the new stack reproduces the logs of 2021 instance by
-instance in 63 of 86 evaluations, and the median ratio changes by at most 0.03
+checkpoints of 2021 on the new stack reproduces the scores of 2021 on every
+instance in 102 of 128 evaluations, and the median ratio changes by at most 0.03
 in the others (on `flat30-60` at cap 500 the MRIR is 1.833 for Graph-Q-SAT and
 2.000 for GAT-Q-SAT on both stacks). The runs of 2026 add a seed (`--seed`,
 or `SEED=<n> bash train.sh ...`).
@@ -57,6 +57,7 @@ cd minisat && make python-wrap && cd ..   # the environment of MiniSat
 # and gatpool, experimental: attention in place of the mean that pools the global attribute)
 bash train.sh graphqsat data/graph-coloring/train/flat50-115 data/graph-coloring/val/flat50-115 runs/graphqsat
 SEED=1 bash train.sh gatqsat data/graph-coloring/train/flat50-115 data/graph-coloring/val/flat50-115 runs/gatqsat_s1
+GRAD_CLIP=1.0 bash train.sh gatqsat data/uniform-random-3-sat/train/uf50-218 data/uniform-random-3-sat/val/uf50-218 runs/gatqsat_uf50
 
 # evaluate a checkpoint → runs/*.tsv  (add --no-cuda on CPU)
 python evaluate.py --env-name sat-v0 --core-steps -1 --eps-final 0.0 \

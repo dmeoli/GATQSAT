@@ -22,15 +22,15 @@ import statistics
 
 # run -> (variant, training set); the four runs trained on unsatisfiable
 # formulas are a control, and are kept apart from the others.  The colouring
-# pair has two seeds: the 2021 runs and the pair retrained in 2026 on the
-# current stack with the same configuration (checkpoints on Drive, logs under
-# --reeval-root only).
+# pair has five seeds: the 2021 runs, the pair retrained in 2026 on the
+# current stack with the same configuration, and SEED=3, 4, 5 (checkpoints on
+# Drive, logs under --reeval-root only).
 RUNS = {
     "Dec08_08-39-57_e63e47f25457": ("Graph-Q-SAT", "flat50-115"),
     "Dec09_12-16-16_d4e65e7af705": ("GAT-Q-SAT", "flat50-115"),
     "gqsat_graphqsat": ("Graph-Q-SAT", "flat50-115"),
     "gqsat_gatqsat": ("GAT-Q-SAT", "flat50-115"),
-    # trained in 2026 with SEED=3 (a third seed of the pair), and the two
+    # trained in 2026 with SEED=3, and the two
     # controls with SEED=1 and SEED=2: Graph-Q-SAT at the capacity of GAT-Q-SAT
     # (hidden layers of 104 units), and attention in place of the sum
     "gqsat_graphqsat_s3": ("Graph-Q-SAT", "flat50-115"),
@@ -198,13 +198,21 @@ def cell(run, dataset, cap, baseline, model):
     return None, None
 
 
+# runs evaluated on the CPUs of a shared machine instead of the GPU instance:
+# their seconds are not comparable, and are left out of every mean of seconds
+CPU_RUNS = {"gqsat_graphqsat_s5", "gqsat_gatqsat_s5",
+            "gqsat_gatpool_s1", "gqsat_gatpool_s2", "gqsat_gatpool_s3"}
+
+
 def group_runs(variant, trained, dataset, cap, baseline, idx=0, runs=None):
     """Per-run medians (idx 0 the MRIR, 1 the seconds) of the runs of a group
-    that have a log for this cell; runs, if given, restricts the group."""
+    that have a log for this cell; runs, if given, restricts the group, and the
+    seconds leave out CPU_RUNS."""
     name = NAME[variant]
     vals = [cell(r, dataset, cap, baseline, name)[idx]
             for r, (v, t) in RUNS.items()
-            if v == variant and t in trained and (runs is None or r in runs)]
+            if v == variant and t in trained and (runs is None or r in runs)
+            and not (idx == 1 and r in CPU_RUNS)]
     return [v for v in vals if v is not None]
 
 
@@ -221,9 +229,10 @@ def fmt(v, w=6, d=2):
 def latex(b, cap):
     """The rows of the four tables of the note, as they are written in the
     .tex, so that they are pasted and never copied by hand: Table 1 (per seed,
-    in the order of RUNS, i.e. 2021 / 2026 / third seed, and the mean), Table 2
+    in the order of RUNS, and the mean), Table 2
     (the coloring-trained variants, GAT-Q-SAT pool last), Table 3 (uniform random 3-SAT) and
-    Table 4 (flat200-479 against the cap: median seconds and MRIR)."""
+    Table 4 (flat200-479 against the cap: median seconds on the GPU runs and
+    MRIR on all of them)."""
     tex = lambda v: f"{v:.2f}" if v is not None else "--"
     seed_runs = lambda v: [r for r, (var, t) in RUNS.items() if var == v and t in COL]
     print("% Table 1 (tab:numbers)")
