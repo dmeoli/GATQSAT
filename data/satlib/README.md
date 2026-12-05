@@ -9,8 +9,8 @@ which the colouring-trained models are evaluated with no retraining
 clauses is 148957, in a quasigroup of order 8). Left out by this rule: all of `bmc` and of
 the large graph colouring `gcp`, the uncompressed `par32`, `bw_large.c/d`,
 `logistics.d`, `qg5-13`, `qg7-13`, `ssa6288-047`, two `bf1355`, and the eight
-larger instances of `Bejing` (`3bitadd_31/32` and the `e*ddr2` scheduling ones); the large random 3-SAT of `LRAN` is not
-structured and is not used.
+larger instances of `Bejing` (`3bitadd_31/32` and the `e*ddr2` scheduling ones); the large random 3-SAT of `LRAN` and the
+random 3-SAT sets `RTI`, `BMS` and `CBS` are not structured and are not used.
 
 | directory | SATLIB family | instances (with those in `excluded/`) |
 |---|---|---|
