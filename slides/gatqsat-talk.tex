@@ -1,4 +1,4 @@
-\documentclass[aspectratio=169]{beamer}
+\documentclass[aspectratio=169,usepdftitle=false]{beamer}
 
 % The talk on the note (report/gatqsat.tex).
 \usepackage[english]{babel}
@@ -78,6 +78,8 @@
 \author{\textcolor{lamalunga-primary}{\halo{Antonio Frangioni \quad Donato Meoli}}}
 \institute{\textcolor{lamalunga-accent}{\halo{Universit\`a di Pisa}}}
 \date{}
+\hypersetup{pdfauthor={Antonio Frangioni, Donato Meoli},
+  pdftitle={Graph Attention in a Learned Branching Heuristic for SAT}}
 
 \begin{document}
 
@@ -167,7 +169,7 @@
       Two edge-featured attention layers between the node and the global update
       (3 heads, then 1):\par\scriptsize
       \begin{align*}
-        v_i^{+} &= \textstyle\big\|_{k} \sum_{j \in \mathcal N_i} \alpha^k_{ij}\, W_k v_j + b\\
+        v_i^{+} &= \textstyle\big\|_{k} \sum_{j \in \mathcal N_i} \alpha^k_{ij}\, W_k v_j + \mathbf c\\
         \alpha^k_{ij} &\propto \exp \mathrm{LeakyReLU}\big(\mathbf w_k^{\!\top}
             [W_k v_i \,\|\, W_k v_j \,\|\, W^e_k e'_{ji}]\big)
       \end{align*}
@@ -187,7 +189,8 @@
 \begin{frame}{Attention or capacity: the two controls}
   \small
   GAT-Q-SAT adds the attention to the sum, so a gain may be due to the attention or
-  simply to the larger network. Two more models, with the same configuration:
+  simply to the larger network (the two further message-passing steps that the layers
+  add are not separated by the controls). Two more models, with the same configuration:
   \begin{itemize}
     \item Graph-Q-SAT wide: hidden layers of 104 units in place of 64, the capacity of
           GAT-Q-SAT with no attention;
@@ -316,9 +319,9 @@
     \end{column}
   \end{columns}
   \vspace{1mm}
-  {\footnotesize One seed per model, one line per family, each in its color (the same in every figure); the point at cap 0
+  {\footnotesize The run of 2021 of each model (for Graph-Q-SAT, its lowest seed on the two largest families), one line per family, each in its color (the same in every figure); the point at cap 0
   is MiniSat without restarts. On the large families the decisions of Graph-Q-SAT after the
-  first few tens make the search longer.\par}
+  first few tens apparently make the search longer.\par}
 \end{frame}
 
 \begin{frame}{Capacity or attention}
@@ -346,8 +349,8 @@
       \begin{itemize}\footnotesize
         \item Graph-Q-SAT wide differs from Graph-Q-SAT by at most $0.25$ and is below GAT-Q-SAT
               everywhere: the capacity does not explain the gap.
-        \item Attention aggregation is below Graph-Q-SAT everywhere: its weighted mean
-              loses the degree of the node (a lemma in the note).
+        \item Attention aggregation is below Graph-Q-SAT everywhere, plausibly because its weighted
+              mean loses the degree of the node (a lemma in the note; not tested).
         \item GAT-Q-SAT pool does not improve GAT-Q-SAT.
       \end{itemize}
     \end{column}
@@ -356,15 +359,16 @@
 
 \begin{frame}{Trained on random formulas, tested on graph coloring}
   \centering
-  \includegraphics[width=0.92\textwidth, height=\goldenpower{-1}\textheight,
+  \includegraphics[width=0.92\textwidth, height=\goldenpower{-1.25}\textheight,
     keepaspectratio]{thesis.png}\\[1mm]
   \begin{columns}
     \begin{column}{0.92\textwidth}\footnotesize
       Ochre Graph-Q-SAT, violet GAT-Q-SAT.
-      Trained on uniform random 3-SAT (mean of two runs, which differ much), Graph-Q-SAT is
-      below MiniSat on five of the eight coloring families, GAT-Q-SAT above it on seven: the
-      GAT-Q-SAT run that failed on its random family is still above the Graph-Q-SAT run of
-      that family, so part of the gap may come from the architecture, not the training.
+      Trained on satisfiable uniform random 3-SAT (mean of two runs, which differ much),
+      Graph-Q-SAT is below MiniSat on five of the eight coloring families, GAT-Q-SAT above it
+      on seven. The GAT-Q-SAT run that failed on its random family is above the Graph-Q-SAT
+      run of that family on seven families (level on the largest): part of the gap may come
+      from the architecture (e.g., its longer propagation), not the training.
     \end{column}
   \end{columns}
 \end{frame}
@@ -379,7 +383,8 @@
       MiniSat.
       On the eleven informative families GAT-Q-SAT is above MiniSat on eight and
       Graph-Q-SAT on six; GAT-Q-SAT is the better of the two on eight, Graph-Q-SAT on two.
-      Yet, the seeds overlap on all the families, and hence this is only an indication.
+      The seeds overlap on all the families, so this is only an indication; on small-world
+      coloring Graph-Q-SAT is ahead on the graphs closest to random ones.
     \end{column}
   \end{columns}
 \end{frame}
@@ -387,11 +392,11 @@
 \begin{frame}{Uniform random 3-SAT: the ranking is reversed}
   \begin{columns}
     \begin{column}{0.5\textwidth}\centering
-      \includegraphics[width=\textwidth, height=\goldenpower{-1}\textheight,
+      \includegraphics[width=\textwidth, height=\goldenpower{-1.25}\textheight,
         keepaspectratio]{graphqsat_random.png}
     \end{column}
     \begin{column}{0.5\textwidth}\centering
-      \includegraphics[width=\textwidth, height=\goldenpower{-1}\textheight,
+      \includegraphics[width=\textwidth, height=\goldenpower{-1.25}\textheight,
         keepaspectratio]{gatqsat_random.png}
     \end{column}
   \end{columns}
@@ -399,7 +404,8 @@
   {\footnotesize On satisfiable formulas Graph-Q-SAT is better at all sizes ($4.78$ against
   $1.69$ at 250 variables), with one run per training family and one GAT-Q-SAT run that
   failed; possibly, at the phase transition the neighbors of a node are statistically alike.
-  On unsatisfiable formulas the two are level or GAT-Q-SAT is ahead.\par}
+  On unsatisfiable formulas the two are level or GAT-Q-SAT is ahead on average (less clearly
+  run by run).\par}
 \end{frame}
 
 \begin{frame}{Iterations and running time}
@@ -420,7 +426,7 @@
     \item A decision of GAT-Q-SAT costs more, but at larger caps it is the faster of the
           two (by a factor of $1.4$ at cap 500 and of $2$ at cap 1000), since it terminates in
           fewer decisions.
-    \item Both take seconds where MiniSat takes a fraction of a second: at this size
+    \item Both take seconds where MiniSat takes well under a second (not timed): at this size
           neither is competitive in time, which is the motivation of the restricted
           heuristics (implemented, not measured) and of offline inference.
   \end{itemize}
@@ -428,19 +434,18 @@
 
 % ==================================================================== conclusions
 \begin{frame}{Conclusions and limits}
-  \begin{itemize}
+  \begin{itemize}\small
     \item On flat graph coloring GAT-Q-SAT took fewer decisions on all the families but the
-          smallest (where the two were level), with a gap
-          that is large on the larger graphs; it was also the better of the two when trained on random
-          formulas and tested on coloring.
+          smallest (level), with a large gap on the larger graphs; it was also the better of the two when trained on random
+          formulas and tested on coloring; it was worse on the small-world graphs closest to random ones.
     \item A Graph-Q-SAT as large as GAT-Q-SAT did not close the gap, attention in place
           of the sum was below Graph-Q-SAT everywhere, and attention in the pooling did not
           improve GAT-Q-SAT.
     \item On satisfiable uniform random 3-SAT Graph-Q-SAT was better (one run per training
           size, one GAT-Q-SAT run failed), possibly because there is little structure to weight.
-    \item Limits: five seeds per model (two per control, three for pool) do not resolve differences of a
-          few tenths; the controls do not match the two message-passing steps that the attention layers add; neither model is competitive with MiniSat in time; the largest SATLIB
-          instances (e.g., bounded model checking) are beyond the size I could evaluate.
+    \item Limits: five seeds per model (fewer for the controls) do not resolve differences of a
+          few tenths; the controls do not match the depth that the attention layers add; neither model is competitive with MiniSat in time; the largest SATLIB
+          instances are beyond the size I could evaluate.
   \end{itemize}
   \vfill
   {\scriptsize Code, instances and logs:

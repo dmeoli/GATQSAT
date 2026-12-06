@@ -11,7 +11,8 @@ the Median Relative Iteration Reduction (MRIR), i.e., the median over the
 instances of the iterations of MiniSat divided by those of the model (above 1
 the model takes fewer decisions than MiniSat). The note in [`report/`](report)
 compares the two models at matched training set, together with two controls
-that separate the effect of the attention from that of the added parameters.
+that separate the effect of the attention from that of the added parameters
+(but not from the added depth).
 
 ## Contents
 
@@ -28,7 +29,7 @@ that separate the effect of the attention from that of the added parameters.
 | `data/` | the instances, from [SATLIB](https://www.cs.ubc.ca/~hoos/SATLIB/benchm.html), with the training, validation and test splits (`train_val_test_split.sh`, seed 123456) and the `METADATA` of each family |
 | `runs/` | the checkpoints and the logs of the runs of 2021, and the logs of the evaluations of all the runs (`reeval/`, `transfer/`) |
 | `report/` | the note (`latexmk -pdf gatqsat.tex`) and its figures |
-| `notebooks/gatqsat.ipynb` | every experiment of the note on Colab in one *Run all*, which resumes from what is already on Drive |
+| `notebooks/gatqsat.ipynb` | the trainings and the evaluations of the coloring-trained runs of the note on Colab in one *Run all* (the runs on random formulas are those of 2021 in `runs/`), which resumes from what is already on Drive |
 | `slides/` | the talk on the note |
 
 ## The port
@@ -75,7 +76,7 @@ python evaluate.py ... --warmstart_release
 
 # re-evaluate the trained checkpoints, logging both MiniSat baselines per problem
 bash reeval.sh tables     # cap 500 everywhere; also seeds, aa, colouring, transfer, random
-python paper_numbers.py   # the note: with restarts on graph coloring, without on random 3-SAT
+python paper_numbers.py   # the note: the stronger MiniSat on each family (with restarts on coloring)
 python paper_numbers.py --baseline no_restarts     # or with_restarts, best, stronger
 python paper_numbers.py --latex                    # the rows of the four tables of the note
 
