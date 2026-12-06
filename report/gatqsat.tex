@@ -674,11 +674,11 @@ degrades much less when the instances grow. The ranking also holds seed by
 seed on five of the eight families: on \code{flat75-180} and from
 \code{flat125-301} on, the lowest seed of GAT-Q-SAT is above the highest of
 Graph-Q-SAT ($1.68$ against $1.48$ on \code{flat200-479}, e.g.), whereas on the other three
-families the values of the two models overlap. On the mean over the four families from 125 nodes on, the five runs of GAT-Q-SAT (between $2.85$ and $3.21$) are all above the five of Graph-Q-SAT (between $1.55$ and $2.14$). For exchangeable runs this has probability $1/252$ (an exact one-sided rank-sum test, $p \approx 0.004$).
+families the values of the two models overlap. On the mean over the eight families, the five runs of GAT-Q-SAT (between $2.69$ and $2.92$) are all above the five of Graph-Q-SAT (between $1.93$ and $2.24$). For exchangeable runs this has probability $1/252$ (an exact one-sided rank-sum test, $p \approx 0.004$).
 
 \smallskip
 \noindent
-Figure~\ref{fig:flatpair} shows the MRIR of the run of 2021 of each model (for Graph-Q-SAT, the lowest of its five seeds on the two largest families, and for GAT-Q-SAT one in the middle of its five) as a function
+Figure~\ref{fig:flatpair} shows the MRIR of the run of 2021 of each model (for Graph-Q-SAT, the lowest of its five seeds on the two largest families, and for GAT-Q-SAT one of the lower ones, the lowest at 100 and 125 nodes) as a function
 of the cap, family by family, on a common vertical scale (the other seeds were
 evaluated only at the caps of Tables~\ref{tab:numbers} and~\ref{tab:budget}).
 On the five smaller families the MRIR of Graph-Q-SAT changes little above a cap
@@ -764,7 +764,7 @@ seeds, whose MRIR is between $0.42$ and $0.76$ on all the families but
 \code{flat30-60}, while that of the other two is between $2.09$ and $3.95$
 there. During training its MRIR on the validation part of
 \code{flat50-115} (at cap $500$) is in line with that of the other two: its median over the
-evaluations after 20000 updates, the last one excepted, is $2.29$, against $2.24$ and $2.27$ (for one of the two, from 31000 updates on). The
+evaluations after 20000 updates, the last one excepted, is $2.29$, against $2.24$ and $2.27$ (for one of the two, from 31000 updates on, the earlier evaluations not being in its log). The
 score typically moves by about a tenth from one evaluation to the next. At the
 last evaluation, however, it drops from $2.40$ to $1.09$, and this is the
 checkpoint that is evaluated; we keep the seed, since all the runs are
@@ -923,7 +923,7 @@ Figure~\ref{fig:randpair} shows the same models as a function of the cap. On the
 satisfiable families Graph-Q-SAT is better at all sizes: by $0.35$ at 50
 variables, by $0.50$ at 100, and by $3.09$ at 250, where its MRIR is $4.78$
 against $1.69$. (The run of Graph-Q-SAT trained on \code{uf100-430} alone reaches $6.19$
-there, on instances 2.5 times larger than the training ones.) The means also contain a run of GAT-Q-SAT that failed: the one trained on \code{uf100-430} is below parity on all these families but \code{uuf250-1065} ($0.28$ on its test family). Its log of training covers only the first 9000 updates. In these, 78 of its 89 episodes reach the cap, and the median score on the validation part of \code{uf100-430} is between $0.37$ and $0.63$ but at one evaluation ($1.54$). Between the runs trained on \code{uf50-218}, Graph-Q-SAT is still better on the three satisfiable families, by $0.13$ to $0.96$. This would
+there, on instances 2.5 times larger than the training ones.) The means also contain a run of GAT-Q-SAT that failed: the one trained on \code{uf100-430} is below parity on all the families of Table~\ref{tab:unsat} but \code{uuf250-1065} ($0.28$ on its test family). Its log of training covers only the first 9000 updates. In these, 78 of its 89 episodes reach the cap, and its MRIR on the validation part of \code{uf100-430} is between $0.37$ and $0.63$ at all the evaluations but one ($1.54$). Between the runs trained on \code{uf50-218}, Graph-Q-SAT is still better on the three satisfiable families, by $0.13$ to $0.96$. This would
 agree with the remark of section~\ref{sec:gqsat} (at the phase transition the
 neighbors of a node are statistically alike, and the attention coefficients
 have little to learn). With one run per training family, the experiments do not establish this reason, nor do they exclude the depth of GAT-Q-SAT or its capacity, which we have not varied on random formulas. The run of Graph-Q-SAT trained on \code{uf50-218} reaches $2.17$, $3.05$ and $3.36$ on the three satisfiable families, and $2.44$, $2.31$ and $1.69$ on the unsatisfiable ones. Over their runs trained on the same family, \cite{Kurin2020} report means of $2.46$, $3.94$ and $3.91$, and of $2.34$, $2.24$ and $1.54$. Their runs, however, are evaluated at the checkpoint with the best validation score (and on \code{uf50-218}, on what they describe as a separate validation set), ours at its last one. Our run is therefore in line with theirs (or above) on the unsatisfiable families and below them on the satisfiable ones (below the lowest of their runs at 50 and 100 variables). Their selection of the checkpoint may partly explain this gap.
@@ -1045,7 +1045,7 @@ matched training set and configuration. On all the flat graph-coloring families 
 the smallest one, where the two were level, GAT-Q-SAT took fewer decisions. The
 difference was small on instances of about the training size and large (up to
 about $1.5$) on those 2.5 to 4 times larger, on the largest of which the MRIR of Graph-Q-SAT fell to $1.31$ (two of its seeds being close to
-the reference solver). The size generalization of graph networks is studied in \cite{Yehudai2021}, and that of attention over the nodes in \cite{Knyazev2019}, where it helps only under conditions (such as attention close to the optimal one) that are hard to meet without supervision. In \cite{Velickovic2025} a softmax over more items is shown to become less sharp; here this concerns the pooling of GAT-Q-SAT pool, since the softmax of the attention layers is over the neighbors of a node. A Graph-Q-SAT with about as many parameters as GAT-Q-SAT did
+the reference solver). The size generalization of graph networks is studied in \cite{Yehudai2021}, and that of attention over the nodes in \cite{Knyazev2019}, where it helps only under conditions (such as attention close to the optimal one) that are hard to meet without supervision. In \cite{Velickovic2025} a softmax over more items is shown to become less sharp; here this concerns the attention pooling of GAT-Q-SAT pool, since the softmax of the attention layers is over the neighbors of a node. A Graph-Q-SAT with about as many parameters as GAT-Q-SAT did
 not close this gap, attention that replaced the sum of the messages, instead of
 being added to it, was worse than Graph-Q-SAT on all the families, and
 attention in the pooling of the global attribute did not improve GAT-Q-SAT. GAT-Q-SAT was also the better of the two when
@@ -1063,7 +1063,7 @@ more parameters and a more expensive decision.
 Several limitations should be kept in mind. First, five training seeds per
 main model on coloring (two per control and three for GAT-Q-SAT pool) are enough for the larger differences
 but not for those of a few tenths of MRIR, which may well be within the
-variance of DQN training. On random formulas, moreover, each model has a single run per training family, and one of them failed. Second, the controls tell the attention apart from the
+variance of DQN training. On random formulas, moreover, each model has a single run per training family, and one of those of GAT-Q-SAT failed. Second, the controls tell the attention apart from the
 capacity, but not from the two steps of message passing that the attention layers add (cf. section~\ref{sec:gat}), and only for the two forms that we tried: the loss of the degree is a
 plausible explanation of the failure of attention aggregation, but we have not
 tested it, e.g., by passing the degree to the weighted mean as a feature, or with the remedy of \cite{ZhangXie2020}. Third, on the instances used here neither model is competitive with MiniSat
