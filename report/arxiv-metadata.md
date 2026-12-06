@@ -4,7 +4,7 @@ The fields of the submission form, in its order. The abstract is that of `gatqsa
 in plain text (the form does not take LaTeX commands); `make_arxiv.py` builds the
 package to upload (`arxiv.tar.gz`).
 
-- **Title**: Graph Attention in a Learned Branching Heuristic for SAT
+- **Title**: Some Clauses Are More Equal Than Others: Graph Attention in a Learned Branching Heuristic for SAT
 - **Authors**: Antonio Frangioni, Donato Meoli
 - **Primary category**: cs.LG (Machine Learning)
 - **Cross-lists**: cs.AI (Artificial Intelligence), cs.LO (Logic in Computer Science)
