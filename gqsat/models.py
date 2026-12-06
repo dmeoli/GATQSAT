@@ -20,6 +20,8 @@ class SumConv(torch.nn.Module):
         super().__init__()
         self.lin = Lin(in_channels, heads * out_channels, bias=False)
         self.bias = torch.nn.Parameter(torch.zeros(heads * out_channels))
+        # the initialization of the linear map of GATConv
+        torch.nn.init.xavier_uniform_(self.lin.weight)
 
     def forward(self, x, edge_index, edge_attr=None):
         src, dst = edge_index
