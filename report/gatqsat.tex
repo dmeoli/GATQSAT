@@ -357,7 +357,7 @@ block encodes the edges, the nodes and the global attribute, a full graph-networ
 block is applied $M$ times with shared weights, and a second independent block
 decodes the $Q$-values. Blocks drawn after \cite{Battaglia2018}, in whose
 notation $V$ and $E$ are the sets of the node and edge embeddings and $\rho$
-denotes an aggregation (e.g., the sum in \eqref{eq:gnblock}).}
+denotes an aggregation (e.g., the sum in \eqref{eq:gnblock}); its subscript hid is not used here, where the core block receives the concatenation of the encoded graph and of its own previous output (zero at the first round).}
 \label{fig:epd}
 \end{figure}
 
@@ -418,7 +418,7 @@ non-local block of attention layers \eqref{eq:gat} (two of them, drawn as one) i
 node and the global update (in violet the edge and node blocks and the two
 arrows that bring their outputs to the attention layers, in ochre the global
 block and the arrow that brings the output of the attention layers before
-it). Blocks drawn after \cite{Battaglia2018}; the functions $\phi$ and $\rho$ of the non-local block are those of the attention layers, not those of \eqref{eq:gnblock}.}
+it; that output is also the $V'$ of the block). Blocks drawn after \cite{Battaglia2018}; the functions $\phi$ and $\rho$ of the non-local block are those of the attention layers, not those of \eqref{eq:gnblock}.}
 \label{fig:gatepd}
 \end{figure}
 
@@ -643,7 +643,7 @@ family & seeds & mean & seeds & mean & $\Delta$ \\
 \bottomrule
 \end{tabular}
 \caption{Coloring-trained models on graph coloring: MRIR against MiniSat
-with restarts at cap $500$, per seed and mean over the seeds; the means, and the differences in the table and in the text, are computed before rounding.}
+with restarts at cap $500$, per seed (the first one being the run of 2021 of Figure~\ref{fig:flatpair}) and mean over the seeds, and the difference $\Delta$ of the means of GAT-Q-SAT and Graph-Q-SAT; the means, and the differences in the table and in the text, are computed before rounding.}
 \label{tab:numbers}
 \end{table}
 
@@ -770,7 +770,7 @@ of the number of variables of the test instances.
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{thesis.png}
-\caption{MRIR at cap $500$, mean over the families: trained and tested on graph
+\caption{MRIR at cap $500$, mean over the runs and then over the families: trained and tested on graph
 coloring (eight families), trained on satisfiable random 3-SAT and tested on
 graph coloring (eight families), and trained on satisfiable random 3-SAT and
 tested on the satisfiable and on the unsatisfiable families of
@@ -781,7 +781,7 @@ Table~\ref{tab:unsat}; log scale, bars start at parity.}
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{generalization.png}
-\caption{Models trained on satisfiable random 3-SAT: MRIR at cap $500$ as a
+\caption{Models trained on satisfiable random 3-SAT (mean of the two runs): MRIR at cap $500$ as a
 function of the number of variables of the test instances, on graph coloring
 (left, three variables per node) and on random 3-SAT (right, unsatisfiable
 families dashed), on a log scale.}
@@ -883,7 +883,7 @@ differ by at most $0.14$ in either direction, on values of the MRIR below $0.6$ 
 \includegraphics[width=0.75\textwidth]{transfer_sw.png}
 \caption{Coloring-trained models on small-world coloring: MRIR at cap $200$
 against the stronger MiniSat configuration, as a function of the morphing ratio $p$ of
-the graphs (log scale; 20 instances per level, one for the lattice).}
+the graphs, mean over the seeds (vertical log scale; the levels $2^{-q}$ equally spaced, and the lattice, $p = 0$, last; 20 instances per level, one for the lattice).}
 \label{fig:sw}
 \end{figure}
 
@@ -928,7 +928,7 @@ at cap $500$.}
 against MiniSat without restarts as a function of the cap, on the satisfiable
 (\code{uf}) and unsatisfiable (\code{uuf}) families, for Graph-Q-SAT (left) and
 GAT-Q-SAT (right), on a common log scale; the unsatisfiable families are
-dashed.}
+dashed, the point at cap $0$ is parity, and the horizontal axis is as in Figure~\ref{fig:flatpair}.}
 \label{fig:randpair}
 \end{figure}
 
