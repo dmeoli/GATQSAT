@@ -363,8 +363,8 @@
       Ochre Graph-Q-SAT, violet GAT-Q-SAT.
       Trained on uniform random 3-SAT (mean of two runs, which differ much), Graph-Q-SAT is
       below MiniSat on five of the eight coloring families, GAT-Q-SAT above it on seven: the
-      weighting of the neighbors (or the longer propagation) seems to help also on a
-      structure not seen in training.
+      GAT-Q-SAT run that failed on its random family is still above the Graph-Q-SAT run of
+      that family, so part of the gap may come from the architecture, not the training.
     \end{column}
   \end{columns}
 \end{frame}
@@ -397,8 +397,9 @@
   \end{columns}
   \vspace{1mm}
   {\footnotesize On satisfiable formulas Graph-Q-SAT is better at all sizes ($4.78$ against
-  $1.69$ at 250 variables): at the phase transition the neighbors of a node are statistically
-  alike. On unsatisfiable formulas the two are level or GAT-Q-SAT is ahead.\par}
+  $1.69$ at 250 variables), with one run per training family and one GAT-Q-SAT run that
+  failed; possibly, at the phase transition the neighbors of a node are statistically alike.
+  On unsatisfiable formulas the two are level or GAT-Q-SAT is ahead.\par}
 \end{frame}
 
 \begin{frame}{Iterations and running time}
@@ -435,8 +436,8 @@
     \item A Graph-Q-SAT as large as GAT-Q-SAT did not close the gap, attention in place
           of the sum was below Graph-Q-SAT everywhere, and attention in the pooling did not
           improve GAT-Q-SAT.
-    \item On satisfiable uniform random 3-SAT Graph-Q-SAT was better at both training sizes,
-          possibly because there is little structure for the attention to weight.
+    \item On satisfiable uniform random 3-SAT Graph-Q-SAT was better (one run per training
+          size, one GAT-Q-SAT run failed), possibly because there is little structure to weight.
     \item Limits: five seeds per model (two per control, three for pool) do not resolve differences of a
           few tenths; the controls do not match the two message-passing steps that the attention layers add; neither model is competitive with MiniSat in time; the largest SATLIB
           instances (e.g., bounded model checking) are beyond the size I could evaluate.
