@@ -784,7 +784,7 @@ problem. Graph-Q-SAT is below the reference
 solver on five of the eight families, and its MRIR ranges from $0.63$ to $1.16$ over the eight ($0.89$ on average). GAT-Q-SAT,
 instead, is above it on seven (from $1.15$ to $1.75$) and slightly below it on \code{flat200-479} ($0.94$), with $1.44$ on average; the
 difference between the two is $0.44$ to $0.97$ on the first seven families and only $0.10$ on
-\code{flat200-479}. Also, the two runs of each model differ widely. The run of Graph-Q-SAT trained on \code{uf100-430} is below parity on all the eight families ($0.19$ to $0.66$), while that of GAT-Q-SAT is between $0.56$ and $1.67$. Between the runs trained on \code{uf50-218}, GAT-Q-SAT is ahead on seven families and behind on \code{flat50-115} ($1.78$ against $1.86$), and the size of the gap may therefore depend on the runs more than the means suggest. Figure~\ref{fig:thesis} compares at cap
+\code{flat200-479}. Also, the two runs of each model differ widely. The run of Graph-Q-SAT trained on \code{uf100-430} is below parity on all the eight families ($0.19$ to $0.66$), while that of GAT-Q-SAT is between $0.56$ and $1.67$. Between the runs trained on \code{uf50-218}, GAT-Q-SAT is ahead on seven families and behind on \code{flat50-115} ($1.78$ against $1.86$), and the size of the gap may therefore depend on the runs more than the means suggest. The run of Graph-Q-SAT trained on \code{uf50-218} can also be compared with the same experiment in \cite{Kurin2020} (Graph-Q-SAT trained on \code{uf50-218}, against MiniSat with restarts), where the mean over their runs is between $0.67$ and $1.51$ on the eight families. Ours is below it on \code{flat30-60} ($1.32$ against $1.51$) and above it on the other seven, by $0.11$ to $0.64$ (and above the best of their runs on \code{flat50-115} and \code{flat200-479}). Their runs, however, are again evaluated at the checkpoint with the best validation score (cf. section~\ref{sec:random}). Figure~\ref{fig:thesis} compares at cap
 $500$ three of the regimes in which both models were measured (the
 last one split into satisfiable and unsatisfiable formulas), and
 Figure~\ref{fig:gen} shows the models trained on random formulas as a function
@@ -1023,7 +1023,7 @@ $12$ times the time of cap $50$ to reach a lower MRIR at cap $1000$ ($1.17$
 against $1.61$), and one of its seeds ends up below the reference solver
 there. Going from cap $50$ to cap $500$ improves
 GAT-Q-SAT by $0.19$, while going to $1000$ leaves it almost unchanged ($2.44$
-against $2.45$): although from 20 to 30 of the 100 episodes of each seed reach the cap
+against $2.45$): although from 20 to 30 of the 100 episodes of each of its seeds reach the cap
 of $500$, the median of a seed moves by less than $0.06$.
 
 \smallskip
@@ -1045,8 +1045,8 @@ Graph-Q-SAT, and compared the resulting model, GAT-Q-SAT, with Graph-Q-SAT at
 matched training set and configuration. On all the flat graph-coloring families but
 the smallest one, where the two were level, GAT-Q-SAT took fewer decisions. The
 difference was small on instances of about the training size and large (up to
-about $1.5$) on those 2.5 to 4 times larger, on the largest of which Graph-Q-SAT approached
-the reference solver. (The size generalization of graph networks is studied in \cite{Yehudai2021}, and that of attention over the nodes in \cite{Knyazev2019}, where it helps only under conditions, such as attention close to the optimal one, that are hard to meet without supervision; a softmax over more items is shown to become less sharp in \cite{Velickovic2025}, which here concerns the pooling of GAT-Q-SAT pool rather than the attention layers, whose softmax is over the neighbors of a node.) A Graph-Q-SAT with about as many parameters as GAT-Q-SAT did
+about $1.5$) on those 2.5 to 4 times larger, on the largest of which the MRIR of Graph-Q-SAT fell to $1.31$ (two of its seeds being close to
+the reference solver). (The size generalization of graph networks is studied in \cite{Yehudai2021}, and that of attention over the nodes in \cite{Knyazev2019}, where it helps only under conditions, such as attention close to the optimal one, that are hard to meet without supervision; a softmax over more items is shown to become less sharp in \cite{Velickovic2025}, which here concerns the pooling of GAT-Q-SAT pool rather than the attention layers, whose softmax is over the neighbors of a node.) A Graph-Q-SAT with about as many parameters as GAT-Q-SAT did
 not close this gap, attention that replaced the sum of the messages, instead of
 being added to it, was worse than Graph-Q-SAT on all the families, and
 attention in the pooling of the global attribute did not improve GAT-Q-SAT. GAT-Q-SAT was also the better of the two when
@@ -1159,6 +1159,6 @@ logs, and with the same grouping, by \code{make\_plots.py}
 section~\ref{sec:transfer}; those of the other sections are run by
 \code{reeval.sh}. All the logs of the evaluations are in the repository, next to each run
 (\code{runs/<run>}, \code{runs/<run>/reeval} and \code{runs/<run>/transfer}), and therefore the
-tables and the figures can be regenerated without evaluating any model again.
+tables and the figures can be regenerated without evaluating any model again. The validation scores of GAT-Q-SAT pool in section~\ref{sec:controls} come instead from the logs of training, which are kept with the checkpoints of the runs of 2026 rather than in the repository, and the logs of the two repeated evaluations of section~\ref{sec:time} have not been kept.
 
 \end{document}
