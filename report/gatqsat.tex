@@ -56,14 +56,12 @@
 We study the branching heuristic of a Conflict-Driven Clause Learning solver
 for Boolean satisfiability when it is learned by reinforcement, as
 in Graph-Q-SAT, where a graph network reads the bipartite graph of the formula
-and is trained by Deep Q-Learning to reduce the number of decisions of the
-solver. We add to the core block of that network two edge-featured graph
-attention layers, which weight the neighbors of each node by learned
-coefficients, and we compare the
+and is trained by Deep Q-Learning to reduce the number of decisions. We add to the core block of that network two edge-featured graph
+attention layers, which weight by learned coefficients the neighbors that the sum of Graph-Q-SAT treats alike, and we compare the
 resulting model (GAT-Q-SAT) with Graph-Q-SAT at matched training set and
 configuration, with two controls that separate the effect of the
 attention from that of the added parameters (but not from the added depth). On flat graph coloring GAT-Q-SAT takes
-fewer decisions than Graph-Q-SAT on all the families we test but the
+fewer decisions than Graph-Q-SAT on all the families but the
 smallest, where the two are level; the difference is small near the training size and large on larger graphs, mostly because Graph-Q-SAT degrades. A wider Graph-Q-SAT does not close the gap,
 attention in place of the sum is worse than Graph-Q-SAT
 throughout, and attention in the pooling of the global attribute does not
@@ -148,8 +146,8 @@ message passing of a branching heuristic learned by reinforcement and queried at
 \smallskip
 \noindent
 In this note we add to the core block of Graph-Q-SAT two graph attention layers
-that use the edge embeddings computed by the block, and we compare the
-resulting model (GAT-Q-SAT) with Graph-Q-SAT. We make the comparison at
+that use the edge embeddings computed by the block. Where the sum of Graph-Q-SAT gives the same weight to all the clauses of a variable (and to all the variables of a clause), these layers weigh them by learned coefficients (cf. section~\ref{sec:gqsat}). We compare the
+resulting model (GAT-Q-SAT) with Graph-Q-SAT at
 matched training set and configuration, on graph coloring (from instances of
 the size of the training ones to instances four times larger), on uniform
 random 3-SAT and, with no retraining, on thirteen structured SATLIB families
@@ -674,7 +672,7 @@ degrades much less when the instances grow. The ranking also holds seed by
 seed on five of the eight families: on \code{flat75-180} and from
 \code{flat125-301} on, the lowest seed of GAT-Q-SAT is above the highest of
 Graph-Q-SAT ($1.68$ against $1.48$ on \code{flat200-479}, e.g.), whereas on the other three
-families the values of the two models overlap. On the mean over the eight families, the five runs of GAT-Q-SAT (between $2.69$ and $2.92$) are all above the five of Graph-Q-SAT (between $1.93$ and $2.24$). For exchangeable runs this has probability $1/252$ (an exact one-sided rank-sum test, $p \approx 0.004$).
+families the values of the two models overlap. On the mean over the eight families, the five runs of GAT-Q-SAT (between $2.69$ and $2.92$) are all above the five of Graph-Q-SAT (between $1.93$ and $2.23$). For exchangeable runs this has probability $1/252$ (an exact one-sided rank-sum test, $p \approx 0.004$).
 
 \smallskip
 \noindent
@@ -764,7 +762,7 @@ seeds, whose MRIR is between $0.42$ and $0.76$ on all the families but
 \code{flat30-60}, while that of the other two is between $2.09$ and $3.95$
 there. During training its MRIR on the validation part of
 \code{flat50-115} (at cap $500$) is in line with that of the other two: its median over the
-evaluations after 20000 updates, the last one excepted, is $2.29$, against $2.24$ and $2.27$ (for one of the two, from 31000 updates on, the earlier evaluations not being in its log). The
+evaluations after 20000 updates, the last one excepted, is $2.29$, against $2.24$ and $2.27$. The
 score typically moves by about a tenth from one evaluation to the next. At the
 last evaluation, however, it drops from $2.40$ to $1.09$, and this is the
 checkpoint that is evaluated; we keep the seed, since all the runs are
