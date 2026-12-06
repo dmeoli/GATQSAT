@@ -357,7 +357,7 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Trained on random formulas, tested on graph coloring}
+\begin{frame}{Training and test distributions}
   \centering
   \includegraphics[width=0.92\textwidth, height=\goldenpower{-1.25}\textheight,
     keepaspectratio]{thesis.png}\\[1mm]
@@ -405,7 +405,8 @@
   $1.69$ at 250 variables), with one run per training family and one GAT-Q-SAT run that
   failed; possibly, at the phase transition the neighbors of a node are statistically alike.
   On unsatisfiable formulas the two are level or GAT-Q-SAT is ahead on average (less clearly
-  run by run).\par}
+  run by run). Trained on coloring, GAT-Q-SAT is ahead on all six random families on average
+  ($1.05$ to $1.59$ against $0.37$ to $1.04$).\par}
 \end{frame}
 
 \begin{frame}{Iterations and running time}
