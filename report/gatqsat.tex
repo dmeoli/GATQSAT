@@ -57,7 +57,7 @@ We study the branching heuristic of a Conflict-Driven Clause Learning solver
 for Boolean satisfiability when it is learned by reinforcement, as
 in Graph-Q-SAT, where a graph network reads the bipartite graph of the formula
 and is trained by Deep Q-Learning to reduce the number of decisions. We add to the core block of that network two edge-featured graph
-attention layers, which weight by learned coefficients the neighbors that the sum of Graph-Q-SAT treats alike, and we compare the
+attention layers, which weight by learned coefficients the neighbors that the sum of Graph-Q-SAT treats alike. We compare the
 resulting model (GAT-Q-SAT) with Graph-Q-SAT at matched training set and
 configuration, with two controls that separate the effect of the
 attention from that of the added parameters (but not from the added depth). On flat graph coloring GAT-Q-SAT takes
@@ -68,7 +68,7 @@ throughout, and attention in the pooling of the global attribute does not
 improve GAT-Q-SAT. Trained on satisfiable uniform random 3-SAT
 and tested on graph coloring, GAT-Q-SAT is again the better of the two; trained on coloring, it appears to be better on some structured families not seen in
 training, but not on small-world coloring. Yet, on satisfiable uniform random 3-SAT
-Graph-Q-SAT is ahead, and at this size neither model is
+Graph-Q-SAT is ahead. On the instances used here neither model is
 competitive with the solver in running time, each decision costing a forward
 pass of the network. This evidence rests on five seeds per model on
 graph coloring (fewer for the other variants), and one run per training family on random formulas, where one run of GAT-Q-SAT failed. Computational results are reported.
@@ -123,6 +123,9 @@ goes back at least to \cite{LagoudakisLittman2001}. With graph networks, branchi
 analogous problem for Mixed-Integer Programs has been approached with
 imitation learning \cite{Khalil2016}, also with graph networks \cite{Gasse2019}, and with reinforcement \cite{Etheve2020,Scavuzzo2022}, and that of constraint satisfaction and constraint programming with reinforcement and graph networks \cite{Song2022,Chalumeau2021,Marty2023} (cf.
 \cite{Bengio2021,Cappart2023,CappartJAIR2025} for surveys of learning in combinatorial optimization).
+
+\smallskip
+\noindent
 Graph-Q-SAT \cite{Kurin2020}, on which we build, represents the state of the
 search as the bipartite graph of the formula, and learns the action-value
 function of the corresponding decision process with Deep Q-Learning (DQN)
@@ -133,7 +136,11 @@ new graph representations and with ``restricted'' heuristics that query the
 network on part of the decisions only \cite{Shirokikh2023}. In \cite{Fournier2022} two graph networks with adversarial rewards are trained by reinforcement to branch, and compared with MiniSat. RDC-SAT \cite{ZhaiGe2025} learns with a graph network similar to that of Graph-Q-SAT, by policy gradient, the splitting heuristic of a divide-and-conquer solver (learned by supervision, without graph networks, in \cite{Nejati2020}). RLAF \cite{TonshoffGrohe2026} learns by reinforcement (with policy gradient) weights and polarities for all the variables, which a single forward pass gives to the branching heuristic of the solver before the search (an initial order and polarities are also computed at the start of each run, without training, by online Bayesian moment matching over the clauses in \cite{Duan2020}). In \cite{Eriksson2026} a graph network trained by supervision gives the initial branching order of CDCL solvers, which helps on random and pseudo-industrial formulas. It does not help on harder industrial ones, where the dynamic heuristics of the solver soon override it. SAT-ACT
 \cite{Sun2026} learns the
 branching of CaDiCaL by supervision from the outcomes of independent rollouts
-(instead of by reinforcement), is queried for a few decisions per run, and is compared with Graph-Q-SAT under the same budget. So is ImitSAT \cite{Zhang2026}, which learns the branching of MiniSat by imitation of the decisions that survive in its own runs, with a Transformer that reads the formula and a prefix of these decisions, and which is queried for a small number of decisions only. Graph attention
+(instead of by reinforcement), is queried for a few decisions per run, and is compared with Graph-Q-SAT under the same budget. So is ImitSAT \cite{Zhang2026}, which learns the branching of MiniSat by imitation of the decisions that survive in its own runs, with a Transformer that reads the formula and a prefix of these decisions, and which is queried for a small number of decisions only. 
+
+\smallskip
+\noindent
+Graph attention
 \cite{Velickovic2018,Brody2022} has also been used in learning for SAT. In
 \cite{Jaszczur2019} the mean that aggregates the messages of a message-passing network is replaced by a gated form of attention. The network is trained by supervision (on the satisfiability of the formula and of the formula with each literal set) to choose the branching literal of DPLL and CDCL. The attention
 improves the predictions in most (but not all) of the settings tried. NeuroDual \cite{Farooque2024} scores the variables of an instance with a
@@ -247,9 +254,9 @@ is approximated by a network $Q_\theta$ trained by DQN \cite{Mnih2015}. DQN
 minimizes the one-step temporal-difference error (here squared, as in the released code of \cite{Kurin2020}, while \cite{Mnih2015} clip it) on minibatches drawn
 uniformly from a replay buffer, with the bootstrap target computed by a copy
 $\theta^-$ of the weights that is refreshed periodically, and with the
-transitions collected by an $\varepsilon$-greedy policy (neither the double
+transitions collected by an $\varepsilon$-greedy policy. Neither the double
 estimator of \cite{vanHasselt2016} nor the prioritized replay of
-\cite{Schaul2016} is used). The learned heuristic is then
+\cite{Schaul2016} is used. The learned heuristic is then
 $\pi(s) = \arg\max_a Q_\theta(s,a)$. Two features of the problem constrain the
 approximator: the number of actions changes along an episode (two per
 unassigned variable), and the state is defined up to a permutation of the
@@ -284,7 +291,7 @@ random 3-SAT (as in the respective configurations of \cite{Kurin2020}).
 
 The state is represented \cite{Kurin2020} as a bipartite graph whose nodes are
 the unassigned variables and the clauses (original and learned) that are not
-yet satisfied, each clause restricted to its literals that are not false. (A variable that occurs in no clause of the graph, because all its clauses are satisfied or because it has been eliminated by the preprocessing of MiniSat, remains in the graph as an isolated node; the model may choose an eliminated variable, while VSIDS never does.) There
+yet satisfied, each clause restricted to its literals that are not false. (A variable that occurs in no clause of the graph, because all its clauses are satisfied or because it has been eliminated by the preprocessing of MiniSat, remains in the graph as an isolated node. The model may choose an eliminated variable, while VSIDS never does.) There
 is an edge between a variable and each clause in which it occurs (stored in
 both directions). Node features are 2-dimensional one-hot vectors that
 distinguish the two kinds of node, edge features encode in the same way the
@@ -729,7 +736,7 @@ from 125 nodes on. Attention aggregation, instead, is below Graph-Q-SAT on all t
 families, and the worst of the variants on all of them but \code{flat50-115}.
 It is already $0.40$ below Graph-Q-SAT on the training family, and from
 \code{flat125-301} on its MRIR is between $0.48$ and $0.64$, i.e., it takes about $1.6$ to $2.1$ times as many decisions as the reference
-solver. Hence, in these experiments the normalized aggregation \eqref{eq:attnagg} is harmful when it replaces the sum of \eqref{eq:gnblock}, while the attention layers of GAT-Q-SAT, which act on the embeddings computed by that sum, are of use. A
+solver. Hence, in these experiments the normalized aggregation \eqref{eq:attnagg} is harmful when it replaces the sum of \eqref{eq:gnblock}, while the attention layers of GAT-Q-SAT are of use. A
 plausible reason is the one of Lemma~\ref{lem:degree}: the weighted mean
 \eqref{eq:attnagg} loses the degree of the node, i.e., the number of clauses in
 which a variable still occurs, on which the classical branching heuristics
@@ -854,7 +861,7 @@ Hanoi those of Graph-Q-SAT from $0.37$ to $2.82$). Of the other three variants
 (also shown in Figure~\ref{fig:transfer}), only Graph-Q-SAT wide is clearly better than
 GAT-Q-SAT on any of these families, i.e., on inductive inference ($1.75$
 against $1.03$; on the parity family the two are level), and attention aggregation is below the reference solver on eight of them.
-The panel is therefore only an indication that GAT-Q-SAT transfers somewhat
+The panel is therefore only an indication that GAT-Q-SAT transfers
 better to structured families.
 
 \smallskip
@@ -877,7 +884,7 @@ decisions of MiniSat remain of the same order (their median is between 99 and 24
 more decisions as the graphs move away from random ones. At $p = 2^{-7}$, $2^{-8}$ and on the lattice, instead, MiniSat needs
 only 11 to 17 decisions, and the MRIR falls also because of this. Graph-Q-SAT is ahead at the three largest values of $p$, i.e., on
 the graphs closest to random ones, by $0.29$ to $1.15$ (although one of
-the seeds of GAT-Q-SAT reaches $2.29$ at $p = 1$); below them the two models
+the seeds of GAT-Q-SAT reaches $2.29$ at $p = 1$). Below them the two models
 differ by at most $0.14$ in either direction, on values of the MRIR below $0.6$ (neither model being of use close to the lattice). Of the other variants (also shown in Figure~\ref{fig:sw}), Graph-Q-SAT wide is the best one at the two largest values of $p$ ($2.54$ and $2.19$), and attention aggregation the worst one from $p = 1$ to $p = 2^{-3}$.
 
 \begin{figure}[ht]
