@@ -252,8 +252,12 @@ def latex(b, cap):
         print(f"\\code{{{d}}} & " + " & ".join(tex(group(v, COL, d, cap, b)) for v in order)
               + " \\\\")
     print("% Table 3 (tab:unsat)")
-    for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
-        print(f"{v:11s} & " + " & ".join(tex(group(v, SAT, d, cap, b)) for d in RAND) + " \\\\")
+    # the runs trained on satisfiable formulas (mean),
+    # the run trained on uf50-218 alone, the coloring-trained runs (mean)
+    for trained, runs in ((SAT, None), ({"uf50-218"}, None), (COL, None)):
+        for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
+            print(f"{v:11s} & " + " & ".join(tex(group(v, trained, d, cap, b, runs=runs))
+                                             for d in RAND) + " \\\\")
     print("% Table 4 (tab:budget)")
     for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
         cells = []
