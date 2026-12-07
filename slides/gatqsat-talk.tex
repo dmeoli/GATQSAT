@@ -401,8 +401,8 @@
     \end{column}
   \end{columns}
   \vspace{1mm}
-  {\footnotesize On satisfiable formulas Graph-Q-SAT is better at all sizes ($4.78$ against
-  $1.69$ at 250 variables, mostly due to one run), with one run per training family and one GAT-Q-SAT run that
+  {\footnotesize On satisfiable formulas Graph-Q-SAT is ahead on average ($4.78$ against
+  $1.69$ at 250 variables), mostly because of two runs, with one run per training family and one GAT-Q-SAT run that
   failed; possibly, at the phase transition the neighbors of a node are statistically alike.
   On unsatisfiable formulas the two are level or GAT-Q-SAT is ahead on average (less clearly
   run by run). Trained on coloring, GAT-Q-SAT is ahead on all six random families on average
@@ -442,7 +442,7 @@
     \item A Graph-Q-SAT as large as GAT-Q-SAT did not close the gap, attention in place
           of the sum was below Graph-Q-SAT everywhere, and attention in the pooling did not
           improve GAT-Q-SAT.
-    \item Trained and tested on satisfiable uniform random 3-SAT, Graph-Q-SAT was better (one run per
+    \item Trained and tested on satisfiable uniform random 3-SAT, Graph-Q-SAT was ahead on average (one run per
           training family, one GAT-Q-SAT run failed); trained on coloring, GAT-Q-SAT was ahead on
           random formulas too.
     \item Limits: five seeds per model (fewer for the other variants) do not resolve differences of a
