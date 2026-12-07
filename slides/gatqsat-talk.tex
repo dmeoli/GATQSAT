@@ -442,8 +442,9 @@
     \item A Graph-Q-SAT as large as GAT-Q-SAT did not close the gap, attention in place
           of the sum was below Graph-Q-SAT everywhere, and attention in the pooling did not
           improve GAT-Q-SAT.
-    \item On satisfiable uniform random 3-SAT Graph-Q-SAT was better (one run per training
-          family, one GAT-Q-SAT run failed), possibly because there is little structure to weight.
+    \item Trained and tested on satisfiable uniform random 3-SAT, Graph-Q-SAT was better (one run per
+          training family, one GAT-Q-SAT run failed); trained on coloring, GAT-Q-SAT was ahead on
+          random formulas too.
     \item Limits: five seeds per model (fewer for the other variants) do not resolve differences of a
           few tenths; the controls do not match the depth that the attention layers add; neither model is competitive with MiniSat in time; the largest SATLIB
           instances are beyond the size I could evaluate.

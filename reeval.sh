@@ -16,6 +16,9 @@
 #   colouring : the colouring-trained runs on the flat families, every cap
 #   transfer  : the random-trained runs on the flat families, cap 500
 #   random    : the random-trained runs on the random families, every cap
+#   cross     : the colouring-trained Graph-Q-SAT and GAT-Q-SAT (five seeds
+#               each) on the random families, cap 500; checkpoints of 2026
+#               under CKPT_ROOT
 #   seeds     : the colouring-trained runs of 2026 (the pair retrained on the
 #               current stack, the seeds 3 to 5, the two controls and the
 #               gatpool variant of train.sh),
@@ -162,7 +165,7 @@ one() {  # run dataset cap
     fi
 }
 
-case "${1:?usage: reeval.sh <tables|colouring|transfer|random|seeds|depth|aa>}" in
+case "${1:?usage: reeval.sh <tables|colouring|transfer|random|cross|seeds|depth|aa>}" in
     tables)
         for r in $COLOURING_RUNS; do for d in $FLAT; do one "$r" "$d" 500; done; done
         for r in $COLOURING_RUNS; do for c in 50 1000; do one "$r" flat200-479 "$c"; done; done
@@ -172,6 +175,11 @@ case "${1:?usage: reeval.sh <tables|colouring|transfer|random|seeds|depth|aa>}" 
         done ;;
     colouring) for r in $COLOURING_RUNS; do for d in $FLAT; do for c in $CAPS; do one "$r" "$d" "$c"; done; done; done ;;
     transfer)  for r in $RANDOM_RUNS;    do for d in $FLAT; do one "$r" "$d" 500; done; done ;;
+    cross)
+        for r in $COLOURING_RUNS gqsat_graphqsat gqsat_gatqsat gqsat_graphqsat_s3 gqsat_gatqsat_s3 \
+                 gqsat_graphqsat_s4 gqsat_gatqsat_s4 gqsat_graphqsat_s5 gqsat_gatqsat_s5; do
+            for d in $RAND; do one "$r" "$d" 500; done
+        done ;;
     seeds)
         for r in $SEED_RUNS; do for d in $FLAT; do one "$r" "$d" 500; done; done
         for r in $SEED_RUNS; do for c in 50 1000; do one "$r" flat200-479 "$c"; done; done ;;
