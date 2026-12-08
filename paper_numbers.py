@@ -8,7 +8,7 @@ so the same run can be read against either of them, or against the stronger of
 the two on each instance.  The note uses "family": MiniSat with restarts on
 graph colouring, where it is the stronger one and the one Kurin et al. compare
 with, and MiniSat without restarts on uniform random 3-SAT, where the restarts
-cost iterations (and whose 2021 logs only carry that baseline).
+cost iterations on all the families but uuf100-430.
 
 Usage:
   python paper_numbers.py [--baseline family|no_restarts|with_restarts|best] [--cap 500]
@@ -50,6 +50,13 @@ RUNS = {
     "gqsat_gatpool_s1": ("GAT-Q-SAT pool", "flat50-115"),
     "gqsat_gatpool_s2": ("GAT-Q-SAT pool", "flat50-115"),
     "gqsat_gatpool_s3": ("GAT-Q-SAT pool", "flat50-115"),
+    # the control on depth: the layers of GAT-Q-SAT with all the attention
+    # coefficients equal to 1 (train.sh graphdeep), five seeds
+    "gqsat_graphdeep_s1": ("Graph-Q-SAT deep", "flat50-115"),
+    "gqsat_graphdeep_s2": ("Graph-Q-SAT deep", "flat50-115"),
+    "gqsat_graphdeep_s3": ("Graph-Q-SAT deep", "flat50-115"),
+    "gqsat_graphdeep_s4": ("Graph-Q-SAT deep", "flat50-115"),
+    "gqsat_graphdeep_s5": ("Graph-Q-SAT deep", "flat50-115"),
     "Dec21_01-59-59_6bed2aa9b612": ("Graph-Q-SAT", "uf50-218"),
     "Dec23_01-48-54_90582559eea7": ("Graph-Q-SAT", "uf100-430"),
     "Nov12_14-06-54_c42e8ad320d8": ("GAT-Q-SAT", "uf50-218"),
@@ -65,7 +72,7 @@ FLAT_ALL = ["flat30-60", "flat50-115", "flat75-180", "flat100-239",
 # the name of a variant in the file names of the logs
 NAME = {"Graph-Q-SAT": "graphqsat", "GAT-Q-SAT": "gatqsat",
         "Graph-Q-SAT wide": "graphwide", "Attention aggregation": "attnagg",
-        "GAT-Q-SAT pool": "gatpool"}
+        "GAT-Q-SAT pool": "gatpool", "Graph-Q-SAT deep": "graphdeep"}
 VARIANTS = list(NAME)
 
 # the 2021 colouring pair, the only one evaluated at every cap
@@ -201,7 +208,11 @@ def cell(run, dataset, cap, baseline, model):
 # runs evaluated on the CPUs of a shared machine instead of the GPU instance:
 # their seconds are not comparable, and are left out of every mean of seconds
 CPU_RUNS = {"gqsat_graphqsat_s5", "gqsat_gatqsat_s5",
-            "gqsat_gatpool_s1", "gqsat_gatpool_s2", "gqsat_gatpool_s3"}
+            "gqsat_gatpool_s1", "gqsat_gatpool_s2", "gqsat_gatpool_s3",
+            # the control on depth, evaluated in part on the GPU instance and in
+            # part (cap 1000, and the seeds 3 to 5 entirely) on the CPUs
+            "gqsat_graphdeep_s1", "gqsat_graphdeep_s2", "gqsat_graphdeep_s3",
+            "gqsat_graphdeep_s4", "gqsat_graphdeep_s5"}
 
 
 def group_runs(variant, trained, dataset, cap, baseline, idx=0, runs=None):
