@@ -8,7 +8,7 @@ package to upload (`arxiv.tar.gz`).
 - **Authors**: Antonio Frangioni, Donato Meoli
 - **Primary category**: cs.LG (Machine Learning)
 - **Cross-lists**: cs.AI (Artificial Intelligence), cs.LO (Logic in Computer Science)
-- **License**: CC BY 4.0
+- **License**: arXiv.org perpetual, non-exclusive license (not CC BY: Figure 1 is adapted from the figures of Battaglia et al., 2018)
 - **Comments**: 27 pages, 8 figures, 4 tables. Code, instances and logs:
   https://github.com/dmeoli/GATQSAT
 - **ACM class**: I.2.6; I.2.8
