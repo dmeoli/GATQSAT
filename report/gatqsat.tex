@@ -749,7 +749,7 @@ random 3-SAT, whose formulas have none of the structure of a coloring
 problem. Graph-Q-SAT is below the reference
 solver on five of the eight families, and its MRIR ranges from $0.63$ to $1.16$ over the eight ($0.89$ on average). This is due to its run trained on \code{uf100-430} (between $0.19$ and $0.66$), since the one trained on \code{uf50-218} is below parity only on \code{flat175-417}. GAT-Q-SAT is above parity on seven (from $1.15$ to $1.75$) and slightly below it on \code{flat200-479} ($0.94$), with $1.44$ on average; the
 difference between the two is $0.44$ to $0.97$ on the first seven families and only $0.10$ on
-\code{flat200-479}. Also, the two runs of each model differ widely. Between the runs trained on \code{uf50-218}, GAT-Q-SAT is ahead by $0.52$ to $0.99$ on four families, by at most $0.20$ on three, and behind on \code{flat50-115} ($1.78$ against $1.86$). Furthermore, the advantage of GAT-Q-SAT on coloring need not come from what it learned on random formulas: its run trained on \code{uf100-430}, which failed on its training family (cf. section~\ref{sec:random}), is still above the run of Graph-Q-SAT trained on the same family (itself close to parity on \code{uf100-430}) on seven of the eight coloring families, and level on the largest (the MRIR of the GAT-Q-SAT run is between $0.56$ and $1.67$). Hence, part of this advantage may be due to the architecture itself. Figure~\ref{fig:thesis} compares at cap
+\code{flat200-479}. Also, the two runs of each model differ widely. Between the runs trained on \code{uf50-218}, GAT-Q-SAT is ahead by $0.52$ to $0.99$ on four families, by at most $0.20$ on three, and behind on \code{flat50-115} ($1.78$ against $1.86$). Furthermore, the advantage of GAT-Q-SAT on coloring need not come from what it learned on random formulas: its run trained on \code{uf100-430}, which failed on its training family (cf. section~\ref{sec:random}), is still above the run of Graph-Q-SAT trained on the same family (itself close to parity on \code{uf100-430}) on seven of the eight coloring families, and level on the largest (the MRIR of the GAT-Q-SAT run is between $0.56$ and $1.67$). Hence, part of this advantage may be due to the architecture itself. Figure~\ref{fig:train-test} compares at cap
 $500$ three of the regimes in which both models were measured (the
 last one split into satisfiable and unsatisfiable formulas), and
 Figure~\ref{fig:gen} shows the models trained on random formulas as a function
@@ -759,13 +759,13 @@ of the number of variables of the test instances. On coloring, the MRIR of GAT-Q
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=\textwidth]{thesis.png}
+\includegraphics[width=\textwidth]{train_test.png}
 \caption{MRIR at cap $500$, mean over the runs and then over the families: trained and tested on graph
 coloring (eight families), trained on satisfiable random 3-SAT and tested on
 graph coloring (eight families), and trained on satisfiable random 3-SAT and
 tested on the satisfiable and on the unsatisfiable families of
 Table~\ref{tab:unsat}; log scale, bars start at parity.}
-\label{fig:thesis}
+\label{fig:train-test}
 \end{figure}
 
 \begin{figure}[ht]

@@ -118,7 +118,7 @@ def write_mrir_markdown(records, model, out_path):
     n_runs = max((len(s) for s in runs_per_cell.values()), default=0)
     lines = []
     title = "GAT-Q-SAT" if model == "gatqsat" else "Graph-Q-SAT"
-    lines.append(f"## {title} — MRIR (median relative iteration reduction vs MiniSat)")
+    lines.append(f"## {title}: MRIR (median relative iteration reduction vs MiniSat)")
     lines.append("")
     lines.append(f"Mean over {n_runs} run(s) of the per-problem-set median score. "
                  "Columns are the cap on the number of model decisions before handing control to MiniSat. "

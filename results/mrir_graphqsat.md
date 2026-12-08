@@ -1,4 +1,4 @@
-## Graph-Q-SAT — MRIR (median relative iteration reduction vs MiniSat)
+## Graph-Q-SAT: MRIR (median relative iteration reduction vs MiniSat)
 
 Mean over 4 run(s) of the per-problem-set median score. Columns are the cap on the number of model decisions before handing control to MiniSat. Values > 1 mean fewer iterations than MiniSat.
 

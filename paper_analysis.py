@@ -67,7 +67,7 @@ def mean_sec(data, key, dataset, cap):
     return pn.group(model, TRAIN[train], dataset, cap, BASELINE, idx=1)
 
 
-def fig_thesis(data, out):
+def fig_train_test(data, out):
     """Mean MRIR (cap 500) per regime, GAT vs Graph, on a log2 axis."""
     SAT_R = [d for d in RANDOM if d.startswith("uf")]
     UNSAT_R = [d for d in RANDOM if d.startswith("uuf")]
@@ -96,7 +96,7 @@ def fig_thesis(data, out):
 
 
 def fig_time(data, out):
-    """Wall-clock companion to fig_thesis: median seconds-to-solve (cap 500) per
+    """Wall-clock companion to fig_train_test: median seconds-to-solve (cap 500) per
     regime, GAT vs Graph. Fewer iterations (MRIR) does NOT mean less wall-clock ---
     each model decision is a GNN forward, and attention makes it costlier still."""
     regimes = [("coloring", FLAT, "coloring\n→ coloring"),
@@ -159,7 +159,7 @@ def fig_mrir_time(data, out):
 def fig_curves(data, train, datasets, title, out):
     """MRIR vs decision-cap, GAT vs Graph, averaged over the datasets; cap 0 is
     MiniSat without restarts against the baseline, read from the METADATA."""
-    # only the 2021 coloring pair is evaluated at every cap
+    # only the coloring pair trained before the port is evaluated at every cap
     runs = pn.CURVE_RUNS if train == "coloring" else None
     fig, ax = plt.subplots(figsize=(7, 4.3))
     for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
@@ -230,7 +230,7 @@ def main():
     data = None
     od = os.environ.get("PAPER_IMG_DIR", "../img/paper")
     os.makedirs(od, exist_ok=True)
-    fig_thesis(data, f"{od}/thesis.png")
+    fig_train_test(data, f"{od}/train_test.png")
     fig_time(data, f"{od}/time.png")
     fig_mrir_time(data, f"{od}/mrir_time.png")
     fig_curves(data, "coloring", FLAT, "Trained & tested on graph coloring (in-distribution)",

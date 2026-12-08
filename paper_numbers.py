@@ -22,15 +22,15 @@ import statistics
 
 # run -> (variant, training set); the four runs trained on unsatisfiable
 # formulas are a control, and are kept apart from the others.  The colouring
-# pair has five seeds: the 2021 runs, the pair retrained in 2026 on the
-# current stack with the same configuration, and SEED=3, 4, 5 (checkpoints on
+# pair has five seeds: the runs trained before the port, the pair retrained on
+# the current stack with the same configuration, and SEED=3, 4, 5 (checkpoints on
 # Drive, logs under --reeval-root only).
 RUNS = {
     "Dec08_08-39-57_e63e47f25457": ("Graph-Q-SAT", "flat50-115"),
     "Dec09_12-16-16_d4e65e7af705": ("GAT-Q-SAT", "flat50-115"),
     "gqsat_graphqsat": ("Graph-Q-SAT", "flat50-115"),
     "gqsat_gatqsat": ("GAT-Q-SAT", "flat50-115"),
-    # trained in 2026 with SEED=3, and the two
+    # retrained with SEED=3, and the two
     # controls with SEED=1 and SEED=2: Graph-Q-SAT at the capacity of GAT-Q-SAT
     # (hidden layers of 104 units), and attention in place of the sum
     "gqsat_graphqsat_s3": ("Graph-Q-SAT", "flat50-115"),
@@ -75,7 +75,7 @@ NAME = {"Graph-Q-SAT": "graphqsat", "GAT-Q-SAT": "gatqsat",
         "GAT-Q-SAT pool": "gatpool", "Graph-Q-SAT deep": "graphdeep"}
 VARIANTS = list(NAME)
 
-# the 2021 colouring pair, the only one evaluated at every cap
+# the colouring pair trained before the port, the only one evaluated at every cap
 CURVE_RUNS = {"Dec08_08-39-57_e63e47f25457", "Dec09_12-16-16_d4e65e7af705"}
 COL, SAT, UNSAT = {"flat50-115"}, {"uf50-218", "uf100-430"}, {"uuf50-218", "uuf100-430"}
 RAND = ["uf50-218", "uf100-430", "uf250-1065",
@@ -120,7 +120,7 @@ def scores(path, baseline):
             nr, wr = float(row["minisat_no_restarts"]), float(row["minisat_with_restarts"])
             b = {"no_restarts": nr, "with_restarts": wr, "best": min(nr, wr)}[baseline]
             out.append(b / it)
-        elif row.get("score"):              # 2021 log: only the score is there
+        elif row.get("score"):              # log before the port: only the score is there
             if baseline != "no_restarts":
                 return None, None
             out.append(float(row["score"]))

@@ -21,11 +21,10 @@
 #     GRAD_CLIP: gradient clipping, 0.1 on graph coloring (default) and 1.0 on
 #                uniform random 3-SAT, as in the published configuration
 #
-# Hyperparameters below reproduce the original Graph-Q-SAT training exactly
-# (verified against the released checkpoints): in particular the per-episode
-# decision cap (train/test_time_max_decisions_allowed 500), penalty_size 0.1 and
-# grad_clip — omitting these (i.e. relying on argparse defaults) destabilises
-# the DQN and the agent never learns. Auto-resumes from <logdir>/status.yaml.
+# The hyperparameters below are those of the published Graph-Q-SAT training, in
+# particular the decision cap per episode (train/test_time_max_decisions_allowed
+# 500), penalty_size 0.1 and grad_clip; with the defaults of argparse the DQN
+# does not learn. A run resumes from <logdir>/status.yaml.
 set -e
 
 VARIANT="${1:-graphqsat}"
@@ -49,8 +48,7 @@ GRAD_CLIP="${GRAD_CLIP:-0.1}"
 
 mkdir -p "$LOGDIR"
 
-# Discard a checkpoint left by an OLD, mis-configured run so we retrain correctly.
-# (Robust to stale Colab notebook cells: this script is always pulled fresh.)
+# A checkpoint trained with another cap, penalty or gradient clipping is discarded.
 if [ -f "$LOGDIR/status.yaml" ] && ! { \
       grep -qE '^[[:space:]]*train_time_max_decisions_allowed:[[:space:]]*500[[:space:]]*$' "$LOGDIR/status.yaml" && \
       grep -qE "^[[:space:]]*grad_clip:[[:space:]]*${GRAD_CLIP//./\\.}[[:space:]]*\$" "$LOGDIR/status.yaml" && \

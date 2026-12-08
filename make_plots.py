@@ -26,7 +26,7 @@ TITLE = {"gatqsat": "GAT-Q-SAT", "graphqsat": "Graph-Q-SAT"}
 
 def mean_over_runs(agg, model, dataset, cap, idx):
     """Mean over the runs of the per-run median (idx 0 the MRIR, 1 the seconds),
-    with the runs and the baseline of paper_numbers.py: the 2021 coloring pair on
+    with the runs and the baseline of paper_numbers.py: the coloring pair trained before the port, on
     the flat families (the only one evaluated at every cap), the runs trained on
     satisfiable random 3-SAT on the random families."""
     variant = TITLE[model]

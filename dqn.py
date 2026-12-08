@@ -593,8 +593,8 @@ class DQN:
 
 
 def seed_everything(args):
-    """Seed python, numpy and torch when a seed is given (the runs of 2021 were
-    not seeded); a resumed run is seeded again, its random state being lost."""
+    """Seed python, numpy and torch when a seed is given (the runs trained before
+    the port were not seeded); a resumed run is seeded again, its random state being lost."""
     seed = getattr(args, "seed", None)
     if seed is None:
         return

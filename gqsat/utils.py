@@ -377,7 +377,7 @@ def build_argparser():
         "--seed",
         type=int,
         default=None,
-        help="Seed of python, numpy and torch (none: not seeded, as the 2021 runs)"
+        help="Seed of python, numpy and torch (none: not seeded, as the runs trained before the port)"
     )
 
     parser.add_argument(

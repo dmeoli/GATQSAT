@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Re-evaluate the trained checkpoints, logging BOTH MiniSat baselines per problem
+# Re-evaluate the trained checkpoints, logging both MiniSat baselines per problem
 # (see gqsat/utils.py): the resulting .tsv can then be read against the run with
 # restarts or against the one without, with no further evaluation.
 #
-# The logs go to runs/<run>/reeval/, next to the 2021 ones, which are left alone.
+# The logs go to runs/<run>/reeval/, next to those written before the port, which are left alone.
 # Already written files are skipped, so the script can be stopped and resumed.
 #
 # Locally:  bash reeval.sh tables
-# On Colab: OUT_ROOT=/content/gdrive/MyDrive/neuroSAT_ckpts/reeval DEVICE_FLAG= \
+# On Colab: OUT_ROOT=/content/gdrive/MyDrive/GATQSAT_ckpts/reeval DEVICE_FLAG= \
 #               MIN_FREE_MB=0 THREADS=4 bash reeval.sh tables
 #
 # Usage: bash reeval.sh <phase>
@@ -17,9 +17,9 @@
 #   transfer  : the random-trained runs on the flat families, cap 500
 #   random    : the random-trained runs on the random families, every cap
 #   cross     : the colouring-trained Graph-Q-SAT and GAT-Q-SAT (five seeds
-#               each) on the random families, cap 500; checkpoints of 2026
+#               each) on the random families, cap 500; retrained checkpoints
 #               under CKPT_ROOT
-#   seeds     : the colouring-trained runs of 2026 (the pair retrained on the
+#   seeds     : the retrained colouring runs (the pair retrained on the
 #               current stack, the seeds 3 to 5, the two controls and the
 #               gatpool variant of train.sh),
 #               with what "tables" asks of them; runs not trained yet, or still
@@ -51,7 +51,7 @@ FLAT="flat30-60 flat50-115 flat75-180 flat100-239 flat125-301 flat150-360 flat17
 RAND="uf50-218 uf100-430 uf250-1065 uuf50-218 uuf100-430 uuf250-1065"
 CAPS="10 50 100 300 500 1000"
 COLOURING_RUNS="Dec08_08-39-57_e63e47f25457 Dec09_12-16-16_d4e65e7af705"
-# second seed: same configuration, retrained in 2026, kept under CKPT_ROOT
+# second seed: same configuration, retrained, kept under CKPT_ROOT
 SEED_RUNS="gqsat_graphqsat gqsat_gatqsat gqsat_graphqsat_s3 gqsat_gatqsat_s3 \
            gqsat_graphwide_s1 gqsat_graphwide_s2 gqsat_attnagg_s1 gqsat_attnagg_s2 \
            gqsat_graphqsat_s4 gqsat_gatqsat_s4 gqsat_graphqsat_s5 gqsat_gatqsat_s5 \
@@ -88,7 +88,7 @@ model_of() {  # run -> graphqsat | gatqsat | graphwide | attnagg | gatpool | gra
     else echo graphqsat; fi
 }
 
-last_checkpoint() {  # run -> its last checkpoint, the one of the 2021 logs
+last_checkpoint() {  # run -> its last checkpoint, the one of the logs before the port
     ls "$(run_dir "$1")" | grep -E '^model_[0-9]+\.chkp$' | sort -t_ -k2 -n | tail -1
 }
 

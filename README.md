@@ -10,9 +10,9 @@ Q-Learning on the bipartite graph of the formula, and its quality is measured by
 the Median Relative Iteration Reduction (MRIR), i.e., the median over the
 instances of the iterations of MiniSat divided by those of the model (above 1
 the model takes fewer decisions than MiniSat). The note in [`report/`](report)
-compares the two models at matched training set, together with two controls
-that separate the effect of the attention from that of the added parameters
-(but not from the added depth).
+compares the two models at matched training set, together with three controls
+that separate the effect of the attention from that of the added parameters and
+of the added depth.
 
 ## Contents
 
@@ -27,9 +27,9 @@ that separate the effect of the attention from that of the added parameters
 | `paper_numbers.py` | the tables of the note, from the logs |
 | `make_plots.py`, `paper_analysis.py`, `transfer_study.py`, `figstyle.py` | the figures of the note, from the same logs; `transfer_study.py` also runs the evaluations on the SATLIB families |
 | `data/` | the instances, from [SATLIB](https://www.cs.ubc.ca/~hoos/SATLIB/benchm.html), with the training, validation and test splits (`train_val_test_split.sh`, seed 123456) and the `METADATA` of each family |
-| `runs/` | the checkpoints and the logs of the runs of 2021, and the logs of the evaluations of all the runs (`reeval/`, `transfer/`) |
+| `runs/` | the checkpoints and the logs of the runs trained before the port, and the logs of the evaluations of all the runs (`reeval/`, `transfer/`) |
 | `report/` | the note (`latexmk -pdf gatqsat.tex`) and its figures |
-| `notebooks/gatqsat.ipynb` | the trainings and the evaluations of the coloring-trained runs of the note on Colab in one *Run all* (the runs on random formulas are those of 2021 in `runs/`), which resumes from what is already on Drive |
+| `notebooks/gatqsat.ipynb` | the trainings and the evaluations of the coloring-trained runs of the note on Colab in one *Run all* (the runs on random formulas are those trained before the port, in `runs/`), which resumes from what is already on Drive |
 | `slides/` | the talk on the note |
 
 ## The port
@@ -39,14 +39,13 @@ PyTorch Geometric and of the compiled extensions `torch-scatter` and `torch-spar
 which can no longer be installed together. In the port the aggregations come
 from `torch_geometric.utils.scatter`, the environment is constructed without
 `gym.make` (so that it runs with `gym` and with `gymnasium`), the SWIG wrapper
-is rebuilt against `numpy` 2, and the checkpoints of 2021 load with the current
-`GATConv` (`SATModel.reconcile_gat_lin_keys`, since the old version stored the
-same linear map twice, as `lin_src` and `lin_dst`). The evaluation of the
-checkpoints of 2021 on the new stack reproduces the scores of 2021 (as a multiset, since the logs of
-2021 do not name the instances) in 102 of 128 evaluations, and the median ratio
-changes by at most 0.031 in the others (on `flat30-60` at cap 500 the MRIR is 1.833 for Graph-Q-SAT and
-2.000 for GAT-Q-SAT on both stacks). The runs of 2026 add a seed (`--seed`,
-or `SEED=<n> bash train.sh ...`).
+is rebuilt against `numpy` 2, and the checkpoints trained before the port load
+with the current `GATConv` (`SATModel.reconcile_gat_lin_keys`, since the old
+version stored the same linear map twice, as `lin_src` and `lin_dst`). Their
+evaluation on the new stack reproduces the earlier scores (as a multiset, since
+the earlier logs do not name the instances) in 233 of 344 evaluations (102 of
+128 on coloring), and the MRIR changes by at most 0.079 in the others. The
+retrained runs add a seed (`--seed`, or `SEED=<n> bash train.sh ...`).
 
 ## Usage
 
@@ -54,13 +53,13 @@ or `SEED=<n> bash train.sh ...`).
 pip install -r requirements.txt
 cd minisat && make python-wrap && cd ..   # the environment of MiniSat
 
-# train with the published configuration (variants: graphqsat, gatqsat, graphwide, attnagg,
-# and gatpool: attention in place of the mean that pools the global attribute)
+# train with the published configuration (variants: graphqsat, gatqsat, and the
+# controls graphwide, attnagg, gatpool and graphdeep, described in train.sh)
 bash train.sh graphqsat data/graph-coloring/train/flat50-115 data/graph-coloring/val/flat50-115 runs/graphqsat
 SEED=1 bash train.sh gatqsat data/graph-coloring/train/flat50-115 data/graph-coloring/val/flat50-115 runs/gatqsat_s1
 GRAD_CLIP=1.0 bash train.sh gatqsat data/uniform-random-3-sat/train/uf50-218 data/uniform-random-3-sat/val/uf50-218 runs/gatqsat_uf50
 
-# evaluate a checkpoint → runs/*.tsv  (add --no-cuda on CPU)
+# evaluate a checkpoint, one runs/*.tsv  (add --no-cuda on CPU)
 python evaluate.py --env-name sat-v0 --core-steps -1 --eps-final 0.0 \
     --no_restarts --test_time_max_decisions_allowed 500 \
     --eval-problems-paths data/graph-coloring/flat30-60 \
