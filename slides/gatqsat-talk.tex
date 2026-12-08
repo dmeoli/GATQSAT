@@ -73,12 +73,12 @@
 % square of the spiral
 \setbeamerfont{title}{size=\modularsize{1}}
 
-\title[Some Clauses Are More Equal Than Others]{Some Clauses Are More Equal Than Others:\\ Graph Attention in a Learned Branching Heuristic for SAT}
+\title[Graph Attention in a Learned Branching Heuristic for SAT]{Some Clauses Are More Equal Than Others:\\ Graph Attention in a Learned Branching Heuristic for SAT}
 \subtitle{GAT-Q-SAT against Graph-Q-SAT, at matched training set and with three controls}
-\author{\textcolor{lamalunga-primary}{\halo{Antonio Frangioni \quad Donato Meoli}}}
+\author{\textcolor{lamalunga-primary}{\halo{Donato Meoli}}}
 \institute{\textcolor{lamalunga-accent}{\halo{Universit\`a di Pisa}}}
 \date{}
-\hypersetup{pdfauthor={Antonio Frangioni, Donato Meoli},
+\hypersetup{pdfauthor={Donato Meoli},
   pdftitle={Some Clauses Are More Equal Than Others: Graph Attention in a Learned Branching Heuristic for SAT}}
 
 \begin{document}
@@ -88,6 +88,21 @@
 \lamalungatitles{plain}
 
 % ==================================================================== problem
+\begin{frame}{The satisfiability problem}
+  \begin{itemize}
+    \item A formula in conjunctive normal form is a conjunction of clauses, and each clause is
+          a disjunction of literals, i.e., of Boolean variables or of their negations:
+          \[
+            (x_1 \lor \lnot x_2) \land (x_2 \lor x_3) \land (\lnot x_1 \lor \lnot x_3)
+          \]
+    \item The formula is satisfiable if some assignment of the variables makes every clause
+          true (here $x_1 = 1$, $x_2 = 1$, $x_3 = 0$), and unsatisfiable otherwise.
+    \item Deciding which is the case is the first problem shown to be NP-complete, yet
+          solvers settle industrial formulae with millions of clauses (hardware and software
+          verification, planning, scheduling).
+  \end{itemize}
+\end{frame}
+
 \begin{frame}{The branching heuristic of a CDCL solver}
   \begin{itemize}
     \item A CDCL solver repeatedly decides the value of a variable, propagates, and on a
