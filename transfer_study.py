@@ -49,7 +49,7 @@ FAMILIES = [
 SW = [(f"sw-lp{k}", 2.0 ** -k) for k in range(9)] + [("sw-p0", 0.0)]
 CAP = 200
 MAIN = ["Graph-Q-SAT", "GAT-Q-SAT"]
-CONTROLS = ["Graph-Q-SAT wide", "Attention aggregation"]
+CONTROLS = ["Graph-Q-SAT wide", "Attention aggregation", "Graph-Q-SAT deep"]
 # the variant that extends GAT-Q-SAT, evaluated after the controls
 EXTENSIONS = ["GAT-Q-SAT pool"]
 DEVICE_FLAG = os.environ.get("DEVICE_FLAG", "--no-cuda")
@@ -204,7 +204,7 @@ def main():
     fig, ax = plt.subplots(figsize=fs.FULL)
     for i, v in enumerate(variants):
         xs = [k + (i - (len(variants) - 1) / 2) * w for k in range(len(fams))]
-        # no values on the bars: with four variants on thirteen families they
+        # no values on the bars: with six variants on thirteen families they
         # would overlap, and they are in transfer_summary.md
         ratio_bars(ax, xs, [mrir(v, n)[0] for _, n in fams], w, labels=False, label=v,
                    color=fs.model_color(v), hatch=fs.MODEL_HATCH.get(v),
@@ -214,7 +214,7 @@ def main():
     ax.set_xticklabels([f"{l}\n({n_problems(pn.data_dir(n))})" for l, n in fams], fontsize=6)
     ax.set_ylabel(f"MRIR (cap {CAP}, log scale)")
     # above the axes: inside, the bars below parity of the left families run into it
-    ax.legend(ncol=len(variants), loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False,
+    ax.legend(ncol=(len(variants) + 1) // 2, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False,
               fontsize=6.5, columnspacing=1.2, handlelength=1.8)
     ax.grid(axis="y", alpha=.3); fig.tight_layout()
     fig.savefig(f"{od}/transfer.png"); plt.close(fig); print("wrote", f"{od}/transfer.png")

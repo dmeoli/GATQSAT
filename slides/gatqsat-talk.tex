@@ -74,7 +74,7 @@
 \setbeamerfont{title}{size=\modularsize{1}}
 
 \title[Some Clauses Are More Equal Than Others]{Some Clauses Are More Equal Than Others:\\ Graph Attention in a Learned Branching Heuristic for SAT}
-\subtitle{GAT-Q-SAT against Graph-Q-SAT, at matched training set and with two controls}
+\subtitle{GAT-Q-SAT against Graph-Q-SAT, at matched training set and with three controls}
 \author{\textcolor{lamalunga-primary}{\halo{Antonio Frangioni \quad Donato Meoli}}}
 \institute{\textcolor{lamalunga-accent}{\halo{Universit\`a di Pisa}}}
 \date{}
@@ -100,8 +100,8 @@
           graph of the formula, and sums the messages of all the neighbors of a node with the
           same weight.
     \item This work adds graph attention to its core block (GAT-Q-SAT), and asks where
-          weighting the neighbors helps, and whether the gain comes from the attention or
-          from the added parameters.
+          weighting the neighbors helps, and whether the gain comes from the attention, from the added parameters or
+          from the added depth.
   \end{itemize}
 \end{frame}
 
@@ -111,7 +111,7 @@
     \item Branching as a decision process
     \item Graph-Q-SAT
     \item GAT-Q-SAT
-    \item Attention or capacity: the two controls
+    \item Attention, capacity or depth: the three controls
   \end{itemize}}{%
   \href{https://arxiv.org/abs/1909.11830}{Kurin et al., \emph{Can Q-Learning with Graph
   Networks Learn a Generalizable Branching Heuristic for a SAT Solver?}}\\
@@ -151,6 +151,7 @@
         v_i'    &= \phi^v\big(\textstyle\sum_{j\in\mathcal N_i} e_{ij}', v_i, u\big)\\
         u'      &= \phi^u(\bar e', \bar v', u)
       \end{align*}
+      ($\bar e'$, $\bar v'$ the means of the $e_{ij}'$ and $v_i'$.)
       The sum gives the same weight to all the clauses of a variable; 71144 parameters.
     \end{column}
     \begin{column}{0.58\textwidth}
@@ -167,9 +168,9 @@
     \begin{column}{0.42\textwidth}
       \footnotesize
       Two edge-featured attention layers between the node and the global update
-      (3 heads, then 1):\par\scriptsize
+      (3 heads, then 1; $\|$ concatenates the heads):\par\scriptsize
       \begin{align*}
-        v_i^{+} &= \textstyle\big\|_{k} \sum_{j \in \mathcal N_i} \alpha^k_{ij}\, W_k v_j + \mathbf c\\
+        v_i^{+} &= \textstyle\big(\big\|_{k} \sum_{j \in \mathcal N_i} \alpha^k_{ij}\, W_k v_j\big) + \mathbf c\\
         \alpha^k_{ij} &\propto \exp \mathrm{LeakyReLU}\big(\mathbf w_k^{\!\top}
             [W_k v_i \,\|\, W_k v_j \,\|\, W^e_k e'_{ji}]\big)
       \end{align*}
@@ -186,28 +187,27 @@
 \end{frame}
 
 % ==================================================================== controls
-\begin{frame}{Attention or capacity: the two controls}
+\begin{frame}{Attention, capacity or depth: the three controls}
   \small
-  GAT-Q-SAT adds the attention to the sum, so a gain may be due to the attention or
-  simply to the larger network (the two further message-passing steps that the layers
-  add are not separated by the controls). Two more models, with the same configuration:
+  A gain of GAT-Q-SAT may be due to the attention, to the larger network, or to the two
+  further message-passing steps of its layers. Three more models, same configuration:
   \begin{itemize}
-    \item Graph-Q-SAT wide: hidden layers of 104 units in place of 64, the capacity of
-          GAT-Q-SAT with no attention;
+    \item Graph-Q-SAT wide: hidden layers of 104 units in place of 64 (the capacity of GAT-Q-SAT);
+    \item Graph-Q-SAT deep: GAT-Q-SAT with all the attention coefficients equal to 1,
+          i.e., two more sum-aggregating layers, the depth of GAT-Q-SAT with no attention;
     \item attention aggregation: the sum replaced by a mean weighted by attention (3 heads,
           averaged), at the capacity of Graph-Q-SAT.
   \end{itemize}
-  A third model, GAT-Q-SAT pool, is GAT-Q-SAT with attention (3 heads, averaged) in place
-  of the means pooling the nodes and the edges into the global attribute, meant as a
-  possible improvement.
+  GAT-Q-SAT pool, meant as a possible improvement, is GAT-Q-SAT with attention (3 heads,
+  averaged) in place of the means pooling nodes and edges into the global attribute.
   \begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
-  \begin{tabular}{lccccc}
+  \begin{tabular}{lcccccc}
     \toprule
-     & & Graph-Q-SAT & attention & & GAT-Q-SAT \\
-     & Graph-Q-SAT & wide & aggregation & GAT-Q-SAT & pool \\
+     & & Graph-Q-SAT & Graph-Q-SAT & attention & & GAT-Q-SAT \\
+     & Graph-Q-SAT & wide & deep & aggregation & GAT-Q-SAT & pool \\
     \midrule
-    parameters & 71144 & 113504 & 71627 & 113256 & 114222 \\
-    training seeds & 5 & 2 & 2 & 5 & 3 \\
+    parameters & 71144 & 113504 & 96104 & 71627 & 113256 & 114222 \\
+    training seeds & 5 & 2 & 5 & 2 & 5 & 3 \\
     \bottomrule
   \end{tabular}
   \end{center}
@@ -226,9 +226,9 @@
           Geometric and of its compiled extensions, which can no longer be installed
           together: I ported it to the current PyTorch and PyTorch Geometric.
     \item The aggregations come from \texttt{torch\_geometric.utils.scatter}, and the
-          checkpoints trained before the port load with no loss.
+          checkpoints trained before the port load unchanged.
     \item Re-evaluated on the new stack, the checkpoints trained before the port give the original scores in 233 of 344 evaluations, and medians within $0.079$ in the others.
-    \item For the training path I retrained four of the five seeds of each coloring model: the seed trained before the port is within their range on six of the eight families, below it on two; on random 3-SAT, that of Graph-Q-SAT is above all four.
+    \item For the training path I retrained four of the five seeds of each coloring model: the seed trained before the port is within their range on six of the eight families, below it on two; tested on random 3-SAT, that of Graph-Q-SAT is above all four.
   \end{itemize}
 \end{frame}
 
@@ -242,6 +242,7 @@
       \]
       over the instances of a family; an iteration is a decision, of the model or of
       VSIDS, which takes over after the cap ($500$ unless stated otherwise).
+      Graph coloring from 30 to 200 nodes, trained on 50.
     \end{column}
     \begin{column}{0.5\textwidth}
       \begin{itemize}
@@ -249,8 +250,7 @@
               MiniSat on each family (except \texttt{uuf100-430}, cf. the note): with restarts on coloring (up to 26\% fewer
               iterations in total), without on uniform random 3-SAT (with restarts, 2.2 and 2.9 times as many at 250
               variables).
-        \item 100 test instances per coloring and random family (101 on \texttt{flat150-360}); graph coloring from 30 to 200 nodes, trained
-              on 50.
+        \item 100 test instances per coloring and random family (101 on \texttt{flat150-360}).
       \end{itemize}
     \end{column}
   \end{columns}
@@ -260,7 +260,7 @@
 \sectiondivider{Results}{%
   \begin{itemize}
     \item Graph coloring, by size and by cap
-    \item Capacity or attention
+    \item Capacity, depth or attention
     \item A change of the training distribution
     \item Cross-domain transfer
     \item Uniform random 3-SAT
@@ -269,8 +269,8 @@
 
 \begin{frame}{Graph coloring: the gap is large on the larger graphs}
   \begin{columns}[c]
-    \begin{column}{0.495\textwidth}
-      \centering\footnotesize\setlength{\tabcolsep}{4pt}
+    \begin{column}{0.455\textwidth}
+      \centering\footnotesize\setlength{\tabcolsep}{2pt}
       \begin{tabular}{lccr}
         \toprule
         family & Graph-Q-SAT & GAT-Q-SAT & $\Delta$ \\
@@ -287,15 +287,15 @@
       \end{tabular}\\[1mm]
       {\scriptsize MRIR at cap 500, mean over five seeds}
     \end{column}
-    \begin{column}{0.505\textwidth}
+    \begin{column}{0.545\textwidth}
       \begin{itemize}
         \item On average GAT-Q-SAT takes fewer decisions on seven of the eight
-              families, and is level on the smallest.
+              families, level on the smallest.
         \item Up to 100 nodes the gap is at most $0.43$, from 125 nodes on $1.08$ to
-              $1.47$: against 50 nodes, GAT-Q-SAT rises at 125 and 150, at 175 it rises
+              $1.47$: against the training family, GAT-Q-SAT rises at 125 and 150, at 175 it rises
               and Graph-Q-SAT falls, at 200 mostly Graph-Q-SAT falls.
         \item On \texttt{flat75-180} and from 125 nodes on, the worst seed of GAT-Q-SAT is
-              above the best of Graph-Q-SAT; elsewhere the seeds overlap.
+              above the best of Graph-Q-SAT; elsewhere they overlap.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -318,34 +318,35 @@
   first few tens apparently make the search longer.\par}
 \end{frame}
 
-\begin{frame}{Capacity or attention}
+\begin{frame}{Capacity, depth or attention}
   \begin{columns}[c,totalwidth=\textwidth]
-    \begin{column}{0.65\textwidth}
-      \centering\footnotesize\setlength{\tabcolsep}{1.5pt}
-      \begin{tabular}{lccccc}
+    \begin{column}{0.54\textwidth}
+      \centering\footnotesize\setlength{\tabcolsep}{4pt}
+      \begin{tabular}{lcccccc}
         \toprule
-         & & Graph-Q-SAT & attn. & & GAT-Q-SAT \\
-        nodes & Graph-Q-SAT & wide & aggr. & GAT-Q-SAT & pool \\
+         & \multicolumn{3}{c}{Graph-Q-SAT} & attn. & \multicolumn{2}{c}{GAT-Q-SAT} \\
+        \cmidrule(lr){2-4}\cmidrule(lr){6-7}
+        nodes & & wide & deep & aggr. & & pool \\
         \midrule
-        30 & 1.93 & 1.82 & 1.61 & 1.93 & 1.84 \\
-        50 & 2.15 & 2.20 & 1.74 & 2.26 & 1.71 \\
-        75 & 2.45 & 2.67 & 1.48 & 2.88 & 2.11 \\
-        100 & 2.73 & 2.50 & 1.12 & 3.04 & 2.18 \\
-        125 & 2.42 & 2.29 & 0.48 & 3.49 & 2.64 \\
-        150 & 2.04 & 2.01 & 0.64 & 3.50 & 2.16 \\
-        175 & 1.57 & 1.78 & 0.49 & 2.78 & 1.76 \\
-        200 & 1.31 & 1.56 & 0.53 & 2.45 & 1.80 \\
+        30 & 1.93 & 1.82 & 1.84 & 1.61 & 1.93 & 1.84 \\
+        50 & 2.15 & 2.20 & 2.08 & 1.74 & 2.26 & 1.71 \\
+        75 & 2.45 & 2.67 & 2.73 & 1.48 & 2.88 & 2.11 \\
+        100 & 2.73 & 2.50 & 2.74 & 1.12 & 3.04 & 2.18 \\
+        125 & 2.42 & 2.29 & 3.15 & 0.48 & 3.49 & 2.64 \\
+        150 & 2.04 & 2.01 & 2.88 & 0.64 & 3.50 & 2.16 \\
+        175 & 1.57 & 1.78 & 2.06 & 0.49 & 2.78 & 1.76 \\
+        200 & 1.31 & 1.56 & 1.51 & 0.53 & 2.45 & 1.80 \\
         \bottomrule
       \end{tabular}\\[1mm]
       {\scriptsize Graph coloring, MRIR at cap 500, mean over the seeds}
     \end{column}
-    \begin{column}{0.34\textwidth}
+    \begin{column}{0.45\textwidth}
       \begin{itemize}\footnotesize
-        \item Graph-Q-SAT wide differs from Graph-Q-SAT by at most $0.25$ and is below GAT-Q-SAT
-              everywhere (up to 100 nodes the seeds overlap on three families): the capacity does not seem to explain the gap.
-        \item Attention aggregation is below Graph-Q-SAT on all eight families, plausibly because its weighted
+        \item Wide: within $0.25$ of Graph-Q-SAT, below GAT-Q-SAT everywhere (up to 100 nodes the seeds overlap on three families); the capacity does not seem to explain the gap.
+        \item Deep: above Graph-Q-SAT from 125 nodes on, below GAT-Q-SAT everywhere; the depth accounts for about two thirds of the gap at 125 nodes, a sixth at 200.
+        \item Attention aggregation: below Graph-Q-SAT on all eight families, plausibly because its weighted
               mean loses the degree of the node (a lemma in the note; not tested).
-        \item Without its seed that collapsed, GAT-Q-SAT pool is above GAT-Q-SAT only at 125 nodes.
+        \item Pool: below GAT-Q-SAT everywhere, owing much to one seed that collapsed; without it, above only at 125 nodes.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -357,7 +358,7 @@
     keepaspectratio]{thesis.png}\\[1mm]
   \begin{columns}
     \begin{column}{0.92\textwidth}\footnotesize
-      Ochre Graph-Q-SAT, violet GAT-Q-SAT.
+      Bars: MRIR at cap 500, mean over the runs and then over the families.
       Trained on satisfiable uniform random 3-SAT (mean of two runs),
       Graph-Q-SAT is below MiniSat on five of the eight coloring families (its run trained on \texttt{uf50-218} on one only), GAT-Q-SAT above it
       on seven. The GAT-Q-SAT run that failed on its random family is above the Graph-Q-SAT
@@ -369,16 +370,15 @@
 
 \begin{frame}{Cross-domain transfer: thirteen SATLIB families}
   \centering
-  \includegraphics[width=\textwidth, height=\goldenpower{-1.5}\textheight,
+  \includegraphics[width=\textwidth, height=\goldenpower{-1.25}\textheight,
     keepaspectratio]{transfer.png}\\[1mm]
   \begin{columns}
     \begin{column}{0.96\textwidth}\footnotesize
-      The coloring-trained models (all five variants, mean over the seeds), no retraining, cap 200, MRIR against the stronger
-      MiniSat.
-      Leaving out dubois and pret (MRIR 1), GAT-Q-SAT is above MiniSat on eight and
-      Graph-Q-SAT on six; GAT-Q-SAT is the better of the two on eight, Graph-Q-SAT on two.
+      Coloring-trained models, no retraining, cap 200, MRIR against the stronger MiniSat, mean over the seeds.
+      Leaving out dubois and pret (MRIR 1), GAT-Q-SAT is above MiniSat on eight families and Graph-Q-SAT on six,
+      and Graph-Q-SAT deep is level with GAT-Q-SAT on AIM and Beijing, below MiniSat on seven.
       The seeds overlap on all the families, so this is only an indication; on small-world
-      coloring Graph-Q-SAT is ahead on the graphs closest to random ones.
+      coloring Graph-Q-SAT is ahead on average on the graphs closest to random ones.
     \end{column}
   \end{columns}
 \end{frame}
@@ -395,11 +395,10 @@
     \end{column}
   \end{columns}
   \vspace{1mm}
-  {\scriptsize Trained on satisfiable formulas (mean of two runs); unsatisfiable dashed. On satisfiable formulas Graph-Q-SAT is ahead on average ($4.78$ against
-  $1.70$ at 250 variables, about half of the gap from its run trained on \texttt{uf100-430}), but between the runs trained on \texttt{uf50-218} only by $0.13$ and $0.16$ at 50 and 100 variables, and one GAT-Q-SAT run failed.
+  {\footnotesize Trained on satisfiable formulas (mean of two runs); unsatisfiable dashed. On satisfiable formulas Graph-Q-SAT is ahead on average ($4.78$ against
+  $1.70$ at 250 variables), but between the runs trained on \texttt{uf50-218} only by $0.13$ and $0.16$ at 50 and 100 variables, and one GAT-Q-SAT run failed.
   On unsatisfiable formulas the two are level or GAT-Q-SAT is ahead on average (the ranking
-  changes from run to run). Trained on coloring, GAT-Q-SAT is ahead on all six random families on average
-  ($1.05$ to $1.59$ against $0.37$ to $1.04$), not between the two runs trained before the port.\par}
+  changes from run to run).\par}
 \end{frame}
 
 \begin{frame}{Iterations and running time}
@@ -430,14 +429,14 @@
 \begin{frame}{Conclusions and limits}
   \begin{itemize}\small
     \item On flat graph coloring GAT-Q-SAT took fewer decisions on average on all the families but the
-          smallest (level), with a large gap on the larger graphs; it was also ahead on average when trained on random formulas and tested on coloring (owing much to a weak Graph-Q-SAT run); trained on coloring, it was behind on average on the small-world graphs closest to random ones (the seeds overlap).
-    \item A Graph-Q-SAT as large as GAT-Q-SAT did not close the gap, attention in place
+          smallest (level), with a large gap on the larger graphs; it was also ahead on average when trained on random formulas and tested on coloring (owing much to a weak Graph-Q-SAT run); trained on coloring, it was ahead on average on eight of the eleven SATLIB families other than dubois and pret and behind on the small-world graphs closest to random ones (the seeds overlap).
+    \item A Graph-Q-SAT as large as GAT-Q-SAT did not close the gap, one as deep recovered about two thirds of it at 125 nodes and a sixth at 200, attention in place
           of the sum was worse than Graph-Q-SAT on every coloring family, and attention in the pooling did not help.
     \item Trained and tested on satisfiable random 3-SAT, Graph-Q-SAT was ahead on average (one run per
           training family, one GAT-Q-SAT run failed); trained on coloring, GAT-Q-SAT was ahead on
           random formulas on average (not between the two runs trained before the port).
-    \item Limits: five seeds per model on coloring (fewer for the other variants) do not resolve differences of 0.1 to 0.3
-          near the training size; the controls do not match the depth that the attention layers add; neither model is competitive in time on coloring; several SATLIB
+    \item Limits: five seeds per model on coloring (also for Graph-Q-SAT deep, fewer for the other variants) do not resolve differences of 0.1 to 0.3
+          near the training size; neither model is competitive in time on coloring; several SATLIB
           families are small, the largest instances out of reach.
   \end{itemize}
   \vfill

@@ -86,7 +86,7 @@ python3 dqn.py \
   --e2v-aggregator $AGG --n_hidden 1 --hidden_size $HIDDEN \
   --decoder_v_out_size 32 --decoder_e_out_size 1 --decoder_g_out_size 1 \
   --encoder_v_out_size 32 --encoder_e_out_size 32 --encoder_g_out_size 32 \
-  --core_v_out_size 64 --core_e_out_size 64 --core_g_out_size 32 \
+  --core_v_out_size 64 --core_e_out_size 64 \
   --activation relu --penalty_size 0.1 \
   --train_time_max_decisions_allowed 500 --test_time_max_decisions_allowed 500 \
   --no_max_cap_fill_buffer \

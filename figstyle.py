@@ -66,7 +66,8 @@ for _n in ("50-218", "100-430", "250-1065"):
 
 MODEL_COLOR = {"Graph-Q-SAT": "#d99600", "GAT-Q-SAT": "#4b2e83",
                "Graph-Q-SAT wide": "#a6361c", "Attention aggregation": "#009e73",
-               "GAT-Q-SAT pool": "#0072b2"}
+               "GAT-Q-SAT pool": "#0072b2",
+               "Graph-Q-SAT deep": "#56b4e9"}
 MODEL_HATCH = {}
 MODEL_LS = {}
 
