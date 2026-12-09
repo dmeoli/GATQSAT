@@ -335,7 +335,7 @@
         \item Deep: within 0.10 of Graph-Q-SAT up to 100 nodes except on \texttt{flat75-180} (0.28 above), above it from 125 on, below GAT-Q-SAT everywhere; it closes about two thirds of the gap at 125 nodes, a sixth at 200.
         \item Attention aggregation: below Graph-Q-SAT on all eight families, plausibly because its weighted
               mean loses the degree of the node, which the sum keeps (the loss of the degree is a lemma of the paper; I have not tested that it causes the drop).
-        \item Pool: below GAT-Q-SAT everywhere, owing much to one seed at $0.42$ to $0.76$ beyond 30 nodes (its validation MRIR fell from 2.40 to 1.09 at the end); without it, above only at 125 nodes.
+        \item Pool: below GAT-Q-SAT everywhere, owing much to one seed at $0.42$ to $0.76$ beyond 30 nodes (its validation MRIR fell from 2.40 to 1.09 at the end); without it, above GAT-Q-SAT only at 125 nodes.
       \end{itemize}
     \end{column}
   \end{columns}
