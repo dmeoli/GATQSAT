@@ -254,7 +254,7 @@ with restarts on the eight graph-coloring families, as a function of the number
 of nodes (vertical log scale; the dotted line marks the size of the training
 graphs, the dashed one parity). For Graph-Q-SAT and GAT-Q-SAT the line is the arithmetic mean over the
 five seeds of Table~\ref{tab:numbers} and the band goes from the lowest to the
-highest seed; for Graph-Q-SAT deep (five seeds) and Graph-Q-SAT wide (two seeds)
+highest seed; for \mbox{Graph-Q-SAT} deep (five seeds) and Graph-Q-SAT wide (two seeds)
 the line is the mean alone, and the other two variants of
 section~\ref{sec:controls} are in Table~\ref{tab:controls}.}
 \label{fig:size}
@@ -399,9 +399,7 @@ embeddings. The functions $\phi^e$, $\phi^v$ and $\phi^u$ are perceptrons with o
 layer of 64 units and outputs of size 64 (also for $\phi^u$, as in the released code of \cite{Kurin2020}, although Table~5 of \cite{Kurin2020} gives 32), each followed by a ReLU and a layer
 normalization. Finally, a decoder of the same form as the encoder maps the
 embedding of each node to 32 components, and a linear layer maps
-these to two $Q$-values. Only those of the variable nodes are used (the decoder also maps the edges and the global attribute, whose outputs are not used either). Since the weights are shared across
-the nodes and the $M$ rounds, one set of them applies to a formula with
-any number of variables and clauses. In this configuration the network has
+these to two $Q$-values. Only those of the variable nodes are used (the decoder also maps the edges and the global attribute, whose outputs are not used either). In this configuration the network has
 71\,144 parameters.
 
 \smallskip
@@ -438,8 +436,7 @@ of $G^{\sigma\tau}$ is that of the corresponding element of $G$.
 \caption{The encode--process--decode network of Graph-Q-SAT, in the notation of
 \cite{Battaglia2018} ($V$ and $E$ are the sets of the node and edge embeddings,
 $u$ the global attribute): an independent block encodes each edge, node and
-global attribute alone (by a linear layer, a ReLU and a layer normalization of its own, drawn as $\phi^u$, $\phi^v$ and $\phi^e$ but distinct from those of \eqref{eq:gnblock}); the core, i.e., the full block \eqref{eq:gnblock}
-(cf. Figure~\ref{fig:gatepd} for that of GAT-Q-SAT), is applied $M$ times with
+global attribute alone (by a linear layer, a ReLU and a layer normalization of its own, drawn as $\phi^u$, $\phi^v$ and $\phi^e$ but distinct from those of \eqref{eq:gnblock}); the core, i.e., the full block \eqref{eq:gnblock}, as in Figure~\ref{fig:gatepd} for GAT-Q-SAT, is applied $M$ times with
 shared weights to the concatenation ($\|$) of the encoded graph $G_{\rm enc}$
 with the latent one $G_{\rm lat}$, which is zero at the start; a second independent block and a linear map
 of each node give the $Q$-values.}
@@ -765,8 +762,7 @@ $0.23$). Thus, on these instances the decisions that Graph-Q-SAT takes after
 the first 50 to 100 apparently make the search longer. At every cap from 50 on,
 the mean of GAT-Q-SAT is ahead of that of Graph-Q-SAT on all the families but
 \code{flat30-60}, where the two are level (they differ by $0.01$). On the
-two largest families, the gap grows with the cap (from $0.80$ and $0.65$ at cap
-$50$ to $1.27$ at cap $1000$).
+two largest families, the gap grows with the cap (from $0.80$ and $0.65$ at cap $50$ to $1.27$ on both at cap $1000$).
 
 \begin{figure}[ht]
 \centering
@@ -873,7 +869,7 @@ families, for every pair of training family and test family (the families of
 graph coloring are the eight of Table~\ref{tab:numbers}, those of random 3-SAT
 the satisfiable and the unsatisfiable ones of Table~\ref{tab:unsat}). The scale is logarithmic, and the
 bars start at parity (the dashed line). The hollow marks, to the left of the Graph-Q-SAT bar and to the right of the GAT-Q-SAT bar and outlined in the color of their model, give, for each run, its mean over the families;
-in the three groups trained on random 3-SAT the circles are the runs trained on \code{uf50-218} and the triangles those trained on \code{uf100-430}.}
+in the three groups trained on random \mbox{3-SAT} the circles are the runs trained on \code{uf50-218} and the triangles those trained on \code{uf100-430}.}
 \label{fig:train-test}
 \end{figure}
 
@@ -958,10 +954,10 @@ solver on eight of them. Graph-Q-SAT deep is level with GAT-Q-SAT on AIM
 ($1.88$ against $1.90$) and on the Beijing set ($1.28$ against $1.27$), but
 below parity on seven families (from $0.94$ on planning to $0.28$ on towers of
 Hanoi). Thus, at least in the mean over the seeds, the depth
-accounts for the advantage of GAT-Q-SAT over Graph-Q-SAT on these two families.
+accounts for the advantage of GAT-Q-SAT over Graph-Q-SAT on AIM and on the Beijing set.
 It accounts for none of it on \code{jnh} and parity, where Graph-Q-SAT deep is
 below Graph-Q-SAT, and for part of it on the other four on which GAT-Q-SAT is ahead.
-Given the spread of the seeds, therefore, the panel is only an indication that GAT-Q-SAT
+Given the spread of the seeds, the panel is only an indication that GAT-Q-SAT
 transfers better to structured families.
 
 \smallskip
@@ -1094,11 +1090,7 @@ $1.21$), although the ranking changes from run to run. Two explanations seem
 plausible. Either Graph-Q-SAT has learned something about where the
 satisfying assignments of these formulas tend to be, which is of no use when
 there are none, or proving unsatisfiability leaves less room to the branching
-heuristic, so that the two models end up somewhat closer. The second one
-is not supported by the runs trained on \code{uf50-218}, which reach on
-\code{uuf50-218} and \code{uuf100-430} values of the MRIR comparable with those
-on \code{uf50-218} and \code{uf100-430} ($2.31$ to $2.80$, against $2.04$ to
-$3.05$). Training on unsatisfiable formulas, which have no satisfying
+heuristic, so that the two models end up somewhat closer. At 50 and 100 variables the second one is not supported by the runs trained on \code{uf50-218}, which reach on \code{uuf50-218} and \code{uuf100-430} values of the MRIR comparable with those on \code{uf50-218} and \code{uf100-430} ($2.31$ to $2.80$, against $2.04$ to $3.05$); at 250 variables, instead, these runs are lower and closer to each other on \code{uuf250-1065} ($1.69$ and $1.67$) than on \code{uf250-1065} ($3.35$ and $2.41$), as the second explanation would predict. Training on unsatisfiable formulas, which have no satisfying
 assignment to learn, could in principle separate the two explanations; however,
 the runs so trained do not. They give Graph-Q-SAT a higher mean than those
 trained on satisfiable ones ($1.97$ against $1.61$ on \code{uuf50-218}, and
