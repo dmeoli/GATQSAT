@@ -495,7 +495,7 @@ the decoder of Figure~\ref{fig:epd}: the full graph-network block of
 Graph-Q-SAT, in the notation of \cite{Battaglia2018}, with the attention layers
 \eqref{eq:gat} (two of them, drawn as one) between the node and the global
 update (the first with $K = 3$ heads, the second with one). Their output $V^+$ (the
-embeddings $v_i^+$ of the second layer, after its ReLU and layer normalization)
+layer normalization of the ReLU of the $v_i^+$ of the second layer)
 takes the place of $V'$ in the global update and at the output of the block, and
 their coefficients $\alpha^k_{ij}$ are computed
 from the node embeddings and from the edge embeddings $e'_{ji}$ returned by
@@ -768,9 +768,9 @@ two largest families, the gap grows with the cap (from $0.80$ and $0.65$ at cap 
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{graphqsat.png}\end{subfigure}
 \hfill
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{gatqsat.png}\end{subfigure}
-\caption{Coloring-trained models (the line is the mean over the five seeds of each; on the two largest families a band goes from the lowest to the highest seed, with edges dotted for \code{flat175-417} and dashed for \code{flat200-479}): MRIR against MiniSat with restarts as
+\caption{Coloring-trained models: MRIR against MiniSat with restarts as
 a function of the cap, on the eight graph-coloring families, for Graph-Q-SAT
-(left) and GAT-Q-SAT (right), on a common vertical log scale. The point at cap $0$ is
+(left) and GAT-Q-SAT (right), on a common vertical log scale. The line is the mean over the five seeds of each model; on the two largest families a band goes from the lowest to the highest seed, with edges dotted for \code{flat175-417} and dashed for \code{flat200-479}. The point at cap $0$ is
 MiniSat without restarts, i.e., the solver that the models drive, run with no model (gray where it is at parity, i.e., on all the families but \code{flat200-479}), and is not joined to the curves. The caps are equally spaced in their order. Each curve is labeled at its right end by the name of its family, in its color (darkened where the curve is light) and joined to its last point by an arrow, the training family in bold, marked ``(training)'' and with a thicker line. The colors go from cool to warm as the graphs grow, and the dashed line is parity. Curves in light colors have larger marks and lie below the others, so that a darker curve that coincides with one (\code{flat125-301}, drawn over \code{flat150-360} on the right, and \code{flat125-301} over \code{flat75-180} on the left) stays visible.}
 \label{fig:flatpair}
 \end{figure}
@@ -861,11 +861,11 @@ of the size of the coloring instances. The MRIR of the run of GAT-Q-SAT trained 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{train_test.png}
-\caption{MRIR at cap $500$ (against MiniSat with restarts on graph coloring and without restarts on random 3-SAT), arithmetic mean over the runs and then over the
-families (in the three groups trained on random \mbox{3-SAT}, the run trained on \code{uf50-218} alone), for every pair of training and test domain (the families of
+\caption{MRIR at cap $500$ (against MiniSat with restarts on graph coloring and without restarts on random 3-SAT) for every pair of training and test domain (the families of
 graph coloring are the eight of Table~\ref{tab:numbers}, those of random 3-SAT
-the satisfiable and the unsatisfiable ones of Table~\ref{tab:unsat}). The scale is logarithmic, and the
-bars start at parity (the dashed line). The hollow marks, to the left of the Graph-Q-SAT bar and to the right of the GAT-Q-SAT bar and outlined in the color of their model, give a run's mean over the families: the circles are the five seeds of the groups trained on coloring, and the triangles the run trained on \code{uf100-430} (not averaged with the bar, since it is trained on another family).}
+the satisfiable and the unsatisfiable ones of Table~\ref{tab:unsat}). Each bar is the arithmetic mean over the runs and then over the
+families (in the three groups trained on random \mbox{3-SAT}, the run trained on \code{uf50-218} alone). The scale is logarithmic, and the
+bars start at parity (the dashed line). The hollow marks, outlined in the color of their model, give a run's mean over the families and lie to the left of the Graph-Q-SAT bar and to the right of the GAT-Q-SAT bar. The circles are the five seeds of the groups trained on coloring, and the triangles the run trained on \code{uf100-430} (not averaged with the bar, since it is trained on another family).}
 \label{fig:train-test}
 \end{figure}
 
@@ -874,9 +874,9 @@ bars start at parity (the dashed line). The hollow marks, to the left of the Gra
 \includegraphics[width=0.75\textwidth]{generalization.png}
 \caption{Models trained on satisfiable random 3-SAT, tested on graph coloring:
 MRIR of each run at cap $500$ against MiniSat with restarts as a function of the
-number of nodes, on a log scale; the runs trained on \code{uf50-218} are solid,
-those trained on \code{uf100-430} dashed, and the gray dashed line is parity (each run is drawn on its own: being trained on different families, the two runs
-of a model are not replicas, and they are never averaged).}
+number of nodes, on a log scale. The runs trained on \code{uf50-218} are solid,
+those trained on \code{uf100-430} dashed, and the gray dashed line is parity; each run is drawn on its own, since the two runs
+of a model are trained on different families, hence are not replicas, and they are never averaged.}
 \label{fig:gen}
 \end{figure}
 
@@ -913,8 +913,8 @@ is $200$, to contain the cost of the largest instances, and Figure~\ref{fig:tran
 \centering
 \includegraphics[width=\textwidth]{transfer.png}
 \caption{Coloring-trained models on thirteen SATLIB families not seen in
-training (number of instances in parentheses): MRIR at cap $200$ (to contain the cost of the largest instances) against the
-stronger MiniSat configuration on each family, arithmetic mean over the seeds, on a log scale; bars
+training (number of instances in parentheses): MRIR at cap $200$ against the
+stronger MiniSat configuration on each family, arithmetic mean over the seeds. The scale is logarithmic, the bars
 start at parity, and a value within $0.02$ of parity is marked by a short dash at its height. The two main models (five seeds each) are the first and the last bar of each group, and the four other variants in between have two seeds (Graph-Q-SAT wide, attention aggregation), five (Graph-Q-SAT deep) and three (GAT-Q-SAT pool). The circles beside the main bars, in their colors, are their single seeds (not drawn where all of them are within $0.02$ of the mean), and the two seeds of Graph-Q-SAT below the axis on all interval series are drawn as one triangle on its lower edge, with their values.}
 \label{fig:transfer}
 \end{figure}
@@ -1100,7 +1100,7 @@ construction of the graph at each decision, the forward passes and the part of
 the search left to VSIDS. It does not include the loading of the model, nor
 the runs of MiniSat that give the numerator of \eqref{eq:mrir} (cf. the
 appendix). We report medians over the instances, as for the MRIR, and also give, at caps $500$ and $1000$, the total time over the instances, which at cap $500$ ranks the two models the other way round. The times were
-measured on the CPU server of section~\ref{sec:results}, with no other job running on it: each evaluation was pinned to a core of its own, with a single thread and its memory on the NUMA node of that core, while 23 others ran in parallel. The evaluations of the seed of each model trained before the port, timed later, ran with only 5 others in parallel, and MiniSat alone with none. The lighter load can only have made these runs faster, and indeed at cap $50$ the seed trained before the port is the fastest of the five for both models (by 7\% and 9\% against the mean of the other four). Slowing these two seeds down by as much would leave the factors between the two models discussed below unchanged. A slowdown of MiniSat alone of the same size would lower the ratios given at the end of this section by less than 10\%. Since its load differs more (from none to 23 others), its slowdown may be larger, but even a factor of 2 would leave the medians of the models more than 50 times its own. Each evaluation was run twice, and the two runs gave the same iterations on every instance and medians within 1\% of each other; hence, the differences discussed below are much larger than the noise of the measure. The iterations are also those of the evaluations of section~\ref{sec:results} (at these caps, run on the GPU for the first four seeds and on this server for the fifth). The exceptions are one instance in each of four of the 30 evaluations, all run on the GPU. Only one of these differences changes an MRIR, that of a seed of Graph-Q-SAT at cap $500$, which is $1.05$ in Table~\ref{tab:numbers} and $1.04$ in the timed runs (cf. section~\ref{sec:impl}).
+measured on the CPU server of section~\ref{sec:results}, with no job other than ours running on it: each evaluation was pinned to a core of its own, with a single thread and its memory on the NUMA node of that core, while 23 other evaluations ran in parallel. The evaluations of the seed of each model trained before the port, timed later, ran with only 5 others in parallel, and MiniSat alone with none. The lighter load can only have made these runs faster, and indeed at cap $50$ the seed trained before the port is the fastest of the five for both models (by 7\% and 9\% against the mean of the other four). Slowing these two seeds down by as much would leave the factors between the two models discussed below unchanged. A slowdown of MiniSat alone of the same size would lower the ratios given at the end of this section by less than 10\%. Since its load differs more (from none to 23 others), its slowdown may be larger, but even a factor of 2 would leave the medians of the models more than 50 times its own. Each evaluation was run twice, and the two runs gave the same iterations on every instance and medians within 1\% of each other; hence, the differences discussed below are much larger than the noise of the measure. The iterations are also those of the evaluations of section~\ref{sec:results} (at these caps, run on the GPU for the first four seeds and on this server for the fifth). The exceptions are one instance in each of four of the 30 evaluations, all run on the GPU. Only one of these differences changes an MRIR, that of a seed of Graph-Q-SAT at cap $500$, which is $1.05$ in Table~\ref{tab:numbers} and $1.04$ in the timed runs (cf. section~\ref{sec:impl}).
 
 \begin{table}[ht]\centering\small
 \begin{tabular}{lcc@{\qquad}cc@{\qquad}cc}
@@ -1126,8 +1126,8 @@ decision of GAT-Q-SAT is, as expected,
 more expensive than one of Graph-Q-SAT ($2.64$ against $1.61$ seconds for
 almost the same number of model decisions). At larger caps, however, the median time of GAT-Q-SAT
 is on average the lower of the two (by a factor of $1.5$ at cap $500$ and of
-$2$ at cap $1000$), since it terminates in fewer decisions; in fact, each
-decision of a model costs far more than the VSIDS decisions it replaces. Of course, an episode that reaches the cap costs GAT-Q-SAT more, and although fewer of its episodes reach it, its total time over the 100 instances is higher at cap $500$ ($1268$ against $1115$ seconds, in the mean over the seeds) and only slightly lower at cap $1000$ ($1777$ against $1872$). Note
+$2.1$ at cap $1000$), since it terminates in fewer decisions of the model, each
+of which costs far more than the VSIDS decisions it replaces. Of course, an episode that reaches the cap costs GAT-Q-SAT more, and although fewer of its episodes reach it, its total time over the 100 instances is higher at cap $500$ ($1268$ against $1115$ seconds, in the mean over the seeds) and only slightly lower at cap $1000$ ($1777$ against $1872$). Note
 that the factor at cap $1000$ owes much to one seed of Graph-Q-SAT (the one below the reference solver, see below), which takes
 $32.4$ seconds against $10.7$ to $19.4$ for the other four (without it, the factor is $1.6$), and that at both
 caps the seeds of the two models overlap. At cap $1000$ Graph-Q-SAT takes on

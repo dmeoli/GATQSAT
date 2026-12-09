@@ -280,9 +280,10 @@ def latex(b, cap):
         print(f"\\code{{{d}}} & " + " & ".join(tex(group(v, COL, d, cap, b)) for v in order)
               + " \\\\")
     print("% Table 4 (tab:unsat)")
-    # the runs trained on satisfiable formulas (mean),
-    # the run trained on uf50-218 alone, the coloring-trained runs (mean)
-    for trained, runs in ((SAT, None), ({"uf50-218"}, None), (COL, None)):
+    # the run trained on uf50-218, the one trained on uf100-430 (never
+    # averaged: they are trained on different families), the coloring-trained
+    # runs (mean over the seeds)
+    for trained, runs in (({"uf50-218"}, None), ({"uf100-430"}, None), (COL, None)):
         for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
             print(f"{v:11s} & " + " & ".join(tex(group(v, trained, d, cap, b, runs=runs))
                                              for d in RAND) + " \\\\")
