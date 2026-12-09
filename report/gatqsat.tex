@@ -71,8 +71,8 @@ grow), but none of the controls matches it. When training and test domains
 differ, GAT-Q-SAT often (but not always) appears the better of the two,
 while Graph-Q-SAT appears ahead on average when trained and tested on
 satisfiable random 3-SAT. Yet, the evidence rests on few runs (five seeds per main
-model on coloring, one run per training family on random formulas), and
-neither model is competitive with the solver in running time.
+model on coloring, one run per training family on random formulas), and,
+on the family on which we measured it, neither model is competitive in running time with the solver run without the model.
 \end{abstract}
 
 %% ===========================================================================
@@ -235,7 +235,7 @@ the capacity of Graph-Q-SAT. We also train a
 variant of GAT-Q-SAT in which attention replaces the mean that pools the nodes
 and the edges into the global attribute of the graph network (GAT-Q-SAT pool). As in
 \cite{Kurin2020}, the results are measured in solver iterations, which do not
-account for the (possibly ``large'') cost of querying the network; hence, the
+account for the (possibly large) cost of querying the network; hence, the
 running time is reported separately. The note also documents a port of the
 original implementation to a current software stack, and the test that
 checks that the port has not changed what the models compute. The code of both
@@ -606,7 +606,7 @@ stores the linear map of an attention layer twice, whereas the current one store
 \smallskip
 \noindent
 To check that the port has not changed what the models compute, we re-ran on the new stack the evaluation of the checkpoints trained before it and compared the logs. Here the score of an instance is the ratio between the iterations of MiniSat without restarts (the reference of the earlier logs) and those of the model, so that its median is the MRIR \eqref{eq:mrir} against that reference. In 233 of the 344 repeated evaluations (102 of 128 on coloring) the multiset of the scores coincides with the original one, while in the other 111 the MRIR changes by less than $0.08$. One can only compare the multisets, since the earlier logs do not record which instance each score belongs to. The residual differences, which we have not traced, may be due to the
-order of the floating-point operations in the new library releases (the two evaluations repeated on the same stack, cf. section~\ref{sec:time}, gave the same iterations). At any rate, they are much
+order of the floating-point operations in the new library releases (the evaluations repeated on the same stack, cf. section~\ref{sec:time}, gave the same iterations). At any rate, they are much
 smaller than most of the differences discussed in section~\ref{sec:results}. Inference
 exercises the graph construction, the message passing, the decoder and the
 stepping of the environment, i.e., all but the training path. We checked the latter by retraining the two
@@ -674,7 +674,7 @@ group of runs we report the mean of their MRIR, computed (as all means and diffe
 and the whole family for the others (cf. the appendix). The evaluations were run on a cloud
 instance with an NVIDIA T4 GPU, except for some groups, run on the CPUs of a
 server with two AMD EPYC 9654 processors. The latter are all the evaluations of the fifth seed of Graph-Q-SAT
-and of GAT-Q-SAT and of the three seeds of GAT-Q-SAT pool, those at caps $10$, $100$ and $300$ of the second to fourth seeds of the two models, and, for Graph-Q-SAT deep, those at cap $1000$ and all those of its last three seeds. All the evaluations on uniform random 3-SAT and in section~\ref{sec:transfer} were also run there. The MRIR is
+and GAT-Q-SAT, all those of the three seeds of GAT-Q-SAT pool, those at caps $10$, $100$ and $300$ of the second to fourth seeds of the two models, and, for Graph-Q-SAT deep, those at cap $1000$ and all those of its last three seeds. All the evaluations on uniform random 3-SAT and in section~\ref{sec:transfer} were also run there. The MRIR is
 a ratio of iteration counts, and hence it can change with the machine only through the order of the floating-point operations (cf. section~\ref{sec:impl}); running
 times, instead, are only compared on the same machine (cf. section~\ref{sec:time}).
 Table~\ref{tab:families} gives the size of the instances in the measure of
@@ -819,7 +819,7 @@ from 125 nodes on, although up to 100 nodes the seeds of the two models overlap 
 
 \smallskip
 \noindent
-The added depth, instead, accounts for part of the advantage of GAT-Q-SAT on the large graphs. Graph-Q-SAT deep is within $0.10$ of Graph-Q-SAT up to 100 nodes, except on \code{flat75-180} ($0.28$ above), and above it from 125 nodes on, by $0.73$ and $0.84$ on \code{flat125-301} and \code{flat150-360} and by $0.49$ and $0.19$ on the two largest families. Yet, it is below GAT-Q-SAT on all eight families, by $0.08$ to $0.30$ up to 100 nodes and by $0.34$ to $0.94$ from 125 nodes on (on \code{flat50-115}, \code{flat150-360} and \code{flat175-417}, all its five seeds are below all those of GAT-Q-SAT). In the mean over the seeds, the two further steps of message passing close about two thirds of the gap between GAT-Q-SAT and Graph-Q-SAT at 125 nodes, a little more than half at 150, 40\% at 175 and a sixth at 200. Hence, from 125 nodes on, the share left to the attention grows with the size of the graphs, at least on these families. On \code{flat200-479}, the only family on which it was also evaluated at caps $50$ and $1000$, Graph-Q-SAT deep behaves rather like Graph-Q-SAT against the cap: its mean MRIR falls from $1.98$ at cap $50$ to $1.28$ at cap $1000$ ($1.61$ to $1.17$ for Graph-Q-SAT), while that of GAT-Q-SAT does not ($2.26$ to $2.44$, cf. Table~\ref{tab:budget}).
+The added depth, instead, accounts for part of the advantage of GAT-Q-SAT on the large graphs. Graph-Q-SAT deep is within $0.10$ of Graph-Q-SAT up to 100 nodes, except on \code{flat75-180} ($0.28$ above), and above it from 125 nodes on, by $0.73$ and $0.84$ on \code{flat125-301} and \code{flat150-360} and by $0.49$ and $0.19$ on the two largest families. Yet, it is below GAT-Q-SAT on all eight families, by $0.08$ to $0.30$ up to 100 nodes and by $0.34$ to $0.94$ from 125 nodes on (on \code{flat50-115}, \code{flat150-360} and \code{flat175-417}, all its five seeds are below all those of GAT-Q-SAT). In the mean over the seeds, the two further steps of message passing close about two thirds of the gap between GAT-Q-SAT and Graph-Q-SAT at 125 nodes, a little more than half at 150, 40\% at 175 and a sixth at 200. Hence, from 125 nodes on, the share left to the attention grows with the size of the graphs, at least on these families. On \code{flat200-479}, the only family on which it was also evaluated at caps $50$ and $1000$, Graph-Q-SAT deep behaves rather like Graph-Q-SAT against the cap: its mean MRIR falls from $1.98$ at cap $50$ to $1.28$ at cap $1000$ ($1.61$ to $1.17$ for Graph-Q-SAT), while that of GAT-Q-SAT does not ($2.26$ to $2.44$, cf. section~\ref{sec:time}).
 
 \smallskip
 \noindent
@@ -1125,13 +1125,8 @@ which includes the parsing of the formula, the variable elimination, the
 construction of the graph at each decision, the forward passes and the part of
 the search left to VSIDS. It does not include the loading of the model, nor
 the runs of MiniSat that give the numerator of \eqref{eq:mrir} (cf. the
-appendix). We report medians over the instances,
-since a few usually take much longer than the others. The times were
-measured on the GPU instance, whose load was not under our control. However,
-repeating two of the evaluations (one seed per model on
-\code{flat200-479} at cap $500$) gave the same iterations on every instance and
-medians within 5\% of the first ones ($4.6$\% and $2.4$\%), and therefore we
-only comment on differences much larger than that.
+appendix). We report medians over the instances, as for the MRIR, and also give, at caps $500$ and $1000$, the total time over the instances, which at cap $500$ ranks the two models the other way round. The times were
+measured on the CPU server of section~\ref{sec:results}, with no other job running on it: each evaluation was pinned to a core of its own, with a single thread and its memory on the NUMA node of that core, while 23 others ran in parallel. The evaluations of the seed of each model trained before the port, timed later, ran with only 5 others in parallel, and MiniSat alone with none; the lighter load can only have made these runs faster, and indeed at cap $50$ the seed trained before the port is the fastest of the five for both models (by 7\% and 9\% against the mean of the other four). Slowing these two seeds down by as much would leave the factors between the two models discussed below unchanged, and a slowdown of MiniSat alone of the same size would lower the ratios given at the end of this section by less than 10\%. Since its load differs more (from none to 23 others), its slowdown may be larger, but even a factor of 2 would leave the medians of the models more than 50 times its own. Each evaluation was run twice, and the two runs gave the same iterations on every instance and medians within 1\% of each other; hence, the differences discussed below are much larger than the noise of the measure. The iterations are also those of the evaluations of section~\ref{sec:results} (run on the GPU for the first four seeds and on this server for the fifth), except on one instance in each of four of the 30 evaluations, all run on the GPU. Only one of these differences changes an MRIR, that of a seed of Graph-Q-SAT at cap $500$, which is $1.05$ in Table~\ref{tab:numbers} and $1.04$ in the timed runs (cf. section~\ref{sec:impl}).
 
 \begin{table}[ht]\centering\small
 \begin{tabular}{lcc@{\qquad}cc@{\qquad}cc}
@@ -1140,13 +1135,13 @@ only comment on differences much larger than that.
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
  & sec & MRIR & sec & MRIR & sec & MRIR \\
 \midrule
-Graph-Q-SAT & \textbf{2.44} & 1.61 & 21.61 & 1.31 & 29.84 & 1.17 \\
-GAT-Q-SAT & 3.74 & \textbf{2.26} & \textbf{15.31} & \textbf{2.45} & \textbf{15.01} & \textbf{2.44} \\
+Graph-Q-SAT & \textbf{1.61} & 1.61 & 13.76 & 1.31 & 17.94 & 1.17 \\
+GAT-Q-SAT & 2.64 & \textbf{2.26} & \textbf{9.15} & \textbf{2.45} & \textbf{8.74} & \textbf{2.44} \\
 \bottomrule
 \end{tabular}
 \caption{Coloring-trained models on \code{flat200-479}: median seconds per
-instance (``sec'', mean over the four seeds evaluated on the GPU instance) and
-MRIR against MiniSat with restarts (mean over the five seeds), as a function of
+instance on one core (``sec'') and
+MRIR against MiniSat with restarts (from the evaluations of section~\ref{sec:results}), both averaged over the five seeds, as a function of
 the cap; the better of the two models in each column (fewer seconds, higher MRIR) is in bold.}
 \label{tab:budget}
 \end{table}
@@ -1154,27 +1149,25 @@ the cap; the better of the two models in each column (fewer seconds, higher MRIR
 \noindent
 On the largest coloring family (Table~\ref{tab:budget}), at cap $50$ a
 decision of GAT-Q-SAT is, as expected,
-more expensive than one of Graph-Q-SAT ($3.74$ against $2.44$ seconds for
-almost the same number of model decisions). At larger caps, however, GAT-Q-SAT
-is on average the faster of the two (by a factor of $1.4$ at cap $500$ and of
+more expensive than one of Graph-Q-SAT ($2.64$ against $1.61$ seconds for
+almost the same number of model decisions). At larger caps, however, the median time of GAT-Q-SAT
+is on average the lower of the two (by a factor of $1.5$ at cap $500$ and of
 $2$ at cap $1000$), since it terminates in fewer decisions; in fact, each
-decision of a model costs far more than the VSIDS decisions it replaces. Note
-that the factor at cap $1000$ owes much to one seed of Graph-Q-SAT, which takes
-$57.7$ seconds against $16.9$ to $26.5$ for the other three, and that at both
+decision of a model costs far more than the VSIDS decisions it replaces. Of course, an episode that reaches the cap costs GAT-Q-SAT more, and although fewer of its episodes reach it, its total time over the 100 instances is higher at cap $500$ ($1268$ against $1115$ seconds, in the mean over the seeds) and only slightly lower at cap $1000$ ($1777$ against $1872$). Note
+that the factor at cap $1000$ owes much to one seed of Graph-Q-SAT (the one below the reference solver, see below), which takes
+$32.4$ seconds against $10.7$ to $19.4$ for the other four (without it, the factor is $1.6$), and that at both
 caps the seeds of the two models overlap. At cap $1000$ Graph-Q-SAT takes on
-average $12$ times as long as at cap $50$ and reaches a lower MRIR ($1.17$
-against $1.61$), with one of its seeds ending up below the reference solver.
-Going from cap $50$ to cap $500$ improves GAT-Q-SAT by $0.19$ on average (one
+average $11$ times as long as at cap $50$ and reaches a lower MRIR ($1.17$
+against $1.61$), with one of its seeds ending up below the reference solver (MRIR $0.77$).
+Going from cap $50$ to cap $500$ raises the MRIR of GAT-Q-SAT by $0.19$ on average (one
 seed falls by $0.31$), while going to $1000$ leaves it almost unchanged
 ($2.44$ against $2.45$). Although from 20 to 30 of the 100 episodes of each of
 its seeds reach the cap of $500$, the median of a seed moves by less than
-$0.06$.
+$0.06$ from cap $500$ to cap $1000$.
 
 \smallskip
 \noindent
-In absolute terms, at caps $500$ and $1000$ both models take a median of 12 to
-58 seconds per instance on \code{flat200-479} (2237 clauses), which MiniSat
-solves with at most some thousands of decisions (not timed by us). At
+In absolute terms, at caps $500$ and $1000$ the medians of the seeds of the two models range from $5.4$ to $32.4$ seconds per instance on \code{flat200-479} (2237 clauses), whereas MiniSat alone (the same episode at cap $0$, i.e., MiniSat without restarts, parsing included) takes a median of $0.0145$ seconds, so that these medians are about 370 to 2200 times that of MiniSat (and those at cap $50$, from $1.5$ to $2.7$ seconds, about 100 to 190 times). At
 this scale, neither model is competitive with the solver in running time. The
 cost of inference motivates the restricted heuristics of
 \cite{Shirokikh2023} (cf. section~\ref{sec:impl}) and the offline inference
@@ -1219,9 +1212,9 @@ SATLIB families other than \code{dubois} and \code{pret}, but not on the
 small-world graphs closest to random ones. The seeds of the two models,
 however, overlap on all these SATLIB and small-world families. The attention layers add about 60\% to
 the parameters and make each decision more expensive. Yet, on the largest
-coloring family GAT-Q-SAT took on average less time per instance than
+coloring family the median time per instance of GAT-Q-SAT was, on average over the seeds, lower than that of
 Graph-Q-SAT at caps $500$ and $1000$, since it terminated in fewer decisions
-(although the times of their seeds overlap).
+(although the times of their seeds overlap, and its total time over the instances was higher at cap $500$); at these caps, however, the median times of both models were about 370 to 2200 times that of MiniSat alone.
 
 \smallskip
 \noindent
@@ -1238,9 +1231,8 @@ separates the depth from the attention only for layers of the form
 The loss of the degree is a plausible explanation of the failure of attention
 aggregation, but we have not tested it (e.g., by passing the degree to the
 weighted mean as a feature, or with the remedy of \cite{ZhangXie2020}). Third,
-the restricted heuristics that should reduce the cost of inference (cf.
-section~\ref{sec:impl}) have not been measured on instances ``large enough''
-for them to matter. Finally, several families of the transfer panel have fewer
+the running time was measured on \code{flat200-479} only, with a single thread on a CPU. Also, the restricted heuristics that should reduce the cost of inference (cf.
+section~\ref{sec:impl}) have not been evaluated beyond (i), which gives the evaluation at cap $D$, since on \code{flat200-479} the time of an episode at cap $50$ divided by the decisions of the model (about $0.03$ and $0.05$ seconds) is already 2 to 4 times that of a whole run of MiniSat. Finally, several families of the transfer panel have fewer
 than 10 instances, and the largest instances of SATLIB (e.g., those of bounded
 model checking) are beyond the size that we could evaluate, which is perhaps
 the most serious limit of the panel. A panel of larger industrial instances
@@ -1314,6 +1306,6 @@ MiniSat, and all the logs are in the repository next to each run. The scripts th
 tables and draw the figures from the logs, are at the root of the repository
 (those that print the tables apply the choice of the reference described at
 the beginning of section~\ref{sec:results}). Hence, one can regenerate the
-tables, the figures and the numbers of the text without evaluating any model again, except the validation scores of GAT-Q-SAT pool in section~\ref{sec:controls}, which come from the logs of training (stored with the checkpoints, not in the repository). The logs of the two repeated evaluations of section~\ref{sec:time} are stored next to those of the first ones.
+tables, the figures and the numbers of the text without evaluating any model again, except the validation scores of GAT-Q-SAT pool in section~\ref{sec:controls}, which come from the logs of training (stored with the checkpoints, not in the repository). The logs of the timed evaluations of section~\ref{sec:time} (both runs of each) are in the repository, in a directory of their own.
 
 \end{document}

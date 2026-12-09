@@ -205,25 +205,42 @@ def cell(run, dataset, cap, baseline, model):
     return None, None
 
 
-# runs evaluated on the CPUs of a shared machine instead of the GPU instance:
-# their seconds are not comparable, and are left out of every mean of seconds
-CPU_RUNS = {"gqsat_graphqsat_s5", "gqsat_gatqsat_s5",
-            "gqsat_gatpool_s1", "gqsat_gatpool_s2", "gqsat_gatpool_s3",
-            # the control on depth, evaluated in part on the GPU instance and in
-            # part (cap 1000, and the seeds 3 to 5 entirely) on the CPUs
-            "gqsat_graphdeep_s1", "gqsat_graphdeep_s2", "gqsat_graphdeep_s3",
-            "gqsat_graphdeep_s4", "gqsat_graphdeep_s5"}
+# the running times of Table 5: the five seeds of the colouring pair on
+# flat200-479, each evaluation pinned to one core of node 0 of the CPU server
+# with one thread, twice (pass1, and pass2 to measure the noise); a directory
+# is named after the checkpoint, the seed trained before the port being _s1
+# (timed later, with 6 evaluations together instead of 24); minisat/ holds
+# MiniSat alone at cap 0, run by itself
+TIMES_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "times")
+TIMES_RUNS = {"gqsat_graphqsat_s1": "Dec08_08-39-57_e63e47f25457",
+              "gqsat_gatqsat_s1": "Dec09_12-16-16_d4e65e7af705"}
+
+
+def seconds(variant, cap, npass=1):
+    """Per-seed median seconds per instance of the colouring pair on
+    flat200-479 at a cap, from results/times/pass<npass>, in the order of RUNS."""
+    model = NAME[variant]
+    by_run = {}
+    for d in glob.glob(os.path.join(TIMES_ROOT, f"pass{npass}", "*")):
+        p = os.path.join(d, f"flat200-479-{model}-max{cap}.tsv")
+        if not os.path.exists(p):
+            continue
+        with open(p) as f:
+            secs = [float(r["sec to solve"]) for r in csv.DictReader(f, delimiter="\t")]
+        if secs:
+            name = os.path.basename(d)
+            by_run[TIMES_RUNS.get(name, name)] = statistics.median(secs)
+    return [by_run[r] for r, (v, t) in RUNS.items() if v == variant and r in by_run]
 
 
 def group_runs(variant, trained, dataset, cap, baseline, idx=0, runs=None):
     """Per-run medians (idx 0 the MRIR, 1 the seconds) of the runs of a group
-    that have a log for this cell; runs, if given, restricts the group, and the
-    seconds leave out CPU_RUNS."""
+    that have a log for this cell; runs, if given, restricts the group."""
     name = NAME[variant]
     vals = [cell(r, dataset, cap, baseline, name)[idx]
             for r, (v, t) in RUNS.items()
             if v == variant and t in trained and (runs is None or r in runs)
-            and not (idx == 1 and r in CPU_RUNS)]
+]
     return [v for v in vals if v is not None]
 
 
@@ -242,8 +259,8 @@ def latex(b, cap):
     .tex, so that they are pasted and never copied by hand: Table 2 (per seed,
     in the order of RUNS, and the mean), Table 3
     (the coloring-trained variants, GAT-Q-SAT pool last), Table 4 (uniform random 3-SAT) and
-    Table 5 (flat200-479 against the cap: median seconds on the GPU runs and
-    MRIR on all of them)."""
+    Table 5 (flat200-479 against the cap: median seconds, from results/times,
+    and MRIR, both as the mean over the five seeds)."""
     tex = lambda v: f"{v:.2f}" if v is not None else "--"
     seed_runs = lambda v: [r for r, (var, t) in RUNS.items() if var == v and t in COL]
     print("% Table 2 (tab:numbers)")
@@ -273,7 +290,8 @@ def latex(b, cap):
     for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
         cells = []
         for c in (50, 500, 1000):
-            cells += [tex(group(v, COL, "flat200-479", c, b, idx=1)),
+            s = seconds(v, c)
+            cells += [tex(statistics.fmean(s) if s else None),
                       tex(group(v, COL, "flat200-479", c, b))]
         print(f"{v:11s} & " + " & ".join(cells) + " \\\\")
 
@@ -328,8 +346,9 @@ def main():
         cells = []
         for c in (50, 500, 1000):
             m = group(v, COL, "flat200-479", c, b)
-            s = group(v, COL, "flat200-479", c, b, idx=1)
+            s = seconds(v, c) if v in ("Graph-Q-SAT", "GAT-Q-SAT") else []
             n = len(group_runs(v, COL, "flat200-479", c, b))
+            s = statistics.fmean(s) if s else None
             cells.append(f"{fmt(s,6)}s {fmt(m,6)} n={n}")
         print(f"  {v:22s} " + " ".join(f"{c:>20}" for c in cells))
 
