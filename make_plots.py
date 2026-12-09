@@ -160,7 +160,7 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
     fig.subplots_adjust(left=0.6 / fig.get_size_inches()[0])
     # and the y label at the same distance from the spine, whatever the ticks
     ax.yaxis.set_label_coords(
-        -0.5 / (fig.get_size_inches()[0] * ax.get_position().width), 0.5)
+        -0.46 / (fig.get_size_inches()[0] * ax.get_position().width), 0.5)
     # the label positions in points of the page, at least one line apart and
     # inside the axes
     fig.canvas.draw()

@@ -281,7 +281,7 @@
       \begin{itemize}
         \item Trained on \texttt{flat50-115}, GAT-Q-SAT takes on average fewer decisions than Graph-Q-SAT on seven of the eight
               families, level (within 0.02) on the smallest.
-        \item Up to 100 nodes the MRIR gap is at most $0.43$, from 125 nodes on $1.08$ to
+        \item Up to 100 nodes the MRIR gap is at most $0.43$; from 125 nodes on it is $1.08$ to
               $1.47$.
         \item On \texttt{flat75-180} and from 125 nodes on, the worst seed of GAT-Q-SAT is
               above the best of Graph-Q-SAT; elsewhere they overlap.
@@ -379,7 +379,7 @@
   {\footnotesize The runs trained on \texttt{uf50-218}; unsatisfiable families dashed. At cap 500 Graph-Q-SAT
   is ahead on satisfiable formulas by $0.13$, $0.16$ and $0.94$ at 50, 100 and 250 variables, GAT-Q-SAT
   on unsatisfiable ones at 50 and 100 ($2.77$ against $2.44$, $2.80$ against $2.31$), slightly behind at 250 ($1.67$ against $1.69$).
-  In the mean of the two runs (adding those trained on \texttt{uf100-430}, not shown) the gap on satisfiable formulas at 250 variables grows to $3.07$ ($4.78$ against $1.70$): the run of Graph-Q-SAT trained on \texttt{uf100-430} reaches $6.21$ there, while that of GAT-Q-SAT, which failed on its training family ($0.28$), is at parity. On unsatisfiable formulas, in the mean of the two runs, the two are level at 50 variables ($1.62$ against $1.61$) and GAT-Q-SAT is ahead at 100 and 250 ($1.69$ against $1.45$, $1.46$ against $1.21$), although the ranking changes from run to run.\par}
+  In the mean of the two runs (adding those trained on \texttt{uf100-430}, not shown) the gap on satisfiable formulas at 250 variables grows to $3.07$ ($4.78$ against $1.70$): the run of Graph-Q-SAT trained on \texttt{uf100-430} reaches $6.21$ there, while that of GAT-Q-SAT, which failed on its training family ($0.28$), is at parity. On unsatisfiable formulas, in the mean of the two runs, the two are level at 50 variables ($1.61$ for Graph-Q-SAT, $1.62$ for GAT-Q-SAT) and GAT-Q-SAT is ahead at 100 and 250 ($1.69$ against $1.45$, $1.46$ against $1.21$), although the ranking changes from run to run.\par}
 \end{frame}
 
 \begin{frame}{Iterations and running time}
