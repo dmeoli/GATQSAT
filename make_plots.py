@@ -148,9 +148,8 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
         ax.set_ylim(*ylim)
     ax.grid(True, alpha=0.3)
     # direct labels at the right end of the curves, in their colors, instead
-    # of a legend: the family without its number of edges or clauses (fixed
-    # by the nodes or the variables), moved apart vertically where the curves
-    # end close to each other
+    # of a legend: the full name of the family, moved apart vertically where
+    # the curves end close to each other
     ends = [(l.get_ydata()[-1], l) for l in ax.get_lines()
             if l.get_label() in datasets and l.get_ydata()[-1] == l.get_ydata()[-1]]
     ends.sort(key=lambda e: e[0])
@@ -169,8 +168,11 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
     box = ax.get_window_extent()
     line = 7 * 1.3 * fig.dpi / 72
     # labels that would overlap form a group, centered on the mean height of
-    # the ends of its curves; groups that then overlap are merged
-    size = [line for _ in ends]
+    # the ends of its curves; groups that then overlap are merged (the label
+    # of the training family takes two lines)
+    train_of = [l.get_label() in TRAINED_ON or l.get_label() == RANDOM_TRAIN
+                for _, l in ends]
+    size = [line * (2 if tr_ else 1) for tr_ in train_of]
     want = [tr.transform((0, y))[1] for y, _ in ends]
     # a margin from the top and the bottom of the frame
     lo, hi = box.y0 + 3, box.y1 - 3
@@ -202,7 +204,7 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
     for (y, l), py in zip(ends, pos):
         d = l.get_label()
         train = d in TRAINED_ON or d == RANDOM_TRAIN
-        labels.append(ax.annotate(d.split("-")[0], xy=(l.get_xdata()[-1], y),
+        labels.append(ax.annotate(d + ("\n(training)" if train else ""), xy=(l.get_xdata()[-1], y),
                     xytext=(len(xs) - 1 + 0.7, inv.transform((0, py))[1]),
                     textcoords="data", fontsize=7, va="center", ha="left",
                     # the label in the color of its curve, darkened where it
