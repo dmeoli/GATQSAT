@@ -243,12 +243,13 @@ def main():
                             marker="v" if low else "o", clip_on=False)
                 below = sorted(y for y in s if y < LOW) if len(s) > 1 else []
                 if below:
-                    # on the outer side of the triangle, away from the seeds
-                    # of the other model of the group
+                    # on the inner side of the triangle, under the bars of its
+                    # own group: on the outer side it stood over the tick of
+                    # the next group and read as belonging to it
                     ax.annotate("\n".join(f"{y:.2f}" for y in sorted(below, reverse=True)),
-                                xy=(x + side * 1.8 * w, LOW * 1.03), xytext=(side * 3.5, 0),
+                                xy=(x + side * 1.8 * w, LOW * 1.03), xytext=(-side * 3.5, 0),
                                 textcoords="offset points", fontsize=7,
-                                ha="right" if side < 0 else "left", va="bottom")
+                                ha="left" if side < 0 else "right", va="bottom")
     ratio_axis(ax, LOW, 4)
     ticks = [0.125, 0.25, 0.5, 1, 2, 4]
     ax.set_yticks(ticks); ax.set_yticklabels([f"{t:g}" for t in ticks]); ax.minorticks_off()
