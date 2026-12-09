@@ -438,8 +438,8 @@ of $G^{\sigma\tau}$ is that of the corresponding element of $G$.
 $u$ the global attribute). An independent block encodes each edge, node and
 global attribute alone (by a linear layer, a ReLU and a layer normalization of its own, drawn as $\phi^u$, $\phi^v$ and $\phi^e$ but distinct from those of \eqref{eq:gnblock}). The core, i.e., the full block \eqref{eq:gnblock} (for GAT-Q-SAT, the block of Figure~\ref{fig:gatepd}), is applied $M$ times with
 shared weights to the concatenation ($\|$) of the encoded graph $G_{\rm enc}$
-with the latent one $G_{\rm lat}$, which is zero at the start, and then a second independent block and a linear map
-of each node give the $Q$-values.}
+with the latent one $G_{\rm lat}$, which is zero at the start. A second independent block and a linear map
+of each node then give the $Q$-values.}
 \label{fig:epd}
 \end{figure}
 
@@ -599,7 +599,7 @@ MiniSat~2.2 \cite{EenSorensson2003}, exposed to Python as a \code{gym}
 environment, and is written for PyTorch~1.1 and for the releases of 2020 of PyTorch Geometric \cite{FeyLenssen2019} and of its compiled
 extensions. These versions can no longer be installed
 together on a current system, and therefore we ported the code to current
-releases. We used PyTorch~2.12 and PyTorch Geometric~2.8 under Python~3.14 for the training runs on the CPU server of section~\ref{sec:results}, PyTorch~2.15 and PyTorch Geometric~2.8.1 under Python~3.12 for the evaluations on the same server, and the then current releases of PyTorch~2 and PyTorch Geometric~2 on the GPU instance. In the port, the aggregations of
+releases. We used PyTorch~2.12 and PyTorch Geometric~2.8 under Python~3.14 for the training runs, or the parts of them, run on the CPU server of section~\ref{sec:results}, PyTorch~2.15 and PyTorch Geometric~2.8.1 under Python~3.12 for the evaluations on the same server, and the then current releases of PyTorch~2 and PyTorch Geometric~2 on the GPU instance. In the port, the aggregations of
 \eqref{eq:gnblock} are computed by \code{torch\_geometric.utils.scatter} instead of by the compiled extensions. Note that the version of PyTorch Geometric used before the port
 stores the linear map of an attention layer twice, whereas the current one stores it once; since the two copies are equal in all our checkpoints, loading one of them loses no information.
 
@@ -818,7 +818,7 @@ from 125 nodes on, although up to 100 nodes the seeds of the two models overlap 
 
 \smallskip
 \noindent
-The added depth accounts for part of the advantage of GAT-Q-SAT on the large graphs. Graph-Q-SAT deep is within $0.10$ of Graph-Q-SAT up to 100 nodes, except on \code{flat75-180} ($0.28$ above), and above it from 125 nodes on, by $0.73$ and $0.84$ on \code{flat125-301} and \code{flat150-360} and by $0.49$ and $0.19$ on the two largest families. Yet, it is below GAT-Q-SAT on all eight families, by $0.08$ to $0.30$ up to 100 nodes and by $0.34$ to $0.94$ from 125 nodes on (on \code{flat50-115}, \code{flat150-360} and \code{flat175-417}, all its five seeds are below all those of GAT-Q-SAT). In the mean over the seeds, the two further steps of message passing close about two thirds of the gap between GAT-Q-SAT and Graph-Q-SAT at 125 nodes, a little more than half at 150, 40\% at 175 and a sixth at 200. Hence, from 125 nodes on, the share left to the attention grows with the size of the graphs, at least on these families. On \code{flat200-479}, the only family on which it was also evaluated at caps $50$ and $1000$, Graph-Q-SAT deep behaves rather like Graph-Q-SAT against the cap: its mean MRIR falls from $1.98$ at cap $50$ to $1.28$ at cap $1000$ ($1.61$ to $1.17$ for Graph-Q-SAT), while that of GAT-Q-SAT does not ($2.26$ to $2.44$, cf. section~\ref{sec:time}).
+The added depth accounts for part of the advantage of GAT-Q-SAT on the large graphs (the 24\,960 further parameters of Graph-Q-SAT deep can hardly account for it, since the 42\,360 of Graph-Q-SAT wide do not). Graph-Q-SAT deep is within $0.10$ of Graph-Q-SAT up to 100 nodes, except on \code{flat75-180} ($0.28$ above), and above it from 125 nodes on, by $0.73$ and $0.84$ on \code{flat125-301} and \code{flat150-360} and by $0.49$ and $0.19$ on the two largest families. Yet, it is below GAT-Q-SAT on all eight families, by $0.08$ to $0.30$ up to 100 nodes and by $0.34$ to $0.94$ from 125 nodes on (on \code{flat50-115}, \code{flat150-360} and \code{flat175-417}, all its five seeds are below all those of GAT-Q-SAT). In the mean over the seeds, the two further steps of message passing close about two thirds of the gap between GAT-Q-SAT and Graph-Q-SAT at 125 nodes, a little more than half at 150, 40\% at 175 and a sixth at 200. Hence, from 125 nodes on, the share left to the attention grows with the size of the graphs, at least on these families. On \code{flat200-479}, the only family on which it was also evaluated at caps $50$ and $1000$, Graph-Q-SAT deep behaves rather like Graph-Q-SAT against the cap. Its mean MRIR falls from $1.98$ at cap $50$ to $1.28$ at cap $1000$ ($1.61$ to $1.17$ for Graph-Q-SAT), while that of GAT-Q-SAT does not ($2.26$ to $2.44$, cf. section~\ref{sec:time}).
 
 \smallskip
 \noindent
