@@ -153,7 +153,7 @@ def fig_train_test(data, out):
                         fontsize=6.5)
     ratio_axis(ax, 0.25, 4)
     ax.set_xticks(list(x)); ax.set_xticklabels([r[2] for r in regimes], fontsize=7)
-    ax.set_xlabel("training family → test family")
+    ax.set_xlabel("training domain → test domain")
     ax.set_ylabel("MRIR (cap 500, log scale)")
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
