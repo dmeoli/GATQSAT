@@ -1,4 +1,3 @@
-import math
 #!/usr/bin/env python3
 """Train-set-aware analysis of the Graph-Q-SAT / GAT-Q-SAT runs for the report.
 
@@ -13,6 +12,7 @@ Pure matplotlib/stdlib. Run from the GATQSAT root:
     python3 paper_analysis.py [--reeval-root DIR]      (or OUT_ROOT=DIR)
 """
 import argparse
+import math
 import os
 import statistics
 
@@ -253,8 +253,8 @@ def fig_generalization(data, out):
             fam = pn.RUNS[r][1]
             ys = [pn.cell(r, d, 500, BASELINE, pn.NAME[model])[0] for d in FLAT]
             # Graph-Q-SAT with larger marks, drawn below: the two coincide at places
-            ax.plot(nodes, ys, color=fs.model_color(model), lw=1.6, marker="o",
-                    ms=4.5 if model == "Graph-Q-SAT" else 3,
+            ax.plot(nodes, ys, color=fs.model_color(model), lw=1.2, marker="o",
+                    ms=3.6 if model == "Graph-Q-SAT" else 2.6,
                     zorder=2 if model == "Graph-Q-SAT" else 2.5,
                     ls="--" if fam == "uf100-430" else "-", label=f"{model}, trained on {fam}")
     ratio_axis(ax, 0.15, 3)

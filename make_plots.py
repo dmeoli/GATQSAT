@@ -12,6 +12,7 @@ import argparse
 import os
 
 import matplotlib.pyplot as plt
+from matplotlib.text import Text
 
 import figstyle as fs
 import paper_numbers as pn
@@ -108,8 +109,8 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
         # coincides with one (flat125-301 over flat150-360) stays visible
         lum = fs.relative_luminance(fs.dataset_color(d))
         light = lum > 0.30
-        ax.plot(xs[k:], ys[k:], marker="o", ms=(6.8 if lum > 0.45 else 4.8) if light else 3.4,
-                lw=2.4 if d in TRAINED_ON or d == RANDOM_TRAIN else 1.2,
+        ax.plot(xs[k:], ys[k:], marker="o", ms=(5.0 if lum > 0.45 else 3.8) if light else 2.6,
+                lw=1.6 if d in TRAINED_ON or d == RANDOM_TRAIN else 0.8,
                 ls="--" if d in dashed else "-", label=d, color=fs.dataset_color(d),
                 zorder=1.8 - 0.1 * lum if light else 2.2)
         # the bands of the two largest families only, whose seeds the text
@@ -147,9 +148,9 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
         ax.set_ylim(*ylim)
     ax.grid(True, alpha=0.3)
     # direct labels at the right end of the curves, in their colors, instead
-    # of a legend: the family, shortened to its
-    # number of nodes or to uf/uuf and its variables, moved apart vertically
-    # where the curves end close to each other
+    # of a legend: the family without its number of edges or clauses (fixed
+    # by the nodes or the variables), moved apart vertically where the curves
+    # end close to each other
     ends = [(l.get_ydata()[-1], l) for l in ax.get_lines()
             if l.get_label() in datasets and l.get_ydata()[-1] == l.get_ydata()[-1]]
     ends.sort(key=lambda e: e[0])
@@ -168,11 +169,8 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
     box = ax.get_window_extent()
     line = 7 * 1.3 * fig.dpi / 72
     # labels that would overlap form a group, centered on the mean height of
-    # the ends of its curves; groups that then overlap are merged (the label
-    # of the training family takes two lines)
-    train_of = [l.get_label() in TRAINED_ON or l.get_label() == RANDOM_TRAIN
-                for _, l in ends]
-    size = [line * (2 if tr_ else 1) for tr_ in train_of]
+    # the ends of its curves; groups that then overlap are merged
+    size = [line for _ in ends]
     want = [tr.transform((0, y))[1] for y, _ in ends]
     # a margin from the top and the bottom of the frame
     lo, hi = box.y0 + 3, box.y1 - 3
@@ -204,8 +202,8 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
     for (y, l), py in zip(ends, pos):
         d = l.get_label()
         train = d in TRAINED_ON or d == RANDOM_TRAIN
-        labels.append(ax.annotate(d + ("\n(training)" if train else ""), xy=(l.get_xdata()[-1], y),
-                    xytext=(len(xs) - 1 + 0.9, inv.transform((0, py))[1]),
+        labels.append(ax.annotate(d.split("-")[0], xy=(l.get_xdata()[-1], y),
+                    xytext=(len(xs) - 1 + 0.7, inv.transform((0, py))[1]),
                     textcoords="data", fontsize=7, va="center", ha="left",
                     # the label in the color of its curve, darkened where it
                     # would be too light to read as text
@@ -227,8 +225,9 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
     fig.canvas.draw()
     r = fig.canvas.get_renderer()
     axw = ax.get_window_extent(r).width
-    room = max(lab.get_window_extent(r).width for lab in labels) + 4 if labels else 0
-    a, x0 = len(xs) - 1 + 0.9, ax.get_xlim()[0]
+    # (the text alone: the extent of an annotation includes its arrow)
+    room = max(Text.get_window_extent(lab, r).width for lab in labels) + 4 if labels else 0
+    a, x0 = len(xs) - 1 + 0.7, ax.get_xlim()[0]
     ax.set_xlim(x0, (a * axw - x0 * room) / (axw - room))
     # the x label centered under the ticks, not under the room of the labels
     lo, hi = ax.get_xlim()
@@ -295,8 +294,8 @@ def plot_size(out_path, cap=500):
             ax.fill_between(nodes, [min(r) for r in runs], [max(r) for r in runs],
                             color=c, alpha=0.18, lw=0)
             # Graph-Q-SAT drawn with a larger mark: at 30 nodes the two coincide
-            ax.plot(nodes, mean, marker="o", color=c, lw=1.8, zorder=3,
-                    ms=5.5 if v == "Graph-Q-SAT" else 4.0,
+            ax.plot(nodes, mean, marker="o", color=c, lw=1.3, zorder=3,
+                    ms=4.2 if v == "Graph-Q-SAT" else 3.0,
                     label=f"{v} ({len(runs[0])} seeds, band)")
         else:
             # above the large marks of the main models, which would hide them
