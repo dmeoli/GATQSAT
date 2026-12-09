@@ -30,6 +30,7 @@ SIZE = {"flat30-60": 90, "flat50-115": 150, "flat75-180": 225, "flat100-239": 30
         "uuf50-218": 50, "uuf100-430": 100, "uuf250-1065": 250}
 COL = dict(fs.MODEL_COLOR)  # figures not in the note
 TRAIN = {"coloring": pn.COL, "random": pn.SAT}
+BAR = {"coloring": pn.COL, "random": {"uf50-218"}}
 BASELINE = "family"
 
 
@@ -90,8 +91,11 @@ def fig_train_test(data, out):
     cap = 500
     gat, graph = [], []
     for train, dss, _ in regimes:
-        g = [mean_mrir(data, (train, "GAT-Q-SAT"), d, cap) for d in dss]
-        h = [mean_mrir(data, (train, "Graph-Q-SAT"), d, cap) for d in dss]
+        # the bar of a random group is the run trained on uf50-218 alone: the
+        # two random runs of a model are trained on different families, hence
+        # they are not replicas and are not averaged
+        g = [pn.group("GAT-Q-SAT", BAR[train], d, cap, BASELINE) for d in dss]
+        h = [pn.group("Graph-Q-SAT", BAR[train], d, cap, BASELINE) for d in dss]
         gat.append(statistics.fmean([x for x in g if x is not None]))
         graph.append(statistics.fmean([x for x in h if x is not None]))
     x = range(len(regimes)); w = 0.30
@@ -102,7 +106,10 @@ def fig_train_test(data, out):
         # each run as a dot (its mean over the families of the bar), so that
         # the spread of the seeds is seen next to their mean
         for xi, (train, dss, _), v in zip(xs, regimes, vals):
-            runs = [r for r, (vv, tt) in pn.RUNS.items() if vv == m and tt in TRAIN[train]]
+            # the seeds of the bar on coloring; beside a random bar, the run
+            # trained on uf100-430 (that on uf50-218 is the bar itself)
+            marks = TRAIN[train] if train == "coloring" else {"uf100-430"}
+            runs = [r for r, (vv, tt) in pn.RUNS.items() if vv == m and tt in marks]
             per = []
             for r in runs:
                 c = [pn.cell(r, d, cap, BASELINE, pn.NAME[m])[0] for d in dss]
@@ -151,7 +158,7 @@ def fig_train_test(data, out):
     from matplotlib.lines import Line2D
     dot = dict(ls="none", ms=3.2, mfc="none", mec="0.25", mew=0.9)
     fs.model_legend(ax, ["Graph-Q-SAT", "GAT-Q-SAT"], extra=[
-        Line2D([], [], marker="o", label="run (mean over the families)", **dot),
+        Line2D([], [], marker="o", label="seed on coloring", **dot),
         Line2D([], [], marker="^", label="run trained on uf100-430", **dot)],
         fontsize=7, ncol=4, columnspacing=1.0, handlelength=1.5,
         loc="upper right", bbox_to_anchor=(1.0, 1.17), frameon=False)

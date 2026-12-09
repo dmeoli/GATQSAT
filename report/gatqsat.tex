@@ -69,7 +69,7 @@ it is mostly within the spread of the seeds, whereas on graphs 2.5 to 4 times
 larger the Median Relative Iteration Reduction (MRIR) of GAT-Q-SAT is higher than at the training size and that of Graph-Q-SAT eventually declines. The added depth accounts for part of this advantage (less so as the graphs
 grow), but none of the controls matches it. When training and test domains
 differ, GAT-Q-SAT often (but not always) appears the better of the two,
-while Graph-Q-SAT appears ahead on average when trained and tested on
+while Graph-Q-SAT appears ahead when trained and tested on
 satisfiable random 3-SAT. Yet, the evidence rests on few runs (five seeds per main
 model on coloring, one run per training family on random formulas), and,
 on the family on which we measured it, neither model is competitive in running time with the solver run without the model.
@@ -662,9 +662,8 @@ section~\ref{sec:problem}, and is evaluated at its last checkpoint (with no sele
 coloring, Graph-Q-SAT and GAT-Q-SAT have five runs each trained on
 \code{flat50-115} (i.e., five seeds), the first one trained before the port of section~\ref{sec:impl} and the other
 four after it. Graph-Q-SAT wide and attention aggregation have two runs each, GAT-Q-SAT pool three and Graph-Q-SAT deep five. On uniform random 3-SAT each of the two models has two runs trained on satisfiable
-formulas (one on \code{uf50-218}, one on \code{uf100-430}), whose results we
-average, and two trained on the unsatisfiable \code{uuf50-218} and
-\code{uuf100-430}, used only for a comparison in section~\ref{sec:random}. All eight were trained before the port. For a
+formulas (one on \code{uf50-218}, one on \code{uf100-430}), which we report apart, since they are trained on different families. Two more runs of each model, trained on the unsatisfiable \code{uuf50-218} and
+\code{uuf100-430}, are used only for a comparison in section~\ref{sec:random}. All eight were trained before the port. For a
 group of runs we report the mean of their MRIR, computed (as all means and differences, in the tables and in the text) before rounding.
 
 \smallskip
@@ -851,9 +850,7 @@ the attention in the pooling helps on one family only, and there is no consisten
 
 We now evaluate on graph coloring the models trained on satisfiable uniform
 random 3-SAT, whose formulas have none of the structure of a coloring
-problem. Graph-Q-SAT is below the reference
-solver on five of the eight families, with an MRIR ranging from $0.63$ to $1.16$ ($0.89$ on average). This is due to its run trained on \code{uf100-430} (between $0.19$ and $0.66$), since the one trained on \code{uf50-218} is below parity only on \code{flat175-417}. GAT-Q-SAT is above parity on seven families (from $1.15$ to $1.75$) and slightly below it on \code{flat200-479} ($0.94$), with $1.44$ on average, and the difference between the two models is $0.44$ to $0.97$ on the first seven families and only $0.10$ on
-\code{flat200-479}. Also, the two runs of each model differ widely. Between the runs trained on \code{uf50-218}, GAT-Q-SAT is ahead by $0.52$ to $0.99$ on four families, by $0.04$ to $0.20$ on three, and behind on \code{flat50-115} ($1.78$ against $1.86$). Furthermore, the advantage of GAT-Q-SAT on coloring need not come from what it learned on random formulas. In fact, its run trained on \code{uf100-430}, which failed on its training family (cf. section~\ref{sec:random}), is still above the run of Graph-Q-SAT trained on the same family (itself close to parity on \code{uf100-430}) on seven of the eight coloring families, and level on the largest (the GAT-Q-SAT run having an MRIR between $0.56$ and $1.67$). Hence, part of this advantage may be due to the architecture as such. Figure~\ref{fig:train-test} compares the two models at cap $500$ for every
+problem. The two runs of each model are trained on different families (\code{uf50-218} and \code{uf100-430}), and are therefore reported apart. Between the runs trained on \code{uf50-218}, GAT-Q-SAT has the higher mean MRIR over the eight families ($1.85$ against $1.42$): it is ahead by $0.52$ to $0.99$ on four families, by $0.04$ to $0.20$ on three, and behind on \code{flat50-115} ($1.78$ against $1.86$). The run of Graph-Q-SAT is below parity only on \code{flat175-417}. Between the runs trained on \code{uf100-430} the gap is wider ($1.03$ against $0.36$ on average): the run of Graph-Q-SAT is below parity on all the coloring families (between $0.19$ and $0.66$). That of GAT-Q-SAT, which failed on its training family (cf. section~\ref{sec:random}), is still above it on seven of the eight families and level on the largest (with an MRIR between $0.56$ and $1.67$). Hence, the advantage of GAT-Q-SAT on coloring need not come from what it learned on random formulas, and part of it may be due to the architecture as such. Figure~\ref{fig:train-test} compares the two models at cap $500$ for every
 pair of training family (graph coloring or satisfiable random 3-SAT) and test
 family (graph coloring, satisfiable or unsatisfiable random 3-SAT).
 Figure~\ref{fig:gen} shows the four runs trained on random formulas as a function
@@ -865,11 +862,10 @@ of the size of the coloring instances. The MRIR of the run of GAT-Q-SAT trained 
 \centering
 \includegraphics[width=\textwidth]{train_test.png}
 \caption{MRIR at cap $500$ (against MiniSat with restarts on graph coloring and without restarts on random 3-SAT), arithmetic mean over the runs and then over the
-families, for every pair of training family and test family (the families of
+families (in the three groups trained on random \mbox{3-SAT}, the run trained on \code{uf50-218} alone), for every pair of training family and test family (the families of
 graph coloring are the eight of Table~\ref{tab:numbers}, those of random 3-SAT
 the satisfiable and the unsatisfiable ones of Table~\ref{tab:unsat}). The scale is logarithmic, and the
-bars start at parity (the dashed line). The hollow marks, to the left of the Graph-Q-SAT bar and to the right of the GAT-Q-SAT bar and outlined in the color of their model, give, for each run, its mean over the families;
-in the three groups trained on random \mbox{3-SAT} the circles are the runs trained on \code{uf50-218} and the triangles those trained on \code{uf100-430}.}
+bars start at parity (the dashed line). The hollow marks, to the left of the Graph-Q-SAT bar and to the right of the GAT-Q-SAT bar and outlined in the color of their model, give a run's mean over the families: the circles are the five seeds of the groups trained on coloring, and the triangles the run trained on \code{uf100-430} (not averaged with the bar, since it is trained on another family).}
 \label{fig:train-test}
 \end{figure}
 
@@ -1010,20 +1006,14 @@ the graphs, arithmetic mean over the seeds, with the lowest and the highest seed
 \subsection{Uniform random 3-SAT}\label{sec:random}
 
 For the models trained and tested on satisfiable uniform random 3-SAT the
-ranking is the opposite of that on graph coloring, at least in the mean of the
-runs. Table~\ref{tab:unsat} reports the MRIR on the satisfiable and on the
+ranking is the opposite of that on graph coloring, although by little at 50
+and 100 variables between the runs trained on the same family. Table~\ref{tab:unsat} reports the MRIR of each run on the satisfiable and on the
 unsatisfiable families of the same generator, both for the models trained on
-satisfiable formulas and for those trained on coloring; Figure~\ref{fig:randpair}
-plots the MRIR of each run of the former as a function of the cap. On the satisfiable families Graph-Q-SAT is
-better at all sizes, by $0.35$ at 50 variables, $0.50$ at 100 and $3.07$ at 250
-(where its MRIR is $4.78$ against $1.70$). Note, however, that these means depend on two
-runs. At 50 and 100 variables most of the gap is due to the run of GAT-Q-SAT
-trained on \code{uf100-430}, which failed: it is below or at parity on all the
+satisfiable formulas and for those trained on coloring. Figure~\ref{fig:randpair}
+plots the MRIR of each run of the former as a function of the cap. Between the runs trained on \code{uf50-218}, Graph-Q-SAT is ahead on the satisfiable families by only $0.13$ and $0.16$ at 50 and 100 variables, and by $0.94$ at 250. The runs trained on \code{uf100-430}, instead, behave very differently from each other. That of GAT-Q-SAT failed: it is below or at parity on all the
 families of Table~\ref{tab:unsat} but \code{uuf250-1065}, and it reaches only $0.28$ on
 the test part of its training family (training on \code{uf100-430} is also
-described as less stable in \cite{Kurin2020}). In fact, between the runs
-trained on \code{uf50-218} Graph-Q-SAT is ahead by only $0.13$ and $0.16$ (and
-by $0.94$ at 250 variables). At 250 variables, instead, most of the gap comes from the run of Graph-Q-SAT trained on \code{uf100-430}, which reaches $6.21$ there (on instances 2.5 times larger than the training ones), while it
+described as less stable in \cite{Kurin2020}). That of Graph-Q-SAT, instead, reaches $6.21$ on \code{uf250-1065} (on instances 2.5 times larger than the training ones), while it
 is close to parity on its training family ($1.12$) and on \code{uf50-218}
 ($1.07$).
 
@@ -1046,19 +1036,18 @@ on its test part at the last checkpoint; this may partly explain the gap.
 model & \code{uf50-218} & \code{uf100-430} & \code{uf250-1065}
  & \code{uuf50-218} & \code{uuf100-430} & \code{uuf250-1065} \\
 \midrule
-\multicolumn{7}{l}{\emph{trained on satisfiable random 3-SAT (mean of two runs)}} \\
-Graph-Q-SAT & \textbf{1.62} & \textbf{2.08} & \textbf{4.78} & \textbf{1.61} & 1.45 & 1.21 \\
-GAT-Q-SAT & 1.27 & 1.59 & 1.70 & \textbf{1.62} & \textbf{1.69} & \textbf{1.46} \\
-\multicolumn{7}{l}{\emph{trained on \code{uf50-218} only}} \\
+\multicolumn{7}{l}{\emph{trained on \code{uf50-218}}} \\
 Graph-Q-SAT & \textbf{2.17} & \textbf{3.05} & \textbf{3.35} & 2.44 & 2.31 & \textbf{1.69} \\
 GAT-Q-SAT & 2.04 & 2.89 & 2.41 & \textbf{2.77} & \textbf{2.80} & 1.67 \\
+\multicolumn{7}{l}{\emph{trained on \code{uf100-430}}} \\
+Graph-Q-SAT & \textbf{1.07} & \textbf{1.12} & \textbf{6.21} & \textbf{0.77} & \textbf{0.60} & 0.72 \\
+GAT-Q-SAT & 0.50 & 0.28 & 1.00 & 0.47 & 0.58 & \textbf{1.25} \\
 \multicolumn{7}{l}{\emph{trained on \code{flat50-115} (mean of five seeds)}} \\
 Graph-Q-SAT & 0.59 & 0.37 & 0.93 & 0.64 & 0.67 & 1.04 \\
 GAT-Q-SAT & \textbf{1.36} & \textbf{1.05} & \textbf{1.46} & \textbf{1.59} & \textbf{1.23} & \textbf{1.37} \\
 \bottomrule
 \end{tabular}
-\caption{MRIR against MiniSat without restarts at cap $500$ on uniform random 3-SAT: models trained on satisfiable random 3-SAT (mean of the runs trained
-on \code{uf50-218} and \code{uf100-430}, and the single run trained on \code{uf50-218}) and on graph coloring; the better of the two models in each column of each group is in bold (both when level, i.e., within $0.02$ before rounding).}
+\caption{MRIR against MiniSat without restarts at cap $500$ on uniform random 3-SAT: the runs trained on \code{uf50-218} and on \code{uf100-430} (one per model and family, not averaged, since they are not replicas) and the models trained on graph coloring (mean of five seeds); the better of the two models in each column of each group is in bold (both when level, i.e., within $0.02$ before rounding).}
 \label{tab:unsat}
 \end{table}
 
@@ -1084,25 +1073,14 @@ Figure~\ref{fig:flatpair} (light curves with larger marks drawn below, e.g., \co
 
 \noindent
 On the unsatisfiable formulas, instead, the advantage of Graph-Q-SAT does not
-carry over: the two models are level at 50 variables ($1.61$ and $1.62$), and
-GAT-Q-SAT is ahead at 100 ($1.69$ against $1.45$) and at 250 ($1.46$ against
-$1.21$), although the ranking changes from run to run. Two explanations seem
+carry over: between the runs trained on \code{uf50-218}, GAT-Q-SAT is ahead on
+\code{uuf50-218} and \code{uuf100-430} (by $0.33$ and $0.49$) and slightly behind on \code{uuf250-1065} ($1.67$ against $1.69$). Between those trained on \code{uf100-430}, instead, Graph-Q-SAT is ahead at 50 and 100 variables (by $0.30$ and $0.02$) and GAT-Q-SAT at 250 (by $0.54$). Two explanations seem
 plausible. Either Graph-Q-SAT has learned something about where the
 satisfying assignments of these formulas tend to be, which is of no use when
 there are none, or proving unsatisfiability leaves less room to the branching
 heuristic, so that the two models end up somewhat closer. At 50 and 100 variables the second one is not supported by the runs trained on \code{uf50-218}, which reach on \code{uuf50-218} and \code{uuf100-430} values of the MRIR comparable with those on \code{uf50-218} and \code{uf100-430} ($2.31$ to $2.80$, against $2.04$ to $3.05$); at 250 variables, instead, these runs are lower and closer to each other on \code{uuf250-1065} ($1.69$ and $1.67$) than on \code{uf250-1065} ($3.35$ and $2.41$), as the second explanation would predict. Training on unsatisfiable formulas, which have no satisfying
 assignment to learn, could in principle separate the two explanations; however,
-the runs so trained do not. They give Graph-Q-SAT a higher mean than those
-trained on satisfiable ones ($1.97$ against $1.61$ on \code{uuf50-218}, and
-$1.57$ against $1.45$ on \code{uuf100-430}), but not GAT-Q-SAT (level on
-\code{uuf50-218}, $1.63$ against $1.62$, and lower on \code{uuf100-430}, $1.49$
-against $1.69$). This gain of Graph-Q-SAT, however, is due only to
-its run trained on \code{uf100-430}, which is weak on these families
-($0.60$ to $0.77$) and lowers the mean of the runs trained on satisfiable
-formulas. In fact, the run trained on \code{uf50-218} reaches $2.44$ on
-\code{uuf50-218}, against $2.38$ for the one trained on \code{uuf50-218}.
-Also, between the runs trained on \code{uf50-218} GAT-Q-SAT is ahead on
-\code{uuf50-218} and \code{uuf100-430} (by $0.33$ and $0.49$), and slightly behind on \code{uuf250-1065}. The advantage of
+the runs so trained do not. Trained on \code{uuf50-218}, neither model does better on the unsatisfiable families than its run trained on \code{uf50-218} (Graph-Q-SAT reaches $2.38$, $1.99$ and $1.60$, against $2.44$, $2.31$ and $1.69$, and GAT-Q-SAT $1.59$, $1.61$ and $1.15$, against $2.77$, $2.80$ and $1.67$). Trained on \code{uuf100-430}, instead, both do better than their runs trained on \code{uf100-430} (from $1.16$ to $1.66$, against $0.47$ to $1.25$), which, however, are weak on these families. The advantage of
 Graph-Q-SAT when trained and tested on satisfiable uniform random formulas
 rests on few runs. If it is confirmed, one possible reason is that these are
 the instances with the least ``structure'' for a weighting of the neighbors
@@ -1196,18 +1174,15 @@ supervision. The attention of GAT-Q-SAT, however, is over the neighbors of a nod
 
 \smallskip
 \noindent
-Trained and tested on satisfiable uniform random 3-SAT, Graph-Q-SAT was ahead
-on average, but between the runs trained on \code{uf50-218} only by $0.13$ and
+Trained and tested on satisfiable uniform random 3-SAT, Graph-Q-SAT was ahead,
+but between the runs trained on \code{uf50-218} only by $0.13$ and
 $0.16$ at 50 and 100 variables ($0.94$ at 250). On the unsatisfiable formulas
-of the same generator, however, the two were level or GAT-Q-SAT was ahead on
-average (although the two runs of each model differ widely). Taken together, these results suggest that the
+of the same generator, however, GAT-Q-SAT was ahead at 50 and 100 variables between these runs, and slightly behind at 250 (the runs trained on \code{uf100-430} differ widely from them and from each other). Taken together, these results suggest that the
 attention layers make the learned heuristic degrade less with the size
 of the coloring instances (at least with a single training size), while under
-a change of structure the evidence is mixed. GAT-Q-SAT was the better of the two, in the
-mean of the runs, when trained on graph coloring and tested on random formulas
-(although between the two runs trained before the port each model is ahead on two of the six families), and when trained
-on random formulas and tested on graph coloring (where the mean owes much to
-the weak run of Graph-Q-SAT trained on \code{uf100-430}). Trained on coloring, GAT-Q-SAT was also the better one, in the mean over the seeds, on eight of the eleven
+a change of structure the evidence is mixed. GAT-Q-SAT was the better of the two when trained on graph coloring and tested on random formulas (in the mean over the seeds,
+although between the two runs trained before the port each model is ahead on two of the six families). It was also the better one when trained
+on random formulas and tested on graph coloring, with either training family (by $0.43$ on average with \code{uf50-218}). Trained on coloring, GAT-Q-SAT was also the better one, in the mean over the seeds, on eight of the eleven
 SATLIB families other than \code{dubois} and \code{pret}, but not on the
 small-world graphs closest to random ones. The seeds of the two models,
 however, overlap on all these SATLIB and small-world families. The attention layers add about 60\% to
