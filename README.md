@@ -74,7 +74,9 @@ python evaluate.py ... --release_after 5 --action_pool_size 4
 python evaluate.py ... --warmstart_release
 
 # re-evaluate the trained checkpoints, logging both MiniSat baselines per problem
-bash reeval.sh tables     # cap 500 everywhere; also seeds, aa, colouring, transfer, random
+bash reeval.sh tables     # the flat families at cap 500, flat200-479 also at 50 and 1000
+# (other phases: colouring, curves, seeds, depth, cross, random, aa, and transfer,
+# which evaluates the random-trained runs on coloring)
 python paper_numbers.py   # the note: MiniSat with restarts on coloring, without on random 3-SAT, the stronger one on the transfer panel
 python paper_numbers.py --baseline no_restarts     # or with_restarts, best, stronger
 python paper_numbers.py --latex                    # the rows of Tables 2 to 5 of the note

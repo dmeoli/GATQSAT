@@ -9,8 +9,7 @@ the nine morphing levels of SATLIB, from a random graph (p = 1) to p = 2^-8, and
 Every evaluation writes one line per problem, with the iterations of the model
 and of both MiniSat baselines, as reeval.sh does; a complete log is not
 evaluated again, so the study can be stopped and resumed. The runs are those of
-paper_numbers.py, and the pair Graph-Q-SAT / GAT-Q-SAT (all its seeds) is
-evaluated before the two controls, so that an interrupted session leaves the
+paper_numbers.py, and the pair Graph-Q-SAT / GAT-Q-SAT (all its seeds) is evaluated before the three controls and GAT-Q-SAT pool, so that an interrupted session leaves the
 main comparison complete. The MRIR is read from the logs with paper_numbers.py,
 against the stronger of the two MiniSat runs on each family, and averaged over
 the seeds.

@@ -357,7 +357,7 @@
       \begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
         \item Coloring-trained, cap 200, against the stronger MiniSat of each family, mean over the seeds; \texttt{dubois} and \texttt{pret} (MRIR 1) are not counted.
         \item Above MiniSat: GAT-Q-SAT on eight (level on two), Graph-Q-SAT on four (level on three), though most seeds of both are not above parity on inductive inference, nor those of GAT-Q-SAT on all interval series.
-        \item Head to head: GAT-Q-SAT ahead on eight, Graph-Q-SAT on inductive inference (by 0.03) and towers of Hanoi (by 0.46, on one instance; its mean reaches parity there only because of one seed, at 2.82), level on circuit fault analysis; the seeds overlap on all eleven.
+        \item Head to head: GAT-Q-SAT ahead on eight, Graph-Q-SAT on inductive inference (by 0.03) and towers of Hanoi (by 0.46, on one instance; its mean reaches parity there only because of one seed, at 2.82), the two level on circuit fault analysis; the seeds overlap on all eleven.
         \item Small-world coloring: Graph-Q-SAT ahead at the three levels closest to a random graph (by 0.29 to 1.15) and above MiniSat down to $p = 2^{-2}$, GAT-Q-SAT above it only at $p = 1$ (owing to one of its five seeds); both below from $p = 2^{-3}$ on ($p$ the morphing ratio, $1$ a random graph, $0$ the lattice).
       \end{itemize}
     \end{column}
@@ -425,7 +425,7 @@
     \item Five seeds per main model on coloring are probably not enough for differences of 0.1 to 0.3
           near the training size, where the seeds overlap; on random formulas there is one run per training family.
     \item Neither model is competitive with MiniSat in time on coloring.
-    \item Seven SATLIB families have fewer than 10 instances, and the largest SATLIB instances (e.g., bounded model checking) are beyond the size I could evaluate.
+    \item Seven of the thirteen SATLIB families of the panel have fewer than 10 instances, and the largest SATLIB instances (e.g., bounded model checking) are beyond the size I could evaluate.
       \item Graph-Q-SAT deep separates the depth from the attention only for layers like those of GAT-Q-SAT, in which the edge embeddings enter only through the attention coefficients.
   \end{itemize}
   \vfill
