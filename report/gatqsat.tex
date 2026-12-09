@@ -436,7 +436,7 @@ of $G^{\sigma\tau}$ is that of the corresponding element of $G$.
 \caption{The encode--process--decode network of Graph-Q-SAT, in the notation of
 \cite{Battaglia2018} ($V$ and $E$ are the sets of the node and edge embeddings,
 $u$ the global attribute): an independent block encodes each edge, node and
-global attribute alone (by a linear layer, a ReLU and a layer normalization of its own, drawn as $\phi^u$, $\phi^v$ and $\phi^e$ but distinct from those of \eqref{eq:gnblock}); the core, i.e., the full block \eqref{eq:gnblock}, as in Figure~\ref{fig:gatepd} for GAT-Q-SAT, is applied $M$ times with
+global attribute alone (by a linear layer, a ReLU and a layer normalization of its own, drawn as $\phi^u$, $\phi^v$ and $\phi^e$ but distinct from those of \eqref{eq:gnblock}); the core, i.e., the full block \eqref{eq:gnblock} (for GAT-Q-SAT, the block of Figure~\ref{fig:gatepd}), is applied $M$ times with
 shared weights to the concatenation ($\|$) of the encoded graph $G_{\rm enc}$
 with the latent one $G_{\rm lat}$, which is zero at the start; a second independent block and a linear map
 of each node give the $Q$-values.}
@@ -1103,7 +1103,7 @@ formulas. In fact, the run trained on \code{uf50-218} reaches $2.44$ on
 \code{uuf50-218}, against $2.38$ for the one trained on \code{uuf50-218}.
 Also, between the runs trained on \code{uf50-218} GAT-Q-SAT is ahead on
 \code{uuf50-218} and \code{uuf100-430} ($2.77$ and $2.80$, against $2.44$ and
-$2.31$), and slightly behind on \code{uuf250-1065} ($1.67$ against $1.69$). The advantage of
+$2.31$), and slightly behind on \code{uuf250-1065}. The advantage of
 Graph-Q-SAT when trained and tested on satisfiable uniform random formulas
 rests on few runs. If it is confirmed, one possible reason is that these are
 the instances with the least ``structure'' for a weighting of the neighbors
@@ -1215,8 +1215,7 @@ a change of structure the evidence is mixed. GAT-Q-SAT was the better of the two
 mean of the runs, when trained on graph coloring and tested on random formulas
 (although between the two runs trained before the port each model is ahead on two of the six families), and when trained
 on random formulas and tested on graph coloring (where the mean owes much to
-the weak run of Graph-Q-SAT trained on \code{uf100-430}). Trained on coloring,
-it was also the better one, in the mean over the seeds, on eight of the eleven
+the weak run of Graph-Q-SAT trained on \code{uf100-430}). Trained on coloring, GAT-Q-SAT was also the better one, in the mean over the seeds, on eight of the eleven
 SATLIB families other than \code{dubois} and \code{pret}, but not on the
 small-world graphs closest to random ones. The seeds of the two models,
 however, overlap on all these SATLIB and small-world families. The attention layers add about 60\% to

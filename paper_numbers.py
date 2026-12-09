@@ -239,10 +239,10 @@ def fmt(v, w=6, d=2):
 
 def latex(b, cap):
     """The rows of the four tables of the note, as they are written in the
-    .tex, so that they are pasted and never copied by hand: Table 1 (per seed,
-    in the order of RUNS, and the mean), Table 2
-    (the coloring-trained variants, GAT-Q-SAT pool last), Table 3 (uniform random 3-SAT) and
-    Table 4 (flat200-479 against the cap: median seconds on the GPU runs and
+    .tex, so that they are pasted and never copied by hand: Table 2 (per seed,
+    in the order of RUNS, and the mean), Table 3
+    (the coloring-trained variants, GAT-Q-SAT pool last), Table 4 (uniform random 3-SAT) and
+    Table 5 (flat200-479 against the cap: median seconds on the GPU runs and
     MRIR on all of them)."""
     tex = lambda v: f"{v:.2f}" if v is not None else "--"
     seed_runs = lambda v: [r for r, (var, t) in RUNS.items() if var == v and t in COL]
@@ -299,7 +299,7 @@ def main():
         return
 
     print(f"baseline = {b}, cap = {cap}\n")
-    print("Table 1 - colouring-trained, on graph colouring: per seed [runs in RUNS order], mean")
+    print("Table 2 - colouring-trained, on graph colouring: per seed [runs in RUNS order], mean")
     seeds = lambda v: "/".join(f"{x:.2f}" for x in v) or "-"
     for d in FLAT_ALL:
         cells = []
@@ -308,13 +308,13 @@ def main():
             cells.append(f"{v[:10]:>10} {seeds(vals):>16} {fmt(group(v, COL, d, cap, b), 5)}")
         print(f"  {d:12s} " + " | ".join(cells))
 
-    print("\n§6.2 - trained on satisfiable random, tested on colouring")
+    print("\n§6.3 - trained on satisfiable random, tested on colouring")
     print(f"  {'family':14s} {'Graph':>7} {'GAT':>7}")
     for d in FLAT_ALL:
         print(f"  {d:14s} {fmt(group('Graph-Q-SAT', SAT, d, cap, b),7)} "
               f"{fmt(group('GAT-Q-SAT', SAT, d, cap, b),7)}")
 
-    print("\nTable 3 - trained on satisfiable random (control: trained on unsatisfiable)")
+    print("\nTable 4 - trained on satisfiable random (control: trained on unsatisfiable)")
     print(f"  {'family':14s} {'Graph':>7} {'GAT':>7} {'Graph*':>8} {'GAT*':>8}")
     for d in RAND:
         print(f"  {d:14s} {fmt(group('Graph-Q-SAT', SAT, d, cap, b),7)} "
@@ -322,7 +322,7 @@ def main():
               f"{fmt(group('Graph-Q-SAT', UNSAT, d, cap, b),8)} "
               f"{fmt(group('GAT-Q-SAT', UNSAT, d, cap, b),8)}")
 
-    print("\nTable 4 - flat200-479, colouring-trained, against the budget (mean over the seeds)")
+    print("\nTable 5 - flat200-479, colouring-trained, against the budget (mean over the seeds)")
     print(f"  {'model':22s} " + " ".join(f"{'cap '+str(c):>20}" for c in (50, 500, 1000)))
     for v in VARIANTS:
         cells = []
