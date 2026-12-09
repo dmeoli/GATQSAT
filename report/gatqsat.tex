@@ -254,7 +254,7 @@ with restarts on the eight graph-coloring families, as a function of the number
 of nodes (vertical log scale; the dotted line marks the size of the training
 graphs, the dashed one parity). For Graph-Q-SAT and GAT-Q-SAT the line is the arithmetic mean over the
 five seeds of Table~\ref{tab:numbers} and the band goes from the lowest to the
-highest seed; for \mbox{Graph-Q-SAT} deep (five seeds) and Graph-Q-SAT wide (two seeds)
+highest seed. For \mbox{Graph-Q-SAT} deep (five seeds) and Graph-Q-SAT wide (two seeds)
 the line (thinner) is the mean alone, and the other two variants of
 section~\ref{sec:controls} are in Table~\ref{tab:controls}.}
 \label{fig:size}
@@ -770,7 +770,7 @@ two largest families, the gap grows with the cap (from $0.80$ and $0.65$ at cap 
 \begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{gatqsat.png}\end{subfigure}
 \caption{Coloring-trained models: MRIR against MiniSat with restarts as
 a function of the cap, on the eight graph-coloring families, for Graph-Q-SAT
-(left) and GAT-Q-SAT (right), on a common vertical log scale. The line is the mean over the five seeds of each model; on the two largest families a band goes from the lowest to the highest seed, with edges dotted for \code{flat175-417} and dashed for \code{flat200-479}. The point at cap $0$ is
+(left) and GAT-Q-SAT (right), on a common vertical log scale. The line is the arithmetic mean over the five seeds of each model; on the two largest families a band goes from the lowest to the highest seed, with edges dotted for \code{flat175-417} and dashed for \code{flat200-479}. The point at cap $0$ is
 MiniSat without restarts, i.e., the solver that the models drive, run with no model (gray where it is at parity, i.e., on all the families but \code{flat200-479}), and is not joined to the curves. The caps are equally spaced in their order. Each curve is labeled at its right end by the name of its family, in its color (darkened where the curve is light) and joined to its last point by an arrow, the training family in bold, marked ``(training)'' and with a thicker line. The colors go from cool to warm as the graphs grow, and the gray dashed line is parity. Curves in light colors have larger marks and lie below the others, so that a darker curve that coincides with one (\code{flat125-301}, drawn over \code{flat150-360} on the right, and \code{flat125-301} over \code{flat75-180} on the left) stays visible.}
 \label{fig:flatpair}
 \end{figure}
@@ -881,7 +881,7 @@ of a model are trained on different families, hence are not replicas, and they a
 \end{figure}
 
 \noindent
-Trained on satisfiable random 3-SAT, GAT-Q-SAT is, with either training family, the better of the two on seven of the eight coloring families (behind on \code{flat50-115} with \code{uf50-218}, level on \code{flat200-479} with \code{uf100-430}). It is the worse one, instead, on all three satisfiable random families (cf. section~\ref{sec:random}). The ranking, however, does not depend only on the test family: trained on coloring, GAT-Q-SAT has the higher mean MRIR (over its five seeds) on all six random families of section~\ref{sec:random} at cap $500$ ($1.05$ to $1.59$, against $0.37$ to $1.04$ for Graph-Q-SAT, which is below parity on all but \code{uuf250-1065}; cf. Table~\ref{tab:unsat}). The first runs of the two models (trained before the port), instead, are within $0.3$ of each other on every family, with Graph-Q-SAT ahead on \code{uuf50-218} and \code{uuf100-430}, GAT-Q-SAT ahead on \code{uf100-430} and \code{uf250-1065}, and the two level on the other two. The first run of Graph-Q-SAT is above its four retrained runs on all six families, while that of GAT-Q-SAT is among the two lowest of its five on five of them, and below all four retrained ones on \code{uf250-1065} ($1.27$ against $1.47$ to $1.57$). With only one run per model trained before the port, we cannot exclude that part of the gap between the first runs and the retrained ones is due to the port.
+Hence, trained on satisfiable random 3-SAT, GAT-Q-SAT is the better of the two on coloring with either training family. It is the worse one, instead, on all three satisfiable random families (cf. section~\ref{sec:random}). The ranking, however, does not depend only on the test family: trained on coloring, GAT-Q-SAT has the higher mean MRIR (over its five seeds) on all six random families of section~\ref{sec:random} at cap $500$ ($1.05$ to $1.59$, against $0.37$ to $1.04$ for Graph-Q-SAT, which is below parity on all but \code{uuf250-1065}; cf. Table~\ref{tab:unsat}). The first runs of the two models (trained before the port), on the other hand, are within $0.3$ of each other on every family, with Graph-Q-SAT ahead on \code{uuf50-218} and \code{uuf100-430}, GAT-Q-SAT ahead on \code{uf100-430} and \code{uf250-1065}, and the two level on the other two. The first run of Graph-Q-SAT is above its four retrained runs on all six families, while that of GAT-Q-SAT is among the two lowest of its five on five of them, and below all four retrained ones on \code{uf250-1065} ($1.27$ against $1.47$ to $1.57$). With only one run per model trained before the port, we cannot exclude that part of the gap between the first runs and the retrained ones is due to the port.
 
 \smallskip
 \noindent
@@ -1185,7 +1185,7 @@ however, overlap on all these SATLIB and small-world families. The attention lay
 the parameters and make each decision more expensive. Yet, on the largest
 coloring family the median time per instance of GAT-Q-SAT was, on average over the seeds, lower than that of
 Graph-Q-SAT at caps $500$ and $1000$, since it terminated in fewer decisions
-(although the times of their seeds overlap, and its total time over the instances was higher at cap $500$). At these caps, however, the median times of both models were about 370 to 2200 times that of MiniSat alone.
+(although the times of their seeds overlap, and its total time over the instances was higher at cap $500$). At these caps, the median times of both models were nonetheless about 370 to 2200 times that of MiniSat alone.
 
 \smallskip
 \noindent
@@ -1277,6 +1277,6 @@ MiniSat, and all the logs are in the repository next to each run. The scripts th
 tables and draw the figures from the logs, are at the root of the repository
 (those that print the tables apply the choice of the reference described at
 the beginning of section~\ref{sec:results}). Hence, one can regenerate the
-tables, the figures and the numbers of the text without evaluating any model again, except the validation scores of GAT-Q-SAT pool in section~\ref{sec:controls}, which come from the logs of training (stored with the checkpoints, not in the repository). The logs of the timed evaluations of section~\ref{sec:time} (both runs of each) are in the repository, in a directory of their own.
+tables and the figures, and recompute the numbers of the text from the same logs, without evaluating any model again, except the validation scores of GAT-Q-SAT pool in section~\ref{sec:controls}, which come from the logs of training (stored with the checkpoints, not in the repository). The logs of the timed evaluations of section~\ref{sec:time} (both runs of each) are in the repository, in a directory of their own.
 
 \end{document}

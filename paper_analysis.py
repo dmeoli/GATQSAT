@@ -288,16 +288,20 @@ def fig_generalization(data, out):
 
 
 def write_summary(data, out):
-    lines = ["# Experiment summary (mean MRIR over runs, cap 500)\n"]
-    for train, dss, name in [("coloring", FLAT, "Coloring-trained on coloring"),
-                             ("random", FLAT, "Random-trained on coloring (transfer)"),
-                             ("random", RANDOM, "Random-trained on random")]:
+    # the coloring seeds are averaged; the two random runs are trained on
+    # different families, so each has its own section
+    lines = ["# Experiment summary (MRIR at cap 500)\n"]
+    for trains, dss, name in [(pn.COL, FLAT, "Coloring-trained on coloring (mean of the seeds)"),
+                              ({"uf50-218"}, FLAT, "Trained on uf50-218, on coloring"),
+                              ({"uf100-430"}, FLAT, "Trained on uf100-430, on coloring"),
+                              ({"uf50-218"}, RANDOM, "Trained on uf50-218, on random"),
+                              ({"uf100-430"}, RANDOM, "Trained on uf100-430, on random")]:
         lines.append(f"\n## {name}\n")
         lines.append("| dataset | Graph-Q-SAT | GAT-Q-SAT | Δ (GAT−Graph) |")
         lines.append("|---|---|---|---|")
         for d in dss:
-            g = mean_mrir(data, (train, "Graph-Q-SAT"), d, 500)
-            a = mean_mrir(data, (train, "GAT-Q-SAT"), d, 500)
+            g = pn.group("Graph-Q-SAT", trains, d, 500, BASELINE)
+            a = pn.group("GAT-Q-SAT", trains, d, 500, BASELINE)
             if g is None and a is None:
                 continue
             dlt = f"{a-g:+.2f}" if (g is not None and a is not None) else "—"
