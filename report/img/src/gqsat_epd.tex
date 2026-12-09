@@ -1,0 +1,63 @@
+% The encode-process-decode network of Graph-Q-SAT (fig:epd of
+% report/gatqsat.tex), in the notation of Battaglia et al. (2018): the
+% encoder and the decoder are independent blocks, the core (fig:gatepd) is
+% applied M times to the concatenation of the output of the encoder and of
+% the latent state, which starts at zero.  Build: pdflatex gqsat_epd.tex,
+% then copy the PDF to ../.
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc,backgrounds}
+% no model colors: violet and ochre mean GAT-Q-SAT and Graph-Q-SAT in the
+% plots of the paper
+\begin{document}
+\begin{tikzpicture}[
+    % a white ground, so that the slides do not show through
+    show background rectangle, background rectangle/.style={fill=white, draw=none},
+    font=\small, >={Stealth[length=4pt]},
+    box/.style={rectangle, draw, thick, fill=black!7, minimum width=17mm,
+                minimum height=9mm, align=center},
+    fn/.style={circle, draw, thick, fill=white, inner sep=1pt, minimum size=7mm},
+    cat/.style={circle, draw, fill=white, inner sep=0pt, minimum size=5mm},
+    lab/.style={font=\footnotesize, text=black!70},
+  ]
+  % the pipeline
+  \node (gin) at (0,0) {$G$};
+  \node[box] (enc) at (1.9,0) {encoder\\[-1pt]{\footnotesize independent}};
+  \node[cat] (cat) at (4.1,0) {$\|$};
+  \node[box, minimum width=22mm, very thick, fill=white] (core) at (6.35,0)
+       {core\\[-1pt]{\footnotesize full block, $\times M$}};
+  \node[box] (dec) at (9.7,0) {decoder\\[-1pt]{\footnotesize independent}};
+  \node[draw, thick, fill=white, minimum height=9mm, align=center] (lin) at (11.9,0)
+       {linear\\[-1pt]{\footnotesize per node}};
+  \node (q) at (14.0,0) {$Q_\theta(G, x, b)$};
+  \draw[->, thick] (gin) -- (enc);
+  \draw[->, thick] (enc) -- node[below, lab] {$G_{\rm enc}$} (cat);
+  \draw[->, thick] (cat) -- (core);
+  \draw[->, thick] (core) -- node[below, lab] {$G_{\rm lat}$} (dec);
+  \draw[->, thick] (dec) -- (lin);
+  \draw[->, thick] (lin) -- (q);
+  % the loop of the M applications
+  \coordinate (out) at ($(core.east)+(0.45,0)$);
+  \draw[->, thick] (out) |- ($(core.north)+(0,0.55)$) -| (cat.north);
+  \fill (out) circle (1.2pt);
+  % the label at the middle of the top segment of the loop
+  \path let \p1 = (out), \p2 = (cat.north), \p3 = ($(core.north)+(0,0.55)$) in
+    node[above, lab] at ({(\x1+\x2)/2}, \y3)
+       {latent graph $G_{\rm lat}$ (zero at the start)};
+
+  % the independent block, below the encoder and the decoder
+  \begin{scope}[shift={(4.0,-3.1)}]
+    \fill[black!7] (0,-0.8) rectangle (3.6,1.85);
+    \foreach \y/\n/\f/\x in {1.5/u/u/1.8, 0.6/V/v/1.8, -0.3/E/e/1.8} {
+      \node[left] at (-0.25,\y) {$\n$};
+      \draw[->, thick] (-0.25,\y) -- (\x-0.35,\y);
+      \node[fn] at (\x,\y) {$\phi^\f$};
+      \draw[->, thick] (\x+0.35,\y) -- (3.85,\y) node[right] {$\n'$};
+    }
+    \node[lab, anchor=base] at (1.8,-1.25) {independent block: each element updated alone};
+  \end{scope}
+  % the two pointers mirror each other, into the top of the block
+  \draw[->, black!45] (enc.south) to[out=-90, in=90] (4.4,-1.25);
+  \draw[->, black!45] (dec.south) to[out=-90, in=90] (7.2,-1.25);
+\end{tikzpicture}
+\end{document}

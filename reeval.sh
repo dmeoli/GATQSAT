@@ -27,6 +27,12 @@
 #               the checkpoints are read from CKPT_ROOT, i.e. the Drive folder
 #   depth     : the control on depth (train.sh graphdeep, five seeds), with
 #               what "seeds" asks of the other runs; checkpoints under CKPT_ROOT
+#   curves    : the seeds 2 to 5 of Graph-Q-SAT and GAT-Q-SAT on the flat
+#               families at every cap, for the bands of the curves against the
+#               cap (the first seed being in "colouring"); checkpoints under
+#               CKPT_ROOT
+#   one R D C : the single evaluation of run R on dataset D at cap C, so that
+#               a driver can run many of them side by side
 #   aa        : the timing noise, i.e. the colouring pair on flat200-479 at cap 500
 #               evaluated again into OUT_ROOT/aa, to be compared with the log of
 #               the same evaluation in OUT_ROOT (same model, same instances)
@@ -165,7 +171,7 @@ one() {  # run dataset cap
     fi
 }
 
-case "${1:?usage: reeval.sh <tables|colouring|transfer|random|cross|seeds|depth|aa>}" in
+case "${1:?usage: reeval.sh <tables|colouring|transfer|random|cross|seeds|depth|curves|one|aa>}" in
     tables)
         for r in $COLOURING_RUNS; do for d in $FLAT; do one "$r" "$d" 500; done; done
         for r in $COLOURING_RUNS; do for c in 50 1000; do one "$r" flat200-479 "$c"; done; done
@@ -190,6 +196,12 @@ case "${1:?usage: reeval.sh <tables|colouring|transfer|random|cross|seeds|depth|
         [ -n "$OUT_ROOT" ] || { echo "aa needs OUT_ROOT" >&2; exit 1; }
         OUT_ROOT="$OUT_ROOT/aa"
         for r in $COLOURING_RUNS; do one "$r" flat200-479 500; done ;;
+    curves)
+        for r in gqsat_graphqsat gqsat_gatqsat gqsat_graphqsat_s3 gqsat_gatqsat_s3 \
+                 gqsat_graphqsat_s4 gqsat_gatqsat_s4 gqsat_graphqsat_s5 gqsat_gatqsat_s5; do
+            for d in $FLAT; do for c in $CAPS; do one "$r" "$d" "$c"; done; done
+        done ;;
+    one) one "${2:?run}" "${3:?dataset}" "${4:?cap}" ;;
     random)    for r in $RANDOM_RUNS;    do for d in $RAND; do for c in $CAPS; do one "$r" "$d" "$c"; done; done; done ;;
     *) echo "unknown phase: $1" >&2; exit 1 ;;
 esac

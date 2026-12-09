@@ -1,0 +1,84 @@
+% The core block of GAT-Q-SAT (fig:gatepd of report/gatqsat.tex): the full
+% graph-network block of Graph-Q-SAT, in the notation of Battaglia et al.
+% (2018), with the two graph attention layers between the node and the global
+% update.  Build: pdflatex gatqsat_core.tex, then copy the PDF to ../.
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+% no model colors here: violet and ochre mean GAT-Q-SAT and Graph-Q-SAT in
+% every plot of the paper, hence the attention layers are set apart by a
+% darker gray and a thicker border, not by a color
+\begin{document}
+\begin{tikzpicture}[
+    % a white ground, so that the slides do not show through
+    show background rectangle, background rectangle/.style={fill=white, draw=none},
+    font=\small, >={Stealth[length=4pt]},
+    fn/.style={circle, draw, thick, fill=white, inner sep=1pt, minimum size=8mm},
+    agg/.style={rectangle, draw, fill=white, inner sep=3pt, minimum height=5mm},
+    rail/.style={->, thick},
+    feed/.style={->},
+    blk/.style={rectangle, fill=black!8, draw=none},
+    lab/.style={font=\footnotesize, text=black!70},
+  ]
+  % the three rails
+  \def\yu{3.0} \def\yv{1.5} \def\ye{0}
+  % columns
+  \def\xin{0} \def\xe{1.55} \def\xev{3.0} \def\xv{4.2} \def\xa{7.85} \def\xvu{11.3} \def\xu{12.6} \def\xout{13.8}
+
+  % backgrounds of the blocks
+  % first in the drawing, hence below everything else (not on the background
+  % layer, which the white ground covers)
+  \begin{scope}
+    \fill[black!7] (0.8,-0.6) rectangle (2.3,3.6);
+    \fill[black!7] (2.35,-0.6) rectangle (5.3,3.6);
+    \fill[black!18] (5.35,-0.6) rectangle (10.35,3.6);
+    \fill[black!7] (10.4,-0.6) rectangle (13.35,3.6);
+  \end{scope}
+  \node[lab, anchor=base] at (1.55,-1.0) {edge block};
+  \node[lab, anchor=base] at (3.82,-1.0) {node block};
+  \node[lab, anchor=base] at (7.85,-1.0) {attention layers (two)};
+  \node[lab, anchor=base] at (11.87,-1.0) {global block};
+
+  % functions
+  \node[fn] (pe) at (\xe,\ye) {$\phi^e$};
+  \node[fn] (pv) at (\xv,\yv) {$\phi^v$};
+  \node[fn] (pu) at (\xu,\yu) {$\phi^u$};
+  \node[agg] (rev) at (\xev,0.75) {$\rho^{e\to v}$};
+  \node[agg] (rvu) at (\xvu,2.25) {$\rho^{v\to u}$};
+  \node[agg] (reu) at (\xvu,0.75) {$\rho^{e\to u}$};
+  \node[rectangle, draw=black, very thick, fill=white, align=center,
+        inner sep=3pt, minimum width=24mm, minimum height=13mm] (gat) at (\xa,\yv)
+       {$\displaystyle v_i^{+} = \Big(\big\|_k \sum_{j\in\mathcal N_i}\alpha^k_{ij}\,W_k v_j\Big) + \mathbf c$\\[1pt]
+        {\footnotesize $\alpha^k_{ij}$ from $v_i$, $v_j$, $e'_{ji}$}\\[-1pt]{\footnotesize $K = 3$ heads, then $1$}\\[-1pt]{\footnotesize ReLU after each, then LayerNorm}};
+
+  % inputs and rails
+  \node[left] (u) at (\xin,\yu) {$u$};
+  \node[left] (v) at (\xin,\yv) {$V$};
+  \node[left] (e) at (\xin,\ye) {$E$};
+  \draw[rail] (u) -- (pu);
+  \draw[rail] (v) -- (pv);
+  \draw[rail] (e) -- (pe);
+  \draw[rail] (pv) -- node[above, lab]{$V'$} (gat);
+  \draw[rail] (gat) -- (\xout,\yv) node[right] {$V^{+}$};
+  \draw[rail] (pe) -- (\xout,\ye) node[right] {$E'$};
+  \draw[rail] (pu) -- (\xout,\yu) node[right] {$u'$};
+
+  % the inputs of phi^e and phi^v from the other rails
+  % a white gap in the V rail where the curve from u crosses it
+  \begin{scope}\clip (0.3,\yv-0.06) rectangle (0.79,\yv+0.06);
+    \draw[white, line width=2.5pt] (0.4,\yu) to[out=-70,in=130] (pe);
+  \end{scope}
+  \draw[feed] (0.4,\yu) to[out=-70,in=130] (pe);
+  \draw[feed] (0.4,\yv) to[out=-60,in=150] (pe);
+  \draw[feed] (pe) -- (rev);
+  \draw[feed] (rev) -- (pv);
+  \draw[feed] (\xin+2.4,\yu) to[out=-40,in=120] (pv);
+  % the edge embeddings into the attention layers
+  \draw[feed] (\xa,\ye) -- node[right, lab]{$e'_{ji}$} (gat);
+  % the aggregations into the global update
+  \draw[feed] (\xvu-0.85,\yv) to[out=60,in=180] (rvu);
+  \draw[feed] (\xvu-0.85,\ye) to[out=60,in=180] (reu);
+  \draw[feed] (rvu) -- (pu);
+  \draw[feed, preaction={draw=black!7, line width=2.5pt, -}] (reu) to[out=0,in=-90] (pu);
+\end{tikzpicture}
+\end{document}

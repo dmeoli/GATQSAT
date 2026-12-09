@@ -44,7 +44,7 @@ with the current `GATConv` (`SATModel.reconcile_gat_lin_keys`, since the old
 version stored the same linear map twice, as `lin_src` and `lin_dst`). Their
 evaluation on the new stack reproduces the earlier scores (as a multiset, since
 the earlier logs do not name the instances) in 233 of 344 evaluations (102 of
-128 on coloring), and the MRIR changes by at most 0.079 in the others. The
+128 on coloring), and the MRIR changes by less than 0.08 in the others. The
 retrained runs add a seed (`--seed`, or `SEED=<n> bash train.sh ...`).
 
 ## Usage
@@ -53,8 +53,8 @@ retrained runs add a seed (`--seed`, or `SEED=<n> bash train.sh ...`).
 pip install -r requirements.txt
 cd minisat && make python-wrap && cd ..   # the environment of MiniSat
 
-# train with the published configuration (variants: graphqsat, gatqsat, and the
-# controls graphwide, attnagg, gatpool and graphdeep, described in train.sh)
+# train with the published configuration (variants: graphqsat, gatqsat, the
+# controls graphwide, attnagg and graphdeep, and gatpool, described in train.sh)
 bash train.sh graphqsat data/graph-coloring/train/flat50-115 data/graph-coloring/val/flat50-115 runs/graphqsat
 SEED=1 bash train.sh gatqsat data/graph-coloring/train/flat50-115 data/graph-coloring/val/flat50-115 runs/gatqsat_s1
 GRAD_CLIP=1.0 bash train.sh gatqsat data/uniform-random-3-sat/train/uf50-218 data/uniform-random-3-sat/val/uf50-218 runs/gatqsat_uf50
@@ -75,9 +75,9 @@ python evaluate.py ... --warmstart_release
 
 # re-evaluate the trained checkpoints, logging both MiniSat baselines per problem
 bash reeval.sh tables     # cap 500 everywhere; also seeds, aa, colouring, transfer, random
-python paper_numbers.py   # the note: the stronger MiniSat on each family (with restarts on coloring)
+python paper_numbers.py   # the note: MiniSat with restarts on coloring, without on random 3-SAT, the stronger one on the transfer panel
 python paper_numbers.py --baseline no_restarts     # or with_restarts, best, stronger
-python paper_numbers.py --latex                    # the rows of the four tables of the note
+python paper_numbers.py --latex                    # the rows of Tables 2 to 5 of the note
 
 # the figures of the note from the logs in runs/ (the scripts also write a few
 # figures that the note does not use)

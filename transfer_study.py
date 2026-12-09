@@ -199,41 +199,117 @@ def main():
     os.makedirs(od, exist_ok=True)
 
     # the structured families: bars from parity on a log2 axis
+    LOW = 0.125
     fams = [(l, n) for l, n in FAMILIES if any(mrir(v, n)[0] for v in variants)]
-    w = 0.8 / max(len(variants), 1)
-    fig, ax = plt.subplots(figsize=fs.FULL)
-    for i, v in enumerate(variants):
+    # narrower groups than usual, to leave room between them for the seeds
+    w = 0.4 / max(len(variants), 1)
+    # the two main models at the two ends of each group, so that their seeds
+    # can be drawn just outside it, on the side of their bar
+    order = [v for v in variants if v == MAIN[0]] + \
+            [v for v in variants if v not in MAIN] + \
+            [v for v in variants if v == MAIN[1]]
+    # taller than the other full-width figures: the slanted names take room
+    fig, ax = plt.subplots(figsize=(fs.FULL[0], 3.6))
+    for i, v in enumerate(order):
         xs = [k + (i - (len(variants) - 1) / 2) * w for k in range(len(fams))]
         # no values on the bars: with six variants on thirteen families they
         # would overlap, and they are in transfer_summary.md
         ratio_bars(ax, xs, [mrir(v, n)[0] for _, n in fams], w, labels=False, label=v,
                    color=fs.model_color(v), hatch=fs.MODEL_HATCH.get(v),
-                   edgecolor="white", linewidth=0)
-    ratio_axis(ax, 0.18, 4)
+                   edgecolor="white", linewidth=0, level_tol=0.02)
+        # for the two main models (five seeds each) every seed as a mark on its
+        # bar; a seed below the axis is drawn on its lower edge, with its value
+        if v in MAIN:
+            side = -1 if v == MAIN[0] else 1
+            for x, (_, nm) in zip(xs, fams):
+                _, s = mrir(v, nm)
+                # seeds all level with their mean are not drawn: the mark on
+                # the bar already gives them
+                m = sum(s) / len(s) if s else 0
+                if len(s) > 1 and all(abs(y - m) < 0.02 for y in s):
+                    s = []
+                # a one-sided swarm away from the bar: a seed that would hide
+                # another goes 0.6 of a diameter further out, so that the
+                # hollow marks overlap but stay countable and do not reach
+                # the seeds of the next group (those below the axis share a
+                # mark)
+                cs = fs.swarm([max(y, LOW * 1.08) for y in s], 0.028)
+                # one diameter of the mark (2.8 points and its edge) in data
+                # units of the horizontal axis
+                dx = 3.8 / (fs.FULL[0] * 72 * 0.9 / len(fams))
+                for j, y in enumerate(s if len(s) > 1 else []):
+                    low = y < LOW
+                    jx = 0 if low else side * cs[j] * 0.6 * dx
+                    ax.plot([x + side * 1.8 * w + jx], [max(y, LOW * 1.08)], ls="none", ms=2.8,
+                            mfc="none", mec=fs.model_color(v), mew=0.9, zorder=4,
+                            marker="v" if low else "o", clip_on=False)
+                below = sorted(y for y in s if y < LOW) if len(s) > 1 else []
+                if below:
+                    # on the outer side of the triangle, away from the seeds
+                    # of the other model of the group
+                    ax.annotate("\n".join(f"{y:.2f}" for y in sorted(below, reverse=True)),
+                                xy=(x + side * 1.8 * w, LOW * 1.03), xytext=(side * 3.5, 0),
+                                textcoords="offset points", fontsize=7,
+                                ha="right" if side < 0 else "left", va="bottom")
+    ratio_axis(ax, LOW, 4)
+    ticks = [0.125, 0.25, 0.5, 1, 2, 4]
+    ax.set_yticks(ticks); ax.set_yticklabels([f"{t:g}" for t in ticks]); ax.minorticks_off()
     ax.set_xticks(range(len(fams)))
-    ax.set_xticklabels([f"{l}\n({n_problems(pn.data_dir(n))})" for l, n in fams], fontsize=6)
+    # on one line and slanted: at 7 points the stacked names of thirteen families
+    # run into each other
+    ax.set_xticklabels([f"{l.replace(chr(10), ' ').replace('- ', '')} ({n_problems(pn.data_dir(n))})"
+                        for l, n in fams], fontsize=7, rotation=30, ha="right",
+                       rotation_mode="anchor")
     ax.set_ylabel(f"MRIR (cap {CAP}, log scale)")
     # above the axes: inside, the bars below parity of the left families run into it
-    ax.legend(ncol=(len(variants) + 1) // 2, loc="lower center", bbox_to_anchor=(0.5, 1.0), frameon=False,
-              fontsize=6.5, columnspacing=1.2, handlelength=1.8)
-    ax.grid(axis="y", alpha=.3); fig.tight_layout()
+    from matplotlib.lines import Line2D
+    h, l = ax.get_legend_handles_labels()
+    for v in MAIN:
+        h.append(Line2D([], [], ls="none", marker="o", ms=2.8, mfc="none",
+                        mec=fs.model_color(v), mew=0.9))
+        l.append(f"seeds of {v}")
+    ax.legend(h, l, ncol=(len(l) + 1) // 2, loc="lower center", bbox_to_anchor=(0.5, 1.0),
+              frameon=False, fontsize=7, columnspacing=1.2, handlelength=1.8)
+    ax.set_axisbelow(True); ax.grid(axis="y", alpha=.3); fig.tight_layout()
     fig.savefig(f"{od}/transfer.png"); plt.close(fig); print("wrote", f"{od}/transfer.png")
 
     # the small-world levels: MRIR against the morphing ratio
-    fig, ax = plt.subplots(figsize=fs.SINGLE)
+    fig, ax = plt.subplots(figsize=(fs.SINGLE[0], 3.0))
     xs = [k for k in range(len(SW))]
+    ctrl = [v for v in variants if v not in MAIN]
     for v in variants:
         ys = [mrir(v, n)[0] for n, _ in SW]
+        main = v in MAIN
+        # each control drawn a little larger than the next one, which goes
+        # above it, so that two controls at the same value stay two rings
+        k = len(ctrl) - 1 - ctrl.index(v) if not main else 0
         ax.plot(xs, [y if y is not None else float("nan") for y in ys], marker="o",
-                label=v, color=fs.model_color(v), ls=fs.MODEL_LS.get(v, "-"))
-    ratio_axis(ax, 0.005, 4)
+                ms=(5.5 if v == "Graph-Q-SAT" else 4) if main else 1.8 + 0.5 * k,
+                mew=None if main else 0.6, lw=1.6 if main else 0.8,
+                label=f"{v} ({max(len(mrir(v, n)[1]) for n, _ in SW)} seeds)", color=fs.model_color(v),
+                mfc=None if main else "white",
+                ls=fs.MODEL_LS.get(v, "-"), zorder=3 if main else 4 + 0.1 * (len(ctrl) - k))
+        if main:  # the band from the lowest to the highest seed
+            ss = [mrir(v, n)[1] for n, _ in SW]
+            # the lowest and the highest seed as two thin dotted lines, not a
+            # fill: the two bands overlap almost everywhere
+            for f in (min, max):
+                ax.plot(xs, [f(s) if s else float("nan") for s in ss], lw=0.8,
+                        ls=(0, (1, 1.3)), color=fs.model_color(v), label="_band")
+    ratio_axis(ax, 0.004, 4)
     # fewer ticks than ratio_axis puts: on three decades its upper ones run into each other
-    ticks = [0.01, 0.03, 0.1, 0.25, 0.5, 1, 2, 4]
+    ticks = [0.01, 0.03, 0.1, 0.3, 1, 3]
     ax.set_yticks(ticks); ax.set_yticklabels([f"{t:g}" for t in ticks]); ax.minorticks_off()
     ax.set_xticks(xs); ax.set_xticklabels(["1"] + [f"$2^{{-{k}}}$" for k in range(1, 9)] + ["0"])
     ax.set_xlabel("morphing ratio $p$ (1: random graph, 0: ring lattice)")
     ax.set_ylabel(f"MRIR (cap {CAP}, log scale)")
-    ax.legend(); ax.grid(alpha=.3); fig.tight_layout()
+    from matplotlib.lines import Line2D
+    h, l = ax.get_legend_handles_labels()
+    from matplotlib.legend_handler import HandlerTuple
+    h.append(tuple(Line2D([], [], lw=0.8, ls=(0, (1, 1.3)), color=fs.model_color(v)) for v in MAIN))
+    l.append("lowest and highest seed")
+    ax.legend(h, l, handler_map={tuple: HandlerTuple(ndivide=None)}, frameon=True,
+              framealpha=1, edgecolor="none"); ax.grid(alpha=.3); fig.tight_layout()
     fig.savefig(f"{od}/transfer_sw.png"); plt.close(fig); print("wrote", f"{od}/transfer_sw.png")
 
     with open(f"{od}/transfer_summary.md", "w") as f:

@@ -246,7 +246,7 @@ def latex(b, cap):
     MRIR on all of them)."""
     tex = lambda v: f"{v:.2f}" if v is not None else "--"
     seed_runs = lambda v: [r for r, (var, t) in RUNS.items() if var == v and t in COL]
-    print("% Table 1 (tab:numbers)")
+    print("% Table 2 (tab:numbers)")
     for d in FLAT_ALL:
         cells, means = [], []
         for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
@@ -256,20 +256,20 @@ def latex(b, cap):
             cells.append(" / ".join(tex(x) for x in vals) + f" & {tex(m)}")
         delta = f"${means[1] - means[0]:+.2f}$" if None not in means else "--"
         print(f"\\code{{{d}}} & " + " & ".join(cells) + f" & {delta} \\\\")
-    print("% Table 2 (tab:controls)")
-    order = ["Graph-Q-SAT", "Graph-Q-SAT wide", "Attention aggregation", "GAT-Q-SAT",
+    print("% Table 3 (tab:controls)")
+    order = ["Graph-Q-SAT", "Graph-Q-SAT wide", "Graph-Q-SAT deep", "Attention aggregation", "GAT-Q-SAT",
              "GAT-Q-SAT pool"]
     for d in FLAT_ALL:
         print(f"\\code{{{d}}} & " + " & ".join(tex(group(v, COL, d, cap, b)) for v in order)
               + " \\\\")
-    print("% Table 3 (tab:unsat)")
+    print("% Table 4 (tab:unsat)")
     # the runs trained on satisfiable formulas (mean),
     # the run trained on uf50-218 alone, the coloring-trained runs (mean)
     for trained, runs in ((SAT, None), ({"uf50-218"}, None), (COL, None)):
         for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
             print(f"{v:11s} & " + " & ".join(tex(group(v, trained, d, cap, b, runs=runs))
                                              for d in RAND) + " \\\\")
-    print("% Table 4 (tab:budget)")
+    print("% Table 5 (tab:budget)")
     for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
         cells = []
         for c in (50, 500, 1000):

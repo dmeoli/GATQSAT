@@ -1,3 +1,4 @@
+import math
 #!/usr/bin/env python3
 """Train-set-aware analysis of the Graph-Q-SAT / GAT-Q-SAT runs for the report.
 
@@ -43,18 +44,26 @@ def ratio_axis(ax, lo=None, hi=None):
     ax.set_yticks(ticks)
     ax.set_yticklabels([f"{t:g}" for t in ticks])
     ax.minorticks_off()
-    ax.axhline(1.0, color="gray", lw=.8, ls="--")
+    ax.axhline(1.0, color="gray", lw=.8, ls="--", zorder=0.8)  # below the bars
 
 
-def ratio_bars(ax, xs, vals, width, labels=True, **kw):
+def ratio_bars(ax, xs, vals, width, labels=True, level_tol=0.005, **kw):
     """Bars that start at parity, going up for MRIR > 1 and down for MRIR < 1,
     with their values written on them unless labels is False."""
     heights = [(v - 1) if v is not None else 0 for v in vals]
     ax.bar(xs, heights, width, bottom=1, **kw)
+    # a value at (or within level_tol of) parity has a bar too short to see:
+    # it is marked by a short dash in the color of the bar at its value, so
+    # that it is not read as a missing value
+    level = [(x, v) for x, v in zip(xs, vals) if v is not None and abs(v - 1) < level_tol]
+    if level:
+        ax.hlines([v for _, v in level], [x - width / 2 for x, _ in level],
+                  [x + width / 2 for x, _ in level], colors=kw.get("color"), linewidth=2.2,
+                  zorder=3)
     for x, v in zip(xs, vals if labels else []):
         if v is not None:
             ax.text(x, v * (1.03 if v >= 1 else 0.97), f"{v:.2f}", ha="center",
-                    va="bottom" if v >= 1 else "top", fontsize=6)
+                    va="bottom" if v >= 1 else "top", fontsize=7)
 
 
 def mean_mrir(data, key, dataset, cap):
@@ -72,10 +81,12 @@ def fig_train_test(data, out):
     SAT_R = [d for d in RANDOM if d.startswith("uf")]
     UNSAT_R = [d for d in RANDOM if d.startswith("uuf")]
     # a bar mixes several families, hence it has the violet of its model (figstyle)
-    regimes = [("coloring", FLAT, "trained: coloring\ntested: coloring"),
-               ("random", FLAT, "trained: random\ntested: coloring"),
-               ("random", SAT_R, "trained: random\ntested: random sat"),
-               ("random", UNSAT_R, "trained: random\ntested: random unsat")]
+    regimes = [("coloring", FLAT, "coloring\n→ coloring"),
+               ("coloring", SAT_R, "coloring\n→ random sat"),
+               ("coloring", UNSAT_R, "coloring\n→ random unsat"),
+               ("random", FLAT, "random sat\n→ coloring"),
+               ("random", SAT_R, "random sat\n→ random sat"),
+               ("random", UNSAT_R, "random sat\n→ random unsat")]
     cap = 500
     gat, graph = [], []
     for train, dss, _ in regimes:
@@ -83,15 +94,68 @@ def fig_train_test(data, out):
         h = [mean_mrir(data, (train, "Graph-Q-SAT"), d, cap) for d in dss]
         gat.append(statistics.fmean([x for x in g if x is not None]))
         graph.append(statistics.fmean([x for x in h if x is not None]))
-    x = range(len(regimes)); w = 0.38
+    x = range(len(regimes)); w = 0.30
     fig, ax = plt.subplots(figsize=fs.FULL)
     for off, m, vals in [(-w/2, "Graph-Q-SAT", graph), (w/2, "GAT-Q-SAT", gat)]:
-        ratio_bars(ax, [i + off for i in x], vals, w, color=fs.model_color(m))
-    ratio_axis(ax, 0.5, 4)
-    ax.set_xticks(list(x)); ax.set_xticklabels([r[2] for r in regimes])
-    ax.set_ylabel("mean MRIR (cap 500, log scale)")
-    fs.model_legend(ax, ["Graph-Q-SAT", "GAT-Q-SAT"])
-    ax.grid(axis="y", alpha=.3); fig.tight_layout()
+        xs = [i + off for i in x]
+        ratio_bars(ax, xs, vals, w, labels=False, color=fs.model_color(m))
+        # each run as a dot (its mean over the families of the bar), so that
+        # the spread of the seeds is seen next to their mean
+        for xi, (train, dss, _), v in zip(xs, regimes, vals):
+            runs = [r for r, (vv, tt) in pn.RUNS.items() if vv == m and tt in TRAIN[train]]
+            per = []
+            for r in runs:
+                c = [pn.cell(r, d, cap, BASELINE, pn.NAME[m])[0] for d in dss]
+                c = [y for y in c if y is not None]
+                if c:
+                    per.append((r, statistics.fmean(c)))
+            # a one-sided swarm away from the bar: a run that would hide
+            # another goes 0.6 of a diameter further out, so that the hollow
+            # marks overlap but stay countable, and the runs of one bar do
+            # not reach those of the next group
+            cs = fs.swarm([y for _, y in per], 0.045)
+            for j, (r, y) in enumerate(per):
+                jit = (-1 if m == "Graph-Q-SAT" else 1) * cs[j] * 0.12 * w
+                # outside the bar, on the outer side of the pair, so that the
+                # runs of each model sit next to their own bar
+                side = -1 if m == "Graph-Q-SAT" else 1
+                xo = 0.5 * w + 0.06
+                ax.plot([xi + side * xo + jit], [y], ls="none", ms=3.2, mfc="none", mec=fs.model_color(m),
+                        mew=0.9, zorder=4, marker="^" if pn.RUNS[r][1] == "uf100-430" else "o")
+            # the value inside the end of its bar, on the side away from the
+            # dots; a bar too short to hold it gets it beyond its end, moved
+            # past a dot that ends near it (within 12% on the log axis)
+            ys = [y for _, y in per]
+            # the inner side of the bar (next to the other model's bar)
+            tx, ha = xi, "center"
+            if abs(math.log2(v)) >= 0.6:
+                # inside the bar, at its end
+                ax.text(tx, v / 1.06 if v >= 1 else v * 1.06,
+                        f"{v:.2f}", ha=ha, va="top" if v >= 1 else "bottom",
+                        fontsize=6.5, zorder=5,
+                        color="white" if m == "GAT-Q-SAT" else "black")
+            else:
+                # beyond the end, kept off the other bar of the pair: it ends
+                # just inside the inner edge and runs outwards
+                tx, ha = (xi + w / 2 - 0.06, "right") if m == "Graph-Q-SAT" \
+                    else (xi - w / 2 + 0.06, "left")
+                if v < 1:  # below the axis the other bar is not in the way
+                    tx, ha = xi, "center"
+                ax.text(tx, v * 1.04 if v >= 1 else v / 1.04,
+                        f"{v:.2f}", ha=ha, va="bottom" if v >= 1 else "top",
+                        fontsize=6.5)
+    ratio_axis(ax, 0.25, 4)
+    ax.set_xticks(list(x)); ax.set_xticklabels([r[2] for r in regimes], fontsize=7)
+    ax.set_xlabel("training family → test family")
+    ax.set_ylabel("MRIR (cap 500, log scale)")
+    from matplotlib.lines import Line2D
+    dot = dict(ls="none", ms=3.2, mfc="none", mec="0.25", mew=0.9)
+    fs.model_legend(ax, ["Graph-Q-SAT", "GAT-Q-SAT"], extra=[
+        Line2D([], [], marker="o", label="single run (mean over the families)", **dot),
+        Line2D([], [], marker="^", label="run trained on uf100-430", **dot)],
+        fontsize=7, ncol=4, columnspacing=1.0, handlelength=1.5,
+        loc="upper right", bbox_to_anchor=(1.0, 1.17), frameon=False)
+    ax.set_axisbelow(True); ax.grid(axis="y", alpha=.3); fig.tight_layout()
     fig.savefig(out); plt.close(fig); print("wrote", out)
 
 
@@ -109,7 +173,7 @@ def fig_time(data, out):
         h = [mean_sec(data, (train, "Graph-Q-SAT"), d, cap) for d in dss]
         gat.append(statistics.fmean([x for x in g if x is not None]))
         graph.append(statistics.fmean([x for x in h if x is not None]))
-    x = range(len(regimes)); w = 0.38
+    x = range(len(regimes)); w = 0.33
     plt.figure(figsize=(8, 4.5))
     plt.bar([i - w/2 for i in x], graph, w, label="Graph-Q-SAT", color=COL["Graph-Q-SAT"])
     plt.bar([i + w/2 for i in x], gat,  w, label="GAT-Q-SAT",   color=COL["GAT-Q-SAT"])
@@ -142,7 +206,7 @@ def fig_mrir_time(data, out):
             h = [metric(data, (train, "Graph-Q-SAT"), d, cap) for d in dss]
             gat.append(statistics.fmean([x for x in g if x is not None]))
             graph.append(statistics.fmean([x for x in h if x is not None]))
-        x = range(len(regimes)); w = 0.38
+        x = range(len(regimes)); w = 0.33
         ax.bar([i - w/2 for i in x], graph, w, label="Graph-Q-SAT", color=COL["Graph-Q-SAT"])
         ax.bar([i + w/2 for i in x], gat,  w, label="GAT-Q-SAT",   color=COL["GAT-Q-SAT"])
         for i, (a, b) in enumerate(zip(graph, gat)):
@@ -178,28 +242,33 @@ def fig_curves(data, train, datasets, title, out):
 
 
 def fig_generalization(data, out):
-    """Random-trained: MRIR (cap 500) against the size of the test instances, on
-    graph coloring and on random 3-SAT (satisfiable solid, unsatisfiable dashed)."""
-    fig, axes = plt.subplots(1, 2, figsize=fs.FULL, sharey=True)
-    # the lines and their points are the models, in their violet (figstyle)
-    panels = [(axes[0], [("", FLAT, "-")], "graph coloring", "# variables (3 per node)"),
-              (axes[1], [(" (sat)", [d for d in RANDOM if d.startswith("uf")], "-"),
-                         (" (unsat)", [d for d in RANDOM if d.startswith("uuf")], "--")],
-               "uniform random 3-SAT", "# variables")]
-    for ax, series, name, xlabel in panels:
-        for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
-            for suffix, dss, ls in series:
-                pts = [(SIZE[d], mean_mrir(data, ("random", model), d, 500), d) for d in dss]
-                pts = sorted(p for p in pts if p[1] is not None)
-                if pts:
-                    ax.plot([p[0] for p in pts], [p[1] for p in pts], ls=ls,
-                            label=model + suffix, color=fs.model_color(model), zorder=1)
-                    ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=14, zorder=2,
-                               color=fs.model_color(model))
-        ratio_axis(ax, 0.5, 6)
-        ax.set_xlabel(xlabel); ax.set_title(name); ax.grid(alpha=.3); ax.legend(fontsize=6)
-    axes[0].set_ylabel("MRIR (cap 500, log scale)")
-    fig.tight_layout(); fig.savefig(out); plt.close(fig); print("wrote", out)
+    """Random-trained models tested on graph coloring: MRIR (cap 500) of each of
+    the four runs against the number of nodes; the run trained on uf50-218
+    solid, that on uf100-430 dashed (they are not replicas, hence no mean)."""
+    fig, ax = plt.subplots(figsize=(fs.SINGLE[0], 3.2))
+    nodes = [int(d[4:].split("-")[0]) for d in FLAT]
+    for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
+        runs = [r for r, (vv, tt) in pn.RUNS.items() if vv == model and tt in TRAIN["random"]]
+        for r in runs:
+            fam = pn.RUNS[r][1]
+            ys = [pn.cell(r, d, 500, BASELINE, pn.NAME[model])[0] for d in FLAT]
+            # Graph-Q-SAT with larger marks, drawn below: the two coincide at places
+            ax.plot(nodes, ys, color=fs.model_color(model), lw=1.6, marker="o",
+                    ms=4.5 if model == "Graph-Q-SAT" else 3,
+                    zorder=2 if model == "Graph-Q-SAT" else 2.5,
+                    ls="--" if fam == "uf100-430" else "-", label=f"{model}, trained on {fam}")
+    ratio_axis(ax, 0.15, 3)
+    ticks = [0.25, 0.5, 1, 2]
+    ax.set_yticks(ticks); ax.set_yticklabels([f"{t:g}" for t in ticks]); ax.minorticks_off()
+    ax.set_xticks(nodes)
+    ax.set_xlabel("nodes of the flat graphs (3 colors)")
+    ax.set_ylabel("MRIR (cap 500, log scale)")
+    ax.grid(alpha=.3)
+    leg = fig.legend(*ax.get_legend_handles_labels(), fontsize=7, ncol=2, loc="lower center",
+                     bbox_to_anchor=(0.5, 0.01), handlelength=3.6, columnspacing=1.2)
+    fig.canvas.draw()
+    h = leg.get_window_extent().height / fig.bbox.height
+    fig.tight_layout(rect=(0, h + 0.01, 1, 1)); fig.savefig(out); plt.close(fig); print("wrote", out)
 
 
 def write_summary(data, out):
