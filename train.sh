@@ -8,7 +8,7 @@
 #       gatqsat   : two GAT layers added to the core block (113256 parameters)
 #       graphwide : Graph-Q-SAT with hidden layers of 104 units (113504
 #                   parameters), i.e. the capacity of gatqsat with no attention
-#       attnagg   : attention in place of the sum over the incoming edges of a
+#       attnagg   : attention in place of the sum over the outgoing edges of a
 #                   node (3 heads, averaged; 71627 parameters against 71144)
 #       gatpool   : gatqsat with attention in place of the mean that pools the
 #                   nodes and the edges into the global attribute (3 heads,

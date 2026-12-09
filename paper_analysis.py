@@ -151,7 +151,7 @@ def fig_train_test(data, out):
     from matplotlib.lines import Line2D
     dot = dict(ls="none", ms=3.2, mfc="none", mec="0.25", mew=0.9)
     fs.model_legend(ax, ["Graph-Q-SAT", "GAT-Q-SAT"], extra=[
-        Line2D([], [], marker="o", label="single run (mean over the families)", **dot),
+        Line2D([], [], marker="o", label="run (mean over the families)", **dot),
         Line2D([], [], marker="^", label="run trained on uf100-430", **dot)],
         fontsize=7, ncol=4, columnspacing=1.0, handlelength=1.5,
         loc="upper right", bbox_to_anchor=(1.0, 1.17), frameon=False)

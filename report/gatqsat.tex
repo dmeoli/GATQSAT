@@ -479,10 +479,7 @@ of the nodes at its input (for the first one, those computed by $\phi^v$) into
 \end{equation}
 where $K$ is the number of heads, $\|$ denotes concatenation and $\mathbf c$ is a bias. In head $k$, $W_k$ and $W^e_k$ are the linear maps (with no bias) of the node and of the edge embeddings and $\mathbf w_k$ is the attention vector; the LeakyReLU has
 slope $0.2$ on the negative values. Here $e'_{ji}$ is the embedding of the edge
-from $j$ to $i$ computed by $\phi^e$ in the same application of the block; since no
-self-loop is added, $v_i$ enters $v_i^+$ only through the scores. Thus, the coefficients
-$\alpha^k_{ij}$ depend on the current edge embeddings, which carry the polarity
-of the literal together with what the block has added to it. At an isolated node the sums of both layers are empty, and the attention layers return the same vector at all such nodes, whatever the state; hence, the isolated variables get the same $Q$-values in all states, whereas in Graph-Q-SAT they vary with $u$. In our
+from $j$ to $i$ computed by $\phi^e$ in the same application of the block, so that the coefficients $\alpha^k_{ij}$ depend on the current edge embeddings, which carry the polarity of the literal together with what the block has added to it; since no self-loop is added, $v_i$ enters $v_i^+$ only through the scores. At an isolated node the sums of both layers are empty, and the attention layers return the same vector at all such nodes, whatever the state; hence, the isolated variables get the same $Q$-values in all states, whereas in Graph-Q-SAT they vary with $u$. In our
 configuration the first layer has $K = 3$ heads of size 64 (concatenated into
 192 components) and the second a single head, which returns to size 64; each
 layer is followed by a ReLU, and the output of the second one also by a layer normalization. This output takes the place of $v_i'$ from there on (i.e., in the global update, in the next application of the block and in the decoder). The remainder of the
@@ -720,7 +717,7 @@ difference of the means (positive when GAT-Q-SAT has the higher MRIR).
 
 \begin{table}[ht]\centering\small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{l@{\hspace{6pt}}cc@{\quad}ccr}
+\begin{tabular}{l@{\hspace{10pt}}cc@{\quad}ccr}
 \toprule
  & \multicolumn{2}{c}{Graph-Q-SAT} & \multicolumn{2}{c}{GAT-Q-SAT} & \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
@@ -864,7 +861,7 @@ solver on five of the eight families, with an MRIR ranging from $0.63$ to $1.16$
 pair of training family (graph coloring or satisfiable random 3-SAT) and test
 family (graph coloring, satisfiable or unsatisfiable random 3-SAT).
 Figure~\ref{fig:gen} shows the four runs trained on random formulas as a function
-of the size of the coloring instances. The MRIR of the run of GAT-Q-SAT trained on \code{uf50-218} decreases from 125 nodes on, and that of the run trained on \code{uf100-430} up to 150 nodes; the run of Graph-Q-SAT trained on \code{uf50-218} is highest at 75 nodes, and that trained on \code{uf100-430} is below $0.5$ up to 175 nodes.
+of the size of the coloring instances. The MRIR of the run of GAT-Q-SAT trained on \code{uf50-218} decreases from 125 nodes on, and that of its run trained on \code{uf100-430} decreases up to 150 nodes; the run of Graph-Q-SAT trained on \code{uf50-218} is highest at 75 nodes, and that trained on \code{uf100-430} is below $0.5$ up to 175 nodes.
 
 
 
@@ -1307,7 +1304,7 @@ We also leave out the inductive inference instance \code{ii16d1}, which MiniSat
 solves in 665 decisions but which, after the 200 decisions of the fourth seed
 of Graph-Q-SAT, MiniSat with no restarts does not solve within an hour; hence,
 Graph-Q-SAT could not be evaluated on it with all its seeds.
-The rule leaves out all of \code{bmc} and of the large graph coloring set
+The bounds on the size leave out all of \code{bmc} and of the large graph coloring set
 \code{gcp}, the uncompressed \code{par32}, the largest blocks-world, logistics,
 quasigroup and circuit instances and half of the Beijing set; the large random
 formulas of \code{LRAN} and the random 3-SAT sets \code{RTI}, \code{BMS} and \code{CBS} are not structured, and are not used. The small-world
@@ -1321,10 +1318,7 @@ None of these instances is used in training.
 \noindent
 For each family the iterations of MiniSat with and without restarts are
 computed once, instance by instance, and stored with the family; hence, the
-numerator of \eqref{eq:mrir} is the same for all the models. For the
-families of section~\ref{sec:transfer} this is done with a limit of 10
-minutes, and an instance that is not solved within it is left out and listed
-(the 7 instances above; \code{ii16d1}, left out for the reason given above, is listed with them). The evaluation of a model on a family at a cap writes one line per
+numerator of \eqref{eq:mrir} is the same for all the models. For the families of section~\ref{sec:transfer}, the instances left out of the panel (the 7 above and \code{ii16d1}) are listed with their family. The evaluation of a model on a family at a cap writes one line per
 instance, with the time, the iterations of the model and the two iterations of
 MiniSat, and all the logs are in the repository next to each run. The scripts that run the evaluations, and those that print the
 tables and draw the figures from the logs, are at the root of the repository

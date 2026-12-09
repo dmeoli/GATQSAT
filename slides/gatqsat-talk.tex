@@ -350,13 +350,13 @@
 
 \begin{frame}{Cross-domain transfer: SATLIB and small-world coloring}
   \begin{columns}[c,totalwidth=\textwidth]
-    \begin{column}{0.58\textwidth}\centering
+    \begin{column}{0.56\textwidth}\centering
       \includegraphics[width=\textwidth]{transfer.png}
     \end{column}
-    \begin{column}{0.40\textwidth}
-      \begin{itemize}\scriptsize
-        \item Coloring-trained, cap 200, against the stronger MiniSat of each family, mean over the seeds; \texttt{dubois} and \texttt{pret} (MRIR 1 for both) are left out of the counts.
-        \item Above MiniSat: GAT-Q-SAT on eight (level on two), Graph-Q-SAT on four (level on three).
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
+        \item Coloring-trained, cap 200, against the stronger MiniSat of each family, mean over the seeds; \texttt{dubois} and \texttt{pret} (MRIR 1 for both) are not counted.
+        \item Above MiniSat: GAT-Q-SAT on eight (level on two), though three of its seeds are below parity on all interval series; Graph-Q-SAT on four (level on three).
         \item Head to head: GAT-Q-SAT ahead on eight, Graph-Q-SAT on inductive inference (by 0.03) and towers of Hanoi (by 0.46, on one instance; its mean reaches parity there only because of one seed, at 2.82), level on circuit fault analysis; the seeds overlap on all of them.
         \item Small-world coloring: Graph-Q-SAT ahead at the three levels closest to a random graph (by 0.29 to 1.15) and above MiniSat down to $p = 2^{-2}$, GAT-Q-SAT above it only at $p = 1$ (owing to one of its five seeds); both below from $p = 2^{-3}$ on ($p$ the morphing ratio, $1$ a random graph, $0$ the lattice).
       \end{itemize}
@@ -414,7 +414,7 @@
     \item A Graph-Q-SAT as large as GAT-Q-SAT did not close the gap, one as deep recovered about two thirds of it at 125 nodes and a sixth at 200, attention in place
           of the sum was worse than Graph-Q-SAT on every coloring family, and attention in the pooling did not add to the gain (without its weak seed, GAT-Q-SAT pool was ahead of GAT-Q-SAT on one family only).
     \item Trained and tested on satisfiable random 3-SAT, Graph-Q-SAT was ahead on average (one run per training family, one GAT-Q-SAT run failed); on the unsatisfiable formulas, in the mean of the two runs, the two were level at 50 variables and GAT-Q-SAT was ahead at 100 and 250 (the ranking changes from run to run).
-    \item Under a change of domain the evidence is mixed: GAT-Q-SAT was ahead on average from random formulas to coloring (owing much to a weak Graph-Q-SAT run), from coloring to random formulas (between the pre-port runs each is ahead on two of the six families) and on eight of eleven SATLIB families (the seeds overlap on all of them), but not on the small-world graphs closest to random ones.
+    \item Under a change of domain the evidence is mixed: GAT-Q-SAT was ahead on average from random formulas to coloring (owing much to a weak Graph-Q-SAT run), from coloring to random formulas (between the pre-port runs each is ahead on two of the six families) and on eight of the eleven SATLIB families other than \texttt{dubois} and \texttt{pret} (the seeds overlap on all of them), but not on the small-world graphs closest to random ones.
       \item Taken together, the attention layers seem to make the learned heuristic degrade less with the size
           of the coloring instances (at least with a single training size).
   \end{itemize}
@@ -426,8 +426,7 @@
           near the training size, where the seeds overlap; on random formulas there is one run per training family.
     \item Neither model is competitive with MiniSat in time on coloring.
     \item Seven SATLIB families have fewer than 10 instances, and the largest SATLIB instances (e.g., bounded model checking) are beyond the size I could evaluate.
-      \item Graph-Q-SAT deep separates the depth from the attention only for layers in which the edge
-          embeddings enter through the scores alone.
+      \item Graph-Q-SAT deep separates the depth from the attention only for layers like those of GAT-Q-SAT, in which the edge embeddings enter only through the attention coefficients.
   \end{itemize}
   \vfill
   {\scriptsize Code, instances and logs:
