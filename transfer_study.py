@@ -282,8 +282,8 @@ def main():
         # above it, so that two controls at the same value stay two rings
         k = len(ctrl) - 1 - ctrl.index(v) if not main else 0
         ax.plot(xs, [y if y is not None else float("nan") for y in ys], marker="o",
-                ms=(5.5 if v == "Graph-Q-SAT" else 4) if main else 1.8 + 0.5 * k,
-                mew=None if main else 0.6, lw=1.6 if main else 0.8,
+                ms=(4.2 if v == "Graph-Q-SAT" else 3.0) if main else 1.8 + 0.5 * k,
+                mew=None if main else 0.6, lw=1.3 if main else 0.8,
                 label=f"{v} ({max(len(mrir(v, n)[1]) for n, _ in SW)} seeds)", color=fs.model_color(v),
                 mfc=None if main else "white",
                 ls=fs.MODEL_LS.get(v, "-"), zorder=3 if main else 4 + 0.1 * (len(ctrl) - k))
@@ -306,7 +306,8 @@ def main():
     from matplotlib.legend_handler import HandlerTuple
     h.append(tuple(Line2D([], [], lw=0.8, ls=(0, (1, 1.3)), color=fs.model_color(v)) for v in MAIN))
     l.append("lowest and highest seed")
-    ax.legend(h, l, handler_map={tuple: HandlerTuple(ndivide=None)}, frameon=False); ax.grid(alpha=.3); fig.tight_layout()
+    ax.legend(h, l, handler_map={tuple: HandlerTuple(ndivide=None)}, frameon=True, framealpha=1,
+              edgecolor="none"); ax.grid(alpha=.3); fig.tight_layout()
     fig.savefig(f"{od}/transfer_sw.png"); plt.close(fig); print("wrote", f"{od}/transfer_sw.png")
 
     with open(f"{od}/transfer_summary.md", "w") as f:

@@ -345,7 +345,7 @@
   \centering
   \includegraphics[width=\textwidth, height=\goldenpower{-1.7}\textheight,
     keepaspectratio]{train_test.png}\\[1mm]
-  {\footnotesize\raggedright Trained on satisfiable random 3-SAT and tested on coloring (bars: the runs trained on \texttt{uf50-218}; triangles: those trained on \texttt{uf100-430}, not averaged with them), GAT-Q-SAT is ahead with either training family ($1.85$ against $1.42$, $1.03$ against $0.36$), even with its run trained on \texttt{uf100-430}, which failed there: part of the gap may come from the architecture. Trained on coloring and tested on random 3-SAT (groups coloring $\to$ random sat and unsat), the mean of the five seeds of GAT-Q-SAT is ahead on all six families, although between the two pre-port runs (within 0.3 of each other) each model is ahead on two families and they are level on the other two.\par}
+  {\footnotesize\raggedright Trained on satisfiable random 3-SAT and tested on coloring (bars: the runs trained on \texttt{uf50-218}; triangles: those trained on \texttt{uf100-430}, not averaged with them), GAT-Q-SAT is ahead with either training family ($1.85$ against $1.42$, $1.03$ against $0.36$), even with its run trained on \texttt{uf100-430}, which failed on its own training family: part of the gap may come from the architecture. Trained on coloring and tested on random 3-SAT (groups coloring $\to$ random sat and unsat), the mean of the five seeds of GAT-Q-SAT is ahead on all six families, although between the two pre-port runs (within 0.3 of each other) each model is ahead on two families and they are level on the other two.\par}
 \end{frame}
 
 \begin{frame}{Cross-domain transfer: SATLIB and small-world coloring}
@@ -379,7 +379,7 @@
   {\footnotesize The runs trained on \texttt{uf50-218}; unsatisfiable families dashed. At cap 500 Graph-Q-SAT
   is ahead on satisfiable formulas by $0.13$, $0.16$ and $0.94$ at 50, 100 and 250 variables, GAT-Q-SAT
   on unsatisfiable ones at 50 and 100 ($2.77$ against $2.44$, $2.80$ against $2.31$), slightly behind at 250 ($1.67$ against $1.69$).
-  The runs trained on \texttt{uf100-430} (not shown) differ widely: that of Graph-Q-SAT reaches $6.21$ at 250 variables, while that of GAT-Q-SAT failed on its training family ($0.28$) and is at parity at 250 variables.\par}
+  The runs trained on \texttt{uf100-430} (not shown) differ widely: that of Graph-Q-SAT reaches $6.21$ at 250 variables, while that of GAT-Q-SAT failed on its training family ($0.28$) and is at parity on \texttt{uf250-1065} ($1.00$).\par}
 \end{frame}
 
 \begin{frame}{Iterations and running time}
@@ -397,7 +397,7 @@
   {\scriptsize \texttt{flat200-479}, median seconds per instance (one CPU core, repeats within 1\%) and MRIR against MiniSat with restarts, mean of five seeds}
   \end{center}
   \begin{itemize}
-    \item A decision of GAT-Q-SAT costs more, but at larger caps its median time is the lower of the
+    \item A decision of GAT-Q-SAT costs more, but at larger caps its median time, averaged over the seeds, is the lower of the
           two (by a factor of $1.5$ at cap 500 and of $2$ at cap 1000, the latter owing much to a Graph-Q-SAT seed; the seeds overlap, and the total time of GAT-Q-SAT is higher at cap 500), since it terminates in
           fewer decisions.
     \item At caps 500 and 1000 the seeds take a median of 5.4 to 32.4 seconds per instance, MiniSat alone 0.0145 s: neither model is competitive in time, which motivates restricted heuristics and offline inference.
@@ -411,7 +411,7 @@
     \item A Graph-Q-SAT as large as GAT-Q-SAT did not close the gap, one as deep recovered about two thirds of it at 125 nodes and a sixth at 200, attention in place
           of the sum was worse than Graph-Q-SAT on every coloring family, and attention in the pooling did not add to the gain (without its weak seed, GAT-Q-SAT pool was ahead of GAT-Q-SAT on one family only).
     \item Trained and tested on satisfiable random 3-SAT, Graph-Q-SAT was ahead, but between the runs trained on \texttt{uf50-218} by only $0.13$ and $0.16$ at 50 and 100 variables; on the unsatisfiable formulas GAT-Q-SAT was ahead between these runs at 50 and 100 variables (one run per training family, one GAT-Q-SAT run failed).
-    \item Under a change of domain the evidence is mixed: GAT-Q-SAT was ahead from random formulas to coloring (with either training family), from coloring to random formulas (between the pre-port runs each is ahead on two of the six families) and on eight of the eleven SATLIB families other than \texttt{dubois} and \texttt{pret} (the seeds overlap on all of them), but not on the small-world graphs closest to random ones.
+    \item Under a change of domain the evidence is mixed: GAT-Q-SAT was ahead from random formulas to coloring (with either training family), from coloring to random formulas (in the mean over the seeds; between the pre-port runs each is ahead on two of the six families) and on eight of the eleven SATLIB families other than \texttt{dubois} and \texttt{pret} (the seeds overlap on all of them), but not on the small-world graphs closest to random ones.
       \item Taken together, the attention layers seem to make the learned heuristic degrade less with the size
           of the coloring instances (at least with a single training size).
   \end{itemize}

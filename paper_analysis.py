@@ -156,12 +156,20 @@ def fig_train_test(data, out):
     ax.set_xlabel("training family → test family")
     ax.set_ylabel("MRIR (cap 500, log scale)")
     from matplotlib.lines import Line2D
-    dot = dict(ls="none", ms=3.2, mfc="none", mec="0.25", mew=0.9)
-    fs.model_legend(ax, ["Graph-Q-SAT", "GAT-Q-SAT"], extra=[
-        Line2D([], [], marker="o", label="seed on coloring", **dot),
-        Line2D([], [], marker="^", label="run trained on uf100-430", **dot)],
-        fontsize=7, ncol=4, columnspacing=1.0, handlelength=1.5,
-        loc="upper right", bbox_to_anchor=(1.0, 1.17), frameon=False)
+    from matplotlib.patches import Patch
+    from matplotlib.legend_handler import HandlerTuple
+    # the hollow marks in the colors of the two models, as they are drawn
+    def marks(mk):
+        return tuple(Line2D([], [], ls="none", marker=mk, ms=3.2, mfc="none",
+                            mec=fs.model_color(m), mew=0.9)
+                     for m in ("Graph-Q-SAT", "GAT-Q-SAT"))
+    hs = [Patch(facecolor=fs.model_color(m), edgecolor="white")
+          for m in ("Graph-Q-SAT", "GAT-Q-SAT")] + [marks("o"), marks("^")]
+    ax.legend(hs, ["Graph-Q-SAT", "GAT-Q-SAT", "seed trained on coloring",
+                   "run trained on uf100-430"],
+              handler_map={tuple: HandlerTuple(ndivide=None, pad=0.3)},
+              fontsize=7, ncol=4, columnspacing=1.0, handlelength=2.0,
+              loc="upper right", bbox_to_anchor=(1.0, 1.17), frameon=False)
     ax.set_axisbelow(True); ax.grid(axis="y", alpha=.3); fig.tight_layout()
     fig.savefig(out); plt.close(fig); print("wrote", out)
 

@@ -8,8 +8,8 @@ GAT-Q-SAT, which adds two edge-featured graph attention layers to the core block
 of its network. Graph-Q-SAT learns the branching heuristic of MiniSat by Deep
 Q-Learning on the bipartite graph of the formula, and its quality is measured by
 the Median Relative Iteration Reduction (MRIR), i.e., the median over the
-instances of the iterations of MiniSat divided by those of the model (above 1
-the model takes fewer decisions than MiniSat). The note in [`report/`](report)
+instances of the iterations of MiniSat divided by those of the model (above 1,
+the model takes fewer decisions than MiniSat on at least half of the instances). The note in [`report/`](report)
 compares the two models at matched training set, together with three controls
 that separate the effect of the attention from that of the added parameters and
 of the added depth.
