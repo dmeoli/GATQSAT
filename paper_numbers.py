@@ -11,7 +11,7 @@ with, and MiniSat without restarts on uniform random 3-SAT, where the restarts
 cost iterations on all the families but uuf50-218 (a tie) and uuf100-430.
 
 Usage:
-  python paper_numbers.py [--baseline family|no_restarts|with_restarts|best] [--cap 500]
+  python paper_numbers.py [--baseline family|no_restarts|with_restarts|best|stronger] [--cap 500]
   python paper_numbers.py --latex      # the rows of the tables of the note
 """
 import argparse

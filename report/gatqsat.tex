@@ -939,7 +939,7 @@ interval series, and two on inductive inference (a third being level with it,
 at $0.98$). So are three of those of Graph-Q-SAT on inductive
 inference, and four on towers of Hanoi, where its mean reaches parity only
 because of one seed (at $2.82$). GAT-Q-SAT is the better of the two on eight families (all the eleven but inductive inference, towers of Hanoi and circuit fault analysis), by more than $0.1$ on seven of them and by up to $1.00$ on all
-interval series (a gap that rests on two of its five seeds). Graph-Q-SAT is
+interval series (a gap that falls to $0.20$ without the two highest of its five seeds). Graph-Q-SAT is
 the better one on inductive inference (by $0.03$) and on towers of Hanoi (by
 $0.46$, on a single instance), and the two are level on circuit fault
 analysis. Leaving out the instances that MiniSat solves in fewer than 10
@@ -1199,7 +1199,7 @@ global attribute did not add to the gain. The size generalization of graph
 networks is studied in \cite{Yehudai2021}, and that of attention over all the
 nodes in \cite{Knyazev2019}, where it helps only under conditions (such as
 attention close to the optimal one) that are ``hard'' to meet without
-supervision. The attention of GAT-Q-SAT, however, is over the neighbors of a node, whose number in the original formula hardly grows with the size of the flat graphs (the mean degree of the graphs to be colored is 4.6 at 50 nodes and 4.8 at 200), and is increased during the search only by the learned clauses. The limit found in \cite{Knyazev2019} should therefore concern mainly the readout \eqref{eq:attpool} of GAT-Q-SAT pool, which is over all the nodes of the graph, since a softmax over more items becomes less sharp \cite{Velickovic2025}.
+supervision. The attention of GAT-Q-SAT, however, is over the neighbors of a node, whose number in the original formula hardly grows with the size of the flat graphs (the mean degree of the graphs to be colored is 4.6 at 50 nodes and 4.8 at 200) and, during the search, grows only through the learned clauses. The limit found in \cite{Knyazev2019} should therefore concern mainly the readout \eqref{eq:attpool} of GAT-Q-SAT pool, which is over all the nodes of the graph, since a softmax over more items becomes less sharp \cite{Velickovic2025}.
 
 \smallskip
 \noindent

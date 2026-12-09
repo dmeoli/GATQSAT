@@ -4,8 +4,7 @@
 Evaluates the models trained on graph coloring (flat50-115), with no
 retraining, on the structured SATLIB families of data (AIM, planning and
 those under data/satlib), and on the small-world coloring instances at
-the nine morphing levels of SATLIB, from a random graph (p = 1) to a ring
-lattice (p = 0).
+the nine morphing levels of SATLIB, from a random graph (p = 1) to p = 2^-8, and on the ring lattice (p = 0).
 
 Every evaluation writes one line per problem, with the iterations of the model
 and of both MiniSat baselines, as reeval.sh does; a complete log is not

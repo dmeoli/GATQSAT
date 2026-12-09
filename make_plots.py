@@ -230,6 +230,9 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
     room = max(lab.get_window_extent(r).width for lab in labels) + 4 if labels else 0
     a, x0 = len(xs) - 1 + 0.9, ax.get_xlim()[0]
     ax.set_xlim(x0, (a * axw - x0 * room) / (axw - room))
+    # the x label centered under the ticks, not under the room of the labels
+    lo, hi = ax.get_xlim()
+    ax.xaxis.label.set_x(((len(xs) - 1) / 2 - lo) / (hi - lo))
     fig.savefig(out_path)
     plt.close(fig)
     print("wrote", out_path)
