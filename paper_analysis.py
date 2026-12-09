@@ -238,7 +238,8 @@ def fig_mrir_time(data, out):
 def fig_curves(data, train, datasets, title, out):
     """MRIR vs decision-cap, GAT vs Graph, averaged over the datasets; cap 0 is
     MiniSat without restarts against the baseline, read from the METADATA."""
-    # only the coloring pair trained before the port is evaluated at every cap
+    # a summary curve of the coloring pair trained before the port; the cap
+    # figures of the paper (make_plots.py) use all five seeds
     runs = pn.CURVE_RUNS if train == "coloring" else None
     fig, ax = plt.subplots(figsize=(7, 4.3))
     for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
