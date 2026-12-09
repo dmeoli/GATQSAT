@@ -38,8 +38,8 @@ RANDOM_TRAIN = None
 
 def mean_over_runs(agg, model, dataset, cap, idx):
     """Mean over the runs of the per-run median (idx 0 the MRIR, 1 the seconds),
-    with the runs and the baseline of paper_numbers.py: the coloring pair trained before the port, on
-    the flat families (the only one evaluated at every cap), the runs trained on
+    with the runs and the baseline of paper_numbers.py: the five seeds of the coloring pair (PAIR_SEEDS, all evaluated at every
+    cap), on the flat families, the runs trained on
     satisfiable random 3-SAT on the random families."""
     variant = TITLE[model]
     if dataset.startswith("flat"):
@@ -158,6 +158,9 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
     # the same left margin in every panel, so that panels stacked on the
     # page have their axes aligned
     fig.subplots_adjust(left=0.6 / fig.get_size_inches()[0])
+    # and the y label at the same distance from the spine, whatever the ticks
+    ax.yaxis.set_label_coords(
+        -0.5 / (fig.get_size_inches()[0] * ax.get_position().width), 0.5)
     # the label positions in points of the page, at least one line apart and
     # inside the axes
     fig.canvas.draw()

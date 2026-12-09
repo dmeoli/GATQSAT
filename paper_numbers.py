@@ -8,7 +8,7 @@ so the same run can be read against either of them, or against the stronger of
 the two on each instance.  The note uses "family": MiniSat with restarts on
 graph colouring, where it is the stronger one and the one Kurin et al. compare
 with, and MiniSat without restarts on uniform random 3-SAT, where the restarts
-cost iterations on all the families but uuf100-430.
+cost iterations on all the families but uuf50-218 (a tie) and uuf100-430.
 
 Usage:
   python paper_numbers.py [--baseline family|no_restarts|with_restarts|best] [--cap 500]
@@ -24,7 +24,7 @@ import statistics
 # formulas are a control, and are kept apart from the others.  The colouring
 # pair has five seeds: the runs trained before the port, the pair retrained on
 # the current stack with the same configuration, and SEED=3, 4, 5 (checkpoints on
-# Drive, logs under --reeval-root only).
+# Drive; their logs, like those of all the runs, under runs/<run>/reeval).
 RUNS = {
     "Dec08_08-39-57_e63e47f25457": ("Graph-Q-SAT", "flat50-115"),
     "Dec09_12-16-16_d4e65e7af705": ("GAT-Q-SAT", "flat50-115"),
@@ -75,7 +75,7 @@ NAME = {"Graph-Q-SAT": "graphqsat", "GAT-Q-SAT": "gatqsat",
         "GAT-Q-SAT pool": "gatpool", "Graph-Q-SAT deep": "graphdeep"}
 VARIANTS = list(NAME)
 
-# the colouring pair trained before the port, the only one evaluated at every cap
+# the colouring pair trained before the port (the first seed of each model)
 CURVE_RUNS = {"Dec08_08-39-57_e63e47f25457", "Dec09_12-16-16_d4e65e7af705"}
 COL, SAT, UNSAT = {"flat50-115"}, {"uf50-218", "uf100-430"}, {"uuf50-218", "uuf100-430"}
 RAND = ["uf50-218", "uf100-430", "uf250-1065",

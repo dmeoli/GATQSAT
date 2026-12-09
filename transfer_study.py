@@ -308,8 +308,7 @@ def main():
     from matplotlib.legend_handler import HandlerTuple
     h.append(tuple(Line2D([], [], lw=0.8, ls=(0, (1, 1.3)), color=fs.model_color(v)) for v in MAIN))
     l.append("lowest and highest seed")
-    ax.legend(h, l, handler_map={tuple: HandlerTuple(ndivide=None)}, frameon=True,
-              framealpha=1, edgecolor="none"); ax.grid(alpha=.3); fig.tight_layout()
+    ax.legend(h, l, handler_map={tuple: HandlerTuple(ndivide=None)}, frameon=False); ax.grid(alpha=.3); fig.tight_layout()
     fig.savefig(f"{od}/transfer_sw.png"); plt.close(fig); print("wrote", f"{od}/transfer_sw.png")
 
     with open(f"{od}/transfer_summary.md", "w") as f:
