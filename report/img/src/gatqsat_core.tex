@@ -48,8 +48,8 @@
   \node[agg] (reu) at (\xvu,0.75) {$\rho^{e\to u}$};
   \node[rectangle, draw=black, very thick, fill=white, align=center,
         inner sep=3pt, minimum width=24mm, minimum height=13mm] (gat) at (\xa,\yv)
-       {$\displaystyle v_i^{+} = \Big(\big\|_k \sum_{j\in\mathcal N_i}\alpha^k_{ij}\,W_k v_j\Big) + \mathbf c$\\[1pt]
-        {\footnotesize $\alpha^k_{ij}$ from $v_i$, $v_j$, $e'_{ji}$}\\[-1pt]{\footnotesize $K = 3$ heads, then $1$}\\[-1pt]{\footnotesize ReLU after each, then LayerNorm}};
+       {$\displaystyle h_i^{+} = \Big(\big\|_k \sum_{j\in\mathcal N_i}\alpha^k_{ij}\,W_k h_j\Big) + \mathbf c$\\[1pt]
+        {\footnotesize $\alpha^k_{ij}$ from $h_i$, $h_j$, $e'_{ji}$}\\[-1pt]{\footnotesize $K = 3$ heads, then $1$}\\[-1pt]{\footnotesize ReLU after each, then LayerNorm}};
 
   % inputs and rails
   \node[left] (u) at (\xin,\yu) {$u$};

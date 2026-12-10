@@ -17,6 +17,7 @@ import os
 import statistics
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 import figstyle as fs
 import paper_numbers as pn
@@ -273,6 +274,16 @@ def fig_generalization(data, out):
                     ms=3.6 if model == "Graph-Q-SAT" else 2.6,
                     zorder=2 if model == "Graph-Q-SAT" else 2.5,
                     ls="--" if fam == "uf100-430" else "-", label=f"{model}, trained on {fam}")
+    # Table 3 of Kurin et al. (2020): Graph-Q-SAT trained on uf50-218, five
+    # runs, same cap and same reference (MiniSat with restarts)
+    kurin = {"mean": [1.51, 1.36, 1.40, 1.44, 1.02, 0.76, 0.67, 0.67],
+             "min": [1.25, 0.47, 0.31, 0.31, 0.32, 0.37, 0.44, 0.54],
+             "max": [1.65, 1.80, 2.06, 2.38, 1.87, 1.40, 1.36, 0.87]}
+    kn = nodes
+    gq = fs.model_color("Graph-Q-SAT")
+    ax.fill_between(kn, kurin["min"], kurin["max"], color=gq, alpha=0.13, lw=0, zorder=1)
+    ax.plot(kn, kurin["mean"], color=gq, lw=1.0, ls=":", marker="x", ms=3.2, zorder=1.5,
+            label="Graph-Q-SAT [Kurin et al.], uf50-218")
     ratio_axis(ax, 0.15, 3)
     ticks = [0.25, 0.5, 1, 2]
     ax.set_yticks(ticks); ax.set_yticklabels([f"{t:g}" for t in ticks]); ax.minorticks_off()
@@ -282,6 +293,37 @@ def fig_generalization(data, out):
     ax.grid(alpha=.3)
     leg = fig.legend(*ax.get_legend_handles_labels(), fontsize=7, ncol=2, loc="lower center",
                      bbox_to_anchor=(0.5, 0.01), handlelength=3.6, columnspacing=1.2)
+    fig.canvas.draw()
+    h = leg.get_window_extent().height / fig.bbox.height
+    fig.tight_layout(rect=(0, h + 0.01, 1, 1)); fig.savefig(out); plt.close(fig); print("wrote", out)
+
+
+def fig_cactus(out, cap=10):
+    """Running time on the two largest random families, drawn as in Figure 5 of
+    Kurin et al. (2020): the time summed over the instances solved, these sorted
+    by time, for MiniSat alone and for the four runs trained on satisfiable
+    random 3-SAT at a cap on the decisions of the model (each run on its own)."""
+    fig, axs = plt.subplots(1, 2, figsize=(fs.TEXT, 2.7), sharey=False)
+    for ax, d in zip(axs, pn.RAND_TIMED):
+        ms = pn.rand_times(None, None, d, 0)
+        ys = np.cumsum(sorted(ms))
+        ax.plot(range(1, len(ys) + 1), ys, color="black", lw=1.4, label="MiniSat alone", zorder=3)
+        for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
+            for r, (vv, tt) in pn.RUNS.items():
+                if vv != model or tt not in pn.SAT:
+                    continue
+                t = pn.rand_times(r, pn.NAME[model], d, cap)
+                ys = np.cumsum(sorted(t))
+                ax.plot(range(1, len(ys) + 1), ys, color=fs.model_color(model), lw=1.2,
+                        ls="--" if tt == "uf100-430" else "-", zorder=2,
+                        label=f"{model}, trained on {tt}")
+        ax.set_title(d, fontsize=9)
+        ax.set_xlabel("instances solved")
+        ax.set_xlim(0, 101); ax.set_ylim(0, None)
+        ax.grid(alpha=.3)
+    axs[0].set_ylabel(f"cumulative seconds (cap {cap})")
+    leg = fig.legend(*axs[0].get_legend_handles_labels(), fontsize=7, ncol=2, loc="lower center",
+                     bbox_to_anchor=(0.5, 0.01), handlelength=3.0, columnspacing=1.2)
     fig.canvas.draw()
     h = leg.get_window_extent().height / fig.bbox.height
     fig.tight_layout(rect=(0, h + 0.01, 1, 1)); fig.savefig(out); plt.close(fig); print("wrote", out)
@@ -327,6 +369,8 @@ def main():
     fig_curves(data, "random", RANDOM, "Trained & tested on uniform-random 3-SAT",
                f"{od}/random_indist.png")
     fig_generalization(data, f"{od}/generalization.png")
+    if os.path.isdir(os.path.join(pn.TIMES_ROOT, "rand10")):
+        fig_cactus(f"{od}/cactus.png")
     write_summary(data, f"{od}/summary.md")
 
 

@@ -41,12 +41,14 @@ def mean_over_runs(agg, model, dataset, cap, idx):
     """Mean over the runs of the per-run median (idx 0 the MRIR, 1 the seconds),
     with the runs and the baseline of paper_numbers.py: the five seeds of the coloring pair (PAIR_SEEDS, all evaluated at every
     cap), on the flat families, the runs trained on
-    satisfiable random 3-SAT on the random families."""
+    satisfiable random 3-SAT on the random families, the one trained on
+    RANDOM_TRAIN."""
     variant = TITLE[model]
     if dataset.startswith("flat"):
         return pn.group(variant, pn.COL, dataset, cap, "family", idx, runs=PAIR_SEEDS)
-    trained = (RANDOM_TRAIN,) if RANDOM_TRAIN else pn.SAT
-    return pn.group(variant, trained, dataset, cap, "family", idx)
+    # one run per training family: never a mean over runs of different families
+    assert RANDOM_TRAIN, "set RANDOM_TRAIN to the training family of the run"
+    return pn.group(variant, {RANDOM_TRAIN}, dataset, cap, "family", idx)
 
 
 def point(agg, model, dataset, cap, idx, ratio):
@@ -253,7 +255,6 @@ def main():
     UNSAT = [d for d in RANDOM if d.startswith("uuf")]
     flat_mrir = shared_ylim(agg, MODELS, FLAT, 0, ratio=True)
     flat_time = shared_ylim(agg, MODELS, FLAT, 1)
-    rand_mrir = shared_ylim(agg, MODELS, RANDOM, 0, ratio=True)
 
     plot_size(os.path.join(args.out_dir, "size.png"))
     for model in MODELS:

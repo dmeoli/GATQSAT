@@ -77,7 +77,10 @@ VARIANTS = list(NAME)
 
 # the colouring pair trained before the port (the first seed of each model)
 CURVE_RUNS = {"Dec08_08-39-57_e63e47f25457", "Dec09_12-16-16_d4e65e7af705"}
-COL, SAT, UNSAT = {"flat50-115"}, {"uf50-218", "uf100-430"}, {"uuf50-218", "uuf100-430"}
+COL = {"flat50-115"}
+# the training families of the runs on random formulas, to select those runs:
+# one run per model and family, never averaged across the families
+SAT, UNSAT = {"uf50-218", "uf100-430"}, {"uuf50-218", "uuf100-430"}
 RAND = ["uf50-218", "uf100-430", "uf250-1065",
         "uuf50-218", "uuf100-430", "uuf250-1065"]
 
@@ -239,16 +242,22 @@ def seconds(variant, cap, npass=1):
 RAND_TIMED = ("uf250-1065", "uuf250-1065")
 
 
-def rand_seconds(run, model, dataset, cap, npass=1):
-    """Median seconds per instance of a random-trained run (or, with run None,
-    of MiniSat alone) on a family of RAND_TIMED."""
-    d = os.path.join(TIMES_ROOT, "rand")
+def rand_times(run, model, dataset, cap, npass=1):
+    """Seconds per instance of a random-trained run (or, with run None, of
+    MiniSat alone) on a family of RAND_TIMED; the evaluations at cap 10 are in
+    rand10, where MiniSat alone ran next to the models."""
+    d = os.path.join(TIMES_ROOT, "rand10" if cap == 10 else "rand")
     p = (os.path.join(d, f"minisat/pass{npass}/{dataset}.tsv") if run is None else
          os.path.join(d, f"pass{npass}/{run}/{dataset}-{model}-max{cap}.tsv"))
     if not os.path.exists(p):
         return None
     with open(p) as f:
-        secs = [float(r["sec to solve"]) for r in csv.DictReader(f, delimiter="\t")]
+        return [float(r["sec to solve"]) for r in csv.DictReader(f, delimiter="\t")]
+
+
+def rand_seconds(run, model, dataset, cap, npass=1):
+    """Median of rand_times."""
+    secs = rand_times(run, model, dataset, cap, npass)
     return statistics.median(secs) if secs else None
 
 
@@ -355,19 +364,20 @@ def main():
             cells.append(f"{v[:10]:>10} {seeds(vals):>16} {fmt(group(v, COL, d, cap, b), 5)}")
         print(f"  {d:12s} " + " | ".join(cells))
 
-    print("\n§6.3 - trained on satisfiable random, tested on colouring")
-    print(f"  {'family':14s} {'Graph':>7} {'GAT':>7}")
+    # the runs trained on random formulas, one per model and training family:
+    # never averaged, since runs trained on different families are not replicas
+    tr = [t for t in ("uf50-218", "uf100-430", "uuf50-218", "uuf100-430")]
+    print("\n§6.3 - trained on satisfiable random, tested on colouring (one run per column)")
+    print(f"  {'family':14s} " + " ".join(f"{m[:5]+' '+t:>17}" for t in tr[:2] for m in ("Graph-Q-SAT", "GAT-Q-SAT")))
     for d in FLAT_ALL:
-        print(f"  {d:14s} {fmt(group('Graph-Q-SAT', SAT, d, cap, b),7)} "
-              f"{fmt(group('GAT-Q-SAT', SAT, d, cap, b),7)}")
+        print(f"  {d:14s} " + " ".join(fmt(group(m, {t}, d, cap, b), 17)
+                                       for t in tr[:2] for m in ("Graph-Q-SAT", "GAT-Q-SAT")))
 
-    print("\nTable 4 - trained on satisfiable random (control: trained on unsatisfiable)")
-    print(f"  {'family':14s} {'Graph':>7} {'GAT':>7} {'Graph*':>8} {'GAT*':>8}")
+    print("\nTable 4 - trained on random formulas (one run per column; uuf-trained as control)")
+    print(f"  {'family':14s} " + " ".join(f"{m[:5]+' '+t:>17}" for t in tr for m in ("Graph-Q-SAT", "GAT-Q-SAT")))
     for d in RAND:
-        print(f"  {d:14s} {fmt(group('Graph-Q-SAT', SAT, d, cap, b),7)} "
-              f"{fmt(group('GAT-Q-SAT', SAT, d, cap, b),7)} "
-              f"{fmt(group('Graph-Q-SAT', UNSAT, d, cap, b),8)} "
-              f"{fmt(group('GAT-Q-SAT', UNSAT, d, cap, b),8)}")
+        print(f"  {d:14s} " + " ".join(fmt(group(m, {t}, d, cap, b), 17)
+                                       for t in tr for m in ("Graph-Q-SAT", "GAT-Q-SAT")))
 
     print("\nTable 5 - flat200-479, colouring-trained, against the budget (mean over the seeds)")
     print(f"  {'model':22s} " + " ".join(f"{'cap '+str(c):>20}" for c in (50, 500, 1000)))

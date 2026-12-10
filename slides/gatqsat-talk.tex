@@ -181,10 +181,9 @@
   \end{center}
   \[
     \alpha^k_{ij} \propto \exp \mathrm{LeakyReLU}\big(\mathbf w_k^{\!\top}
-      [W_k v_i \,\|\, W_k v_j \,\|\, W^e_k e'_{ji}]\big)
+      [W_k h_i \,\|\, W_k h_j \,\|\, W^e_k e'_{ji}]\big)
   \]
-  ($k$ the head, the coefficients normalized by a softmax over $j \in \mathcal N_i$, $W_k$, $W^e_k$ linear maps of nodes and edges, $\mathbf w_k$ the attention vector, $e'_{ji}$ the embedding of the edge from $j$ to $i$, $\|$ concatenation; $\rho^{e\to v}$ the sum over the edges of a node, $\rho^{v\to u}$, $\rho^{e\to u}$ the means over all nodes and edges, $V^+$ the output of the attention layers, $\mathbf c$ a bias.) The coefficients depend on the current edge embeddings, which carry the polarity
-  and what the block has added to it. GAT-Q-SAT has 113\,256 parameters.
+  ($h_i$ the input of the layer at node $i$, i.e., $v_i'$ for the first, $k$ the head, the coefficients normalized by a softmax over $j \in \mathcal N_i$, $W_k$, $W^e_k$ linear maps of nodes and edges, $\mathbf w_k$ the attention vector, $e'_{ji}$ the embedding of the edge from $j$ to $i$, $\|$ concatenation; $\rho^{e\to v}$ the sum over the edges of a node, $\rho^{v\to u}$, $\rho^{e\to u}$ the means over all nodes and edges, $V^+$ the output of the attention layers, $\mathbf c$ a bias.) The coefficients depend on the polarity of the literal and on the embeddings of the edge and of its two ends. GAT-Q-SAT has 113\,256 parameters.
 \end{frame}
 
 % ==================================================================== controls
@@ -367,16 +366,16 @@
 \begin{frame}{Uniform random 3-SAT}
   \begin{columns}
     \begin{column}{0.5\textwidth}\centering
-      \includegraphics[width=\textwidth, height=\goldenpower{-1.1}\textheight,
+      \includegraphics[width=\textwidth, height=\goldenpower{-1.25}\textheight,
         keepaspectratio]{graphqsat_random.png}
     \end{column}
     \begin{column}{0.5\textwidth}\centering
-      \includegraphics[width=\textwidth, height=\goldenpower{-1.1}\textheight,
+      \includegraphics[width=\textwidth, height=\goldenpower{-1.25}\textheight,
         keepaspectratio]{gatqsat_random.png}
     \end{column}
   \end{columns}
   \vspace{1mm}
-  {\footnotesize Runs trained on \texttt{uf50-218}, unsatisfiable families dashed. At cap 500 Graph-Q-SAT is ahead on satisfiable formulas (by 0.13 to 0.94), GAT-Q-SAT on unsatisfiable ones at 50 and 100 variables (2.77 against 2.44, 2.80 against 2.31), level at 250. The runs trained on \texttt{uf100-430} (not shown) differ widely: 6.21 for Graph-Q-SAT at 250 variables, while GAT-Q-SAT failed on its training family (0.28).\par}
+  {\footnotesize Runs trained on \texttt{uf50-218}, unsatisfiable families dashed. At cap 500 Graph-Q-SAT is ahead on satisfiable formulas (by 0.13 to 0.94; Kurin et al.\ report 2.46, 3.94 and 3.91, mean of five runs, where ours has 2.17, 3.05 and 3.35), GAT-Q-SAT on unsatisfiable ones at 50 and 100 variables (2.77 against 2.44, 2.80 against 2.31), slightly behind at 250 (1.67 against 1.69). The runs trained on \texttt{uf100-430} (not shown) differ widely: 6.21 for Graph-Q-SAT at 250 variables, while GAT-Q-SAT failed on its training family (0.28).\par}
 \end{frame}
 
 \begin{frame}{Iterations and running time}
