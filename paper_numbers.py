@@ -233,6 +233,25 @@ def seconds(variant, cap, npass=1):
     return [by_run[r] for r, (v, t) in RUNS.items() if v == variant and r in by_run]
 
 
+# the running times of Table 6: the four runs trained on random 3-SAT on the
+# two largest random families, timed as those of Table 5 (results/times/rand,
+# pass1 and pass2, and MiniSat alone at cap 0 in minisat/pass<n>)
+RAND_TIMED = ("uf250-1065", "uuf250-1065")
+
+
+def rand_seconds(run, model, dataset, cap, npass=1):
+    """Median seconds per instance of a random-trained run (or, with run None,
+    of MiniSat alone) on a family of RAND_TIMED."""
+    d = os.path.join(TIMES_ROOT, "rand")
+    p = (os.path.join(d, f"minisat/pass{npass}/{dataset}.tsv") if run is None else
+         os.path.join(d, f"pass{npass}/{run}/{dataset}-{model}-max{cap}.tsv"))
+    if not os.path.exists(p):
+        return None
+    with open(p) as f:
+        secs = [float(r["sec to solve"]) for r in csv.DictReader(f, delimiter="\t")]
+    return statistics.median(secs) if secs else None
+
+
 def group_runs(variant, trained, dataset, cap, baseline, idx=0, runs=None):
     """Per-run medians (idx 0 the MRIR, 1 the seconds) of the runs of a group
     that have a log for this cell; runs, if given, restricts the group."""
@@ -255,12 +274,14 @@ def fmt(v, w=6, d=2):
 
 
 def latex(b, cap):
-    """The rows of the four tables of the note, as they are written in the
+    """The rows of the tables of the note, as they are written in the
     .tex, so that they are pasted and never copied by hand: Table 2 (per seed,
     in the order of RUNS, and the mean), Table 3
     (the coloring-trained variants, GAT-Q-SAT pool last), Table 4 (uniform random 3-SAT) and
     Table 5 (flat200-479 against the cap: median seconds, from results/times,
-    and MRIR, both as the mean over the five seeds)."""
+    and MRIR, both as the mean over the five seeds) and Table 6 (the
+    random-trained runs on uf250-1065 and uuf250-1065: median seconds,
+    from results/times/rand, run by run)."""
     tex = lambda v: f"{v:.2f}" if v is not None else "--"
     seed_runs = lambda v: [r for r, (var, t) in RUNS.items() if var == v and t in COL]
     print("% Table 2 (tab:numbers)")
@@ -295,6 +316,13 @@ def latex(b, cap):
             cells += [tex(statistics.fmean(s) if s else None),
                       tex(group(v, COL, "flat200-479", c, b))]
         print(f"{v:11s} & " + " & ".join(cells) + " \\\\")
+    print("% Table 6 (tab:randtime)")
+    for r, (v, t) in sorted(RUNS.items(), key=lambda x: (x[1][0] != "Graph-Q-SAT", x[1][1] != "uf50-218")):
+        if v in ("Graph-Q-SAT", "GAT-Q-SAT") and t in ("uf50-218", "uf100-430"):
+            secs = [rand_seconds(r, NAME[v], d, c) for d in RAND_TIMED for c in (50, 500, 1000)]
+            if None not in secs:
+                print(f"{v:11s} & \\code{{{t}}} & " + " & ".join(tex(x) for x in secs) + " \\\\")
+    print("MiniSat alone & " + " & ".join(tex(rand_seconds(None, None, d, 0)) for d in RAND_TIMED) + " \\\\")
 
 
 def main():
@@ -305,7 +333,7 @@ def main():
     ap.add_argument("--min-iters", type=int, default=0,
                     help="leave out the instances that MiniSat solves in fewer decisions")
     ap.add_argument("--latex", action="store_true",
-                    help="print the rows of the four tables of the note, in LaTeX")
+                    help="print the rows of the tables of the note, in LaTeX")
     ap.add_argument("--reeval-root", default=os.environ.get("OUT_ROOT"),
                     help="directory holding <run>/ subdirectories of re-evaluation logs")
     a = ap.parse_args()

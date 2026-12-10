@@ -103,7 +103,7 @@
 \end{frame}
 
 \begin{frame}{The branching heuristic of a CDCL solver}
-  \begin{itemize}\small
+  \begin{itemize}\footnotesize
     \item A CDCL solver (here MiniSat) repeatedly decides the value of a variable, propagates, and on a
           conflict learns a clause and backjumps; at intervals it may restart, i.e., undo all its decisions while keeping the learned clauses. The choice of the variable is left to a
           heuristic, usually VSIDS (Variable State Independent Decaying Sum), which ranks the variables by activity counters, increased for the variables involved in each conflict and periodically decayed.
@@ -132,7 +132,7 @@
   \href{https://arxiv.org/abs/1710.10903}{Veli\v{c}kovi\'c et al., \emph{Graph Attention Networks}}.}
 
 \begin{frame}{Branching as a decision process}
-  \begin{itemize}\small
+  \begin{itemize}\footnotesize
     \item The state is the formula simplified by the partial assignment, with the learned
           clauses; an action is an unassigned variable with a truth value; a step is one
           decision with the propagation and the conflicts (each with its analysis and backjump) it triggers.
@@ -397,7 +397,31 @@
     \item A decision of GAT-Q-SAT costs more, but at larger caps its median time, averaged over the seeds, is the lower of the
           two (by a factor of $1.5$ at cap 500 and of $2.1$ at cap 1000, the latter owing much to a Graph-Q-SAT seed; the seeds overlap, and the total time of GAT-Q-SAT is higher at cap 500), since it terminates in
           fewer decisions.
-    \item At caps 500 and 1000 the seeds take a median of 5.4 to 32.4 seconds per instance, MiniSat alone 0.0145 s: neither model is competitive in time, which motivates restricted heuristics and offline inference.
+    \item At caps 500 and 1000 the seeds take a median of 5.4 to 32.4 s per instance, MiniSat alone 0.0145 s.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Running time on random 3-SAT}
+  \begin{center}\footnotesize
+  \colorbox{lamalunga-canvas}{\begin{tabular}{ll@{\qquad}ccc@{\qquad}ccc}
+    \toprule
+     & & \multicolumn{3}{c}{\texttt{uf250-1065}} & \multicolumn{3}{c}{\texttt{uuf250-1065}} \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-8}
+    model & trained on & 50 & 500 & 1000 & 50 & 500 & 1000 \\
+    \midrule
+    Graph-Q-SAT & \texttt{uf50-218} & 1.57 & 13.15 & 26.53 & 3.61 & 15.29 & 28.90 \\
+     & \texttt{uf100-430} & 1.54 & 8.59 & 17.64 & 6.64 & 14.42 & 26.60 \\
+    GAT-Q-SAT & \texttt{uf50-218} & 2.63 & 23.48 & 45.53 & 4.46 & 24.44 & 46.74 \\
+     & \texttt{uf100-430} & 3.73 & 26.27 & 50.06 & 5.85 & 28.82 & 47.81 \\
+    \midrule
+    \multicolumn{2}{l}{MiniSat alone} & \multicolumn{3}{c}{1.24} & \multicolumn{3}{c}{3.87} \\
+    \bottomrule
+  \end{tabular}}\\[1mm]
+  {\scriptsize median seconds per instance at caps 50, 500 and 1000 (one CPU core, repeats within 1.3\%), one run per training family, not averaged}
+  \end{center}
+  \begin{itemize}\small
+    \item The runs take 0.93 to 3.0 times as long as MiniSat alone at cap 50 and 6.9 to 40 times at cap 1000; the Graph-Q-SAT run trained on \texttt{uf100-430}, with MRIR 6.4 (vs MiniSat without restarts) on \texttt{uf250-1065} at cap 50, still takes 1.24 times as long.
+    \item Except one median 7\% lower (Graph-Q-SAT trained on \texttt{uf50-218}, \texttt{uuf250-1065}, cap 50), neither model is competitive in time, which motivates restricted heuristics and offline inference.
   \end{itemize}
 \end{frame}
 
@@ -418,7 +442,7 @@
   \begin{itemize}
     \item Five seeds per main model on coloring are probably not enough for differences of 0.1 to 0.3
           near the training size, where the seeds overlap; on random formulas there is one run per training family.
-    \item Neither model is competitive with MiniSat in time on \texttt{flat200-479}.
+    \item Neither model is competitive with MiniSat in time on \texttt{flat200-479}, and on the largest random families only one median of 24 is below that of MiniSat alone (7\%, on \texttt{uuf250-1065} at cap 50).
     \item Seven of the thirteen SATLIB families of the panel have fewer than 10 instances, and the largest SATLIB instances (e.g., bounded model checking) are beyond the size I could evaluate.
       \item Graph-Q-SAT deep separates the depth from the attention only for layers like those of GAT-Q-SAT, in which the edge embeddings enter only through the attention coefficients.
   \end{itemize}
