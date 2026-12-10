@@ -298,32 +298,36 @@ def fig_generalization(data, out):
     fig.tight_layout(rect=(0, h + 0.01, 1, 1)); fig.savefig(out); plt.close(fig); print("wrote", out)
 
 
-def fig_cactus(out, cap=10):
+def fig_cactus(out, caps=(10, 50)):
     """Running time on the two largest random families, drawn as in Figure 5 of
     Kurin et al. (2020): the time summed over the instances solved, these sorted
     by time, for MiniSat alone and for the four runs trained on satisfiable
-    random 3-SAT at a cap on the decisions of the model (each run on its own)."""
-    fig, axs = plt.subplots(1, 2, figsize=(fs.TEXT, 2.7), sharey=False)
-    for ax, d in zip(axs, pn.RAND_TIMED):
-        ms = pn.rand_times(None, None, d, 0)
-        ys = np.cumsum(sorted(ms))
-        ax.plot(range(1, len(ys) + 1), ys, color="black", lw=1.4, label="MiniSat alone", zorder=3)
-        for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
-            for r, (vv, tt) in pn.RUNS.items():
-                if vv != model or tt not in pn.SAT:
-                    continue
-                t = pn.rand_times(r, pn.NAME[model], d, cap)
-                ys = np.cumsum(sorted(t))
-                ax.plot(range(1, len(ys) + 1), ys, color=fs.model_color(model), lw=1.2,
-                        ls="--" if tt == "uf100-430" else "-", zorder=2,
-                        label=f"{model}, trained on {tt}")
-        ax.set_title(d, fontsize=9)
+    random 3-SAT (each run on its own), one row per cap on the decisions of the
+    model."""
+    fig, axs = plt.subplots(len(caps), 2, figsize=(fs.TEXT, 2.2 * len(caps) + 0.6),
+                            squeeze=False)
+    for row, cap in zip(axs, caps):
+        for ax, d in zip(row, pn.RAND_TIMED):
+            ys = np.cumsum(sorted(pn.rand_times(None, None, d, 0)))
+            ax.plot(range(1, len(ys) + 1), ys, color="black", lw=1.4, label="MiniSat alone",
+                    zorder=3)
+            for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
+                for r, (vv, tt) in pn.RUNS.items():
+                    if vv != model or tt not in pn.SAT:
+                        continue
+                    ys = np.cumsum(sorted(pn.rand_times(r, pn.NAME[model], d, cap)))
+                    ax.plot(range(1, len(ys) + 1), ys, color=fs.model_color(model), lw=1.2,
+                            ls="--" if tt == "uf100-430" else "-", zorder=2,
+                            label=f"{model}, trained on {tt}")
+            ax.set_title(f"{d}, cap {cap}", fontsize=9)
+            ax.set_xlim(0, 101); ax.set_ylim(0, None)
+            ax.grid(alpha=.3)
+        row[0].set_ylabel("cumulative seconds")
+    for ax in axs[-1]:
         ax.set_xlabel("instances solved")
-        ax.set_xlim(0, 101); ax.set_ylim(0, None)
-        ax.grid(alpha=.3)
-    axs[0].set_ylabel(f"cumulative seconds (cap {cap})")
-    leg = fig.legend(*axs[0].get_legend_handles_labels(), fontsize=7, ncol=2, loc="lower center",
-                     bbox_to_anchor=(0.5, 0.01), handlelength=3.0, columnspacing=1.2)
+    leg = fig.legend(*axs[0][0].get_legend_handles_labels(), fontsize=7, ncol=2,
+                     loc="lower center", bbox_to_anchor=(0.5, 0.01), handlelength=3.0,
+                     columnspacing=1.2)
     fig.canvas.draw()
     h = leg.get_window_extent().height / fig.bbox.height
     fig.tight_layout(rect=(0, h + 0.01, 1, 1)); fig.savefig(out); plt.close(fig); print("wrote", out)
@@ -371,6 +375,7 @@ def main():
     fig_generalization(data, f"{od}/generalization.png")
     if os.path.isdir(os.path.join(pn.TIMES_ROOT, "rand10")):
         fig_cactus(f"{od}/cactus.png")
+        fig_cactus(f"{od}/cactus10.png", caps=(10,))  # the slides
     write_summary(data, f"{od}/summary.md")
 
 

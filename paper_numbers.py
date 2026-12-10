@@ -238,6 +238,7 @@ def seconds(variant, cap, npass=1):
 
 # the running times of Table 6: the four runs trained on random 3-SAT on the
 # two largest random families, timed as those of Table 5 (results/times/rand,
+# and rand10 for cap 10, with 10 jobs in parallel instead of 24;
 # pass1 and pass2, and MiniSat alone at cap 0 in minisat/pass<n>)
 RAND_TIMED = ("uf250-1065", "uuf250-1065")
 
@@ -328,7 +329,7 @@ def latex(b, cap):
     print("% Table 6 (tab:randtime)")
     for r, (v, t) in sorted(RUNS.items(), key=lambda x: (x[1][0] != "Graph-Q-SAT", x[1][1] != "uf50-218")):
         if v in ("Graph-Q-SAT", "GAT-Q-SAT") and t in ("uf50-218", "uf100-430"):
-            secs = [rand_seconds(r, NAME[v], d, c) for d in RAND_TIMED for c in (50, 500, 1000)]
+            secs = [rand_seconds(r, NAME[v], d, c) for d in RAND_TIMED for c in (10, 50, 500, 1000)]
             if None not in secs:
                 print(f"{v:11s} & \\code{{{t}}} & " + " & ".join(tex(x) for x in secs) + " \\\\")
     print("MiniSat alone & " + " & ".join(tex(rand_seconds(None, None, d, 0)) for d in RAND_TIMED) + " \\\\")

@@ -402,26 +402,33 @@
 
 \begin{frame}{Running time on random 3-SAT}
   \begin{center}\footnotesize
-  \colorbox{lamalunga-canvas}{\begin{tabular}{ll@{\qquad}ccc@{\qquad}ccc}
+  \colorbox{lamalunga-canvas}{\begin{tabular}{ll@{\quad}cccc@{\quad}cccc}
     \toprule
-     & & \multicolumn{3}{c}{\texttt{uf250-1065}} & \multicolumn{3}{c}{\texttt{uuf250-1065}} \\
-    \cmidrule(lr){3-5}\cmidrule(lr){6-8}
-    model & trained on & 50 & 500 & 1000 & 50 & 500 & 1000 \\
+     & & \multicolumn{4}{c}{\texttt{uf250-1065}} & \multicolumn{4}{c}{\texttt{uuf250-1065}} \\
+    \cmidrule(lr){3-6}\cmidrule(lr){7-10}
+    model & trained on & 10 & 50 & 500 & 1000 & 10 & 50 & 500 & 1000 \\
     \midrule
-    Graph-Q-SAT & \texttt{uf50-218} & 1.57 & 13.15 & 26.53 & 3.61 & 15.29 & 28.90 \\
-     & \texttt{uf100-430} & 1.54 & 8.59 & 17.64 & 6.64 & 14.42 & 26.60 \\
-    GAT-Q-SAT & \texttt{uf50-218} & 2.63 & 23.48 & 45.53 & 4.46 & 24.44 & 46.74 \\
-     & \texttt{uf100-430} & 3.73 & 26.27 & 50.06 & 5.85 & 28.82 & 47.81 \\
+    Graph-Q-SAT & \texttt{uf50-218} & 0.71 & 1.57 & 13.15 & 26.53 & 2.62 & 3.61 & 15.29 & 28.90 \\
+     & \texttt{uf100-430} & 0.75 & 1.54 & 8.59 & 17.64 & 5.46 & 6.64 & 14.42 & 26.60 \\
+    GAT-Q-SAT & \texttt{uf50-218} & 1.00 & 2.63 & 23.48 & 45.53 & 2.83 & 4.46 & 24.44 & 46.74 \\
+     & \texttt{uf100-430} & 1.83 & 3.73 & 26.27 & 50.06 & 3.73 & 5.85 & 28.82 & 47.81 \\
     \midrule
-    \multicolumn{2}{l}{MiniSat alone} & \multicolumn{3}{c}{1.24} & \multicolumn{3}{c}{3.87} \\
+    \multicolumn{2}{l}{MiniSat alone} & \multicolumn{4}{c}{1.24} & \multicolumn{4}{c}{3.87} \\
     \bottomrule
   \end{tabular}}\\[1mm]
-  {\scriptsize median seconds per instance at caps 50, 500 and 1000 (one CPU core, repeats within 1.3\%), one run per training family, not averaged}
+  {\scriptsize median seconds per instance at caps 10 to 1000 (one CPU core), one run per training family, not averaged}
   \end{center}
   \begin{itemize}\small
-    \item The runs take 0.93 to 3.0 times as long as MiniSat alone at cap 50 and 6.9 to 40 times at cap 1000; the Graph-Q-SAT run trained on \texttt{uf100-430}, with MRIR 6.4 (vs MiniSat without restarts) on \texttt{uf250-1065} at cap 50, still takes 1.24 times as long.
-    \item Except one median 7\% lower (Graph-Q-SAT trained on \texttt{uf50-218}, \texttt{uuf250-1065}, cap 50), neither model is competitive in time, which motivates restricted heuristics and offline inference.
+    \item At cap 10, the cap of the timings of Kurin et al., six of the eight medians are below MiniSat alone (0.57 to 0.97 times); the other two are the evaluations with MRIR below 1 at that cap.
+    \item At caps 50 to 1000 the runs take 0.93 to 40 times as long, with one median 7\% lower (Graph-Q-SAT trained on \texttt{uf50-218}, \texttt{uuf250-1065}, cap 50).
   \end{itemize}
+\end{frame}
+
+\begin{frame}{Running time on random 3-SAT: cap 10}
+  \centering
+  \includegraphics[width=\textwidth, height=\goldenpower{-0.95}\textheight,
+    keepaspectratio]{cactus10.png}\\[1mm]
+  {\footnotesize\raggedright Time summed over the instances solved at cap 10, as in Figure 5 of Kurin et al.: three of the four runs end below MiniSat alone (black) on each family (at cap 50 only Graph-Q-SAT trained on \texttt{uf50-218}, on \texttt{uuf250-1065}).\par}
 \end{frame}
 
 % ==================================================================== conclusions
@@ -441,7 +448,7 @@
   \begin{itemize}
     \item Five seeds per main model on coloring are probably not enough for differences of 0.1 to 0.3
           near the training size, where the seeds overlap; on random formulas there is one run per training family.
-    \item Neither model is competitive with MiniSat in time on \texttt{flat200-479}, and on the largest random families only one median of 24 is below that of MiniSat alone (7\%, on \texttt{uuf250-1065} at cap 50).
+    \item Neither model is competitive with MiniSat in time on \texttt{flat200-479}, and on the largest random families only one median of 24 at caps 50 to 1000 is below that of MiniSat alone; at cap 10 six of eight are.
     \item Seven of the thirteen SATLIB families of the panel have fewer than 10 instances, and the largest SATLIB instances (e.g., bounded model checking) are beyond the size I could evaluate.
       \item Graph-Q-SAT deep separates the depth from the attention only for layers like those of GAT-Q-SAT, in which the edge embeddings enter only through the attention coefficients.
   \end{itemize}
