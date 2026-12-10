@@ -426,9 +426,9 @@
 
 \begin{frame}{Running time on random 3-SAT: cap 10}
   \centering
-  \includegraphics[width=\textwidth, height=\goldenpower{-0.95}\textheight,
+  \includegraphics[width=\textwidth, height=\goldenpower{-1}\textheight,
     keepaspectratio]{cactus10.png}\\[1mm]
-  {\footnotesize\raggedright Time summed over the instances solved at cap 10, as in Figure 5 of Kurin et al.: three of the four runs end below MiniSat alone (black) on each family (at cap 50 only Graph-Q-SAT trained on \texttt{uf50-218}, on \texttt{uuf250-1065}).\par}
+  {\footnotesize\raggedright Time summed over the instances solved at cap 10, as in Figure 5 of Kurin et al.: three of the four runs take less time in total than MiniSat alone (black) on each family (at cap 50 only Graph-Q-SAT trained on \texttt{uf50-218}, on \texttt{uuf250-1065}).\par}
 \end{frame}
 
 % ==================================================================== conclusions
@@ -439,7 +439,7 @@
           of the sum was worse than Graph-Q-SAT on every coloring family, and attention in the pooling did not add to the gain (without its weak seed, GAT-Q-SAT pool was ahead of GAT-Q-SAT on one family only).
     \item Trained and tested on satisfiable random 3-SAT, Graph-Q-SAT was ahead, but between the runs trained on \texttt{uf50-218} by only $0.13$ and $0.16$ at 50 and 100 variables; on the unsatisfiable formulas GAT-Q-SAT was ahead between these runs at 50 and 100 variables (one run per training family, one GAT-Q-SAT run failed).
     \item Under a change of domain the evidence is mixed. GAT-Q-SAT was ahead from random formulas to coloring (with either training family), from coloring to random formulas (in the mean over the seeds; between the pre-port runs each was ahead on two of the six families) and on eight of the eleven SATLIB families other than \texttt{dubois} and \texttt{pret} (the seeds overlap on all of them), but not on the small-world graphs closest to random ones.
-      \item Taken together, the attention layers seem to make the learned heuristic degrade less with the size
+      \item Taken together, these results suggest that the attention layers make the learned heuristic degrade less with the size
           of the coloring instances (at least with a single training size).
   \end{itemize}
 \end{frame}
