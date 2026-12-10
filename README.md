@@ -31,7 +31,7 @@ of the added depth.
 | `results/times/` | the timed evaluations that give the seconds of Tables 5 and 6 (one CPU core each), both runs (`pass1/`, `pass2/`), and MiniSat alone at cap 0 (`minisat/`); those of Table 6 and Figure 10 (the runs trained on random 3-SAT, on `uf250-1065` and `uuf250-1065`) are in `rand/`, and at cap 10, with MiniSat alone run next to the models, in `rand10/` |
 | `report/` | the note (`latexmk -pdf gatqsat.tex`) and its figures |
 | `notebooks/gatqsat.ipynb` | the trainings and the evaluations of the coloring-trained runs of the note on Colab in one *Run all* (the runs on random formulas are those trained before the port, in `runs/`), which resumes from what is already on Drive |
-| `slides/` | the talk on the note |
+| `slides/` | the talk on the note, whose frames (`slides/frames/`) are also those of the slides of [NeuroSAT](https://github.com/dmeoli/NeuroSAT) |
 
 ## The port
 
@@ -84,9 +84,9 @@ python paper_numbers.py --latex                    # the rows of Tables 2 to 5 o
 
 # the figures of the note from the logs in runs/ (the scripts also write a few
 # figures that the note does not use)
-python make_plots.py --out-dir report/img
-PAPER_IMG_DIR=report/img python paper_analysis.py
-PAPER_IMG_DIR=report/img python transfer_study.py --plot-only
+python make_plots.py
+python paper_analysis.py
+python transfer_study.py --plot-only
 # the evaluations of the transfer study (OUT_ROOT: where to write their logs)
 OUT_ROOT=<logs> CKPT_ROOT=<checkpoints> python transfer_study.py
 ```

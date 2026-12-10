@@ -1,0 +1,35 @@
+% ---------------------------------------------------------------------------
+% frames/problem.tex: the satisfiability problem and the branching heuristic
+% input by gatqsat-talk.tex and by the slides of neuroSAT
+% ---------------------------------------------------------------------------
+
+\begin{frame}{The satisfiability problem}
+  \begin{itemize}
+    \item A formula in conjunctive normal form is a conjunction of clauses, and each clause is
+          a disjunction of literals, i.e., of Boolean variables or of their negations:
+          \[
+            (x_1 \lor \lnot x_2) \land (x_2 \lor x_3) \land (\lnot x_1 \lor \lnot x_3)
+          \]
+    \item The formula is satisfiable if some assignment of the variables makes every clause
+          true (here $x_1 = 1$, $x_2 = 1$, $x_3 = 0$), and unsatisfiable otherwise.
+    \item Deciding which is the case is NP-complete; Conflict-Driven Clause Learning (CDCL) solvers are nonetheless used on
+          industrial formulas (hardware and software verification, planning, scheduling).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The branching heuristic of a CDCL solver}
+  \begin{itemize}\footnotesize
+    \item A CDCL solver (here MiniSat) repeatedly decides the value of a variable, propagates, and on a
+          conflict learns a clause and backjumps; at intervals it may restart, i.e., undo all its decisions while keeping the learned clauses. The choice of the variable is left to a
+          heuristic, usually VSIDS (Variable State Independent Decaying Sum), which ranks the variables by activity counters, increased for the variables involved in each conflict and periodically decayed.
+    \item The counters usually carry little information at the start of the search, and a poor
+          decision may make the search longer but cannot make the answer wrong: the heuristic is
+          (arguably) a natural place for a learned policy.
+    \item Graph-Q-SAT (Kurin et al., 2020) learns it by Deep Q-Learning on the bipartite
+          graph of the formula, and sums the messages of all the neighbors of a node with the
+          same weight.
+    \item GAT-Q-SAT adds graph attention to its core block; the question is where
+          weighting the neighbors helps, and whether the gain comes from the attention, from the added parameters or
+          from the added depth.
+  \end{itemize}
+\end{frame}

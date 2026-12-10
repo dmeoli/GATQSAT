@@ -363,7 +363,7 @@ def main():
     ap.add_argument("--reeval-root", default=os.environ.get("OUT_ROOT"))
     pn.REEVAL_ROOT = ap.parse_args().reeval_root
     data = None
-    od = os.environ.get("PAPER_IMG_DIR", "../img/paper")
+    od = os.environ.get("PAPER_IMG_DIR", "report/img")
     os.makedirs(od, exist_ok=True)
     fig_train_test(data, f"{od}/train_test.png")
     fig_time(data, f"{od}/time.png")

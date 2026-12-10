@@ -1,0 +1,86 @@
+% ---------------------------------------------------------------------------
+% frames/method.tex: Graph-Q-SAT, GAT-Q-SAT and the three controls
+% input by gatqsat-talk.tex and by the slides of neuroSAT
+% ---------------------------------------------------------------------------
+
+\begin{frame}{Branching as a decision process}
+  \begin{itemize}\footnotesize
+    \item The state is the formula simplified by the partial assignment, with the learned
+          clauses; an action is an unassigned variable with a truth value; a step is one
+          decision with the propagation and the conflicts (each with its analysis and backjump) it triggers.
+    \item The reward is $-0.1$ at each non-terminal step and $0$ at termination, so that, of two
+          episodes that the model ends, the shorter has the larger return.
+    \item DQN (Deep Q-Network) approximates
+          $Q^\star(s,a) = \mathbb E\big[r + \gamma \max_{a'} Q^\star(s',a') \,\big|\, s,a\big]$ ($s$ the state, $a$ the action, $r$ the reward, $s'$ the next state, $\gamma$ the discount)
+          with a target network (a periodic copy of the weights, for the target) and minibatches drawn uniformly from a replay buffer, and the heuristic is
+          $\pi(s) = \arg\max_a Q_\theta(s,a)$, $Q_\theta$ the network with weights $\theta$.
+    \item The number of actions changes along an episode and the state is defined up to
+          a permutation of variables and clauses: hence a graph network, which scores each
+          variable node and applies to formulas of any size.
+  \end{itemize}
+  {\footnotesize\color{lamalunga-ink}Configuration of Kurin et al.: Adam with learning rate $2\cdot10^{-5}$,
+  $\gamma=0.99$, buffer of 20000 transitions, minibatches of 64, 50000 updates, at most 500 decisions of
+  the model per episode (the cap).\par}
+\end{frame}
+
+% ==================================================================== Graph-Q-SAT
+\begin{frame}{Graph-Q-SAT}
+  Nodes: the unassigned variables and the clauses (original and learned) not yet satisfied; edges: the occurrences,
+  with the polarity. A core block, applied $M=4$ times with shared weights, updates the
+  edges $e_{ij}$, the nodes $v_i$ and the global attribute $u$, one vector for the whole graph ($\mathcal N_i$ the neighbors of $i$, $\bar e'$, $\bar v'$ the means of the updated edges and nodes):
+  \[
+    e_{ij}' = \phi^e(e_{ij}, v_i, v_j, u), \qquad
+    v_i' = \phi^v\big(\textstyle\sum_{j\in\mathcal N_i} e_{ij}', v_i, u\big), \qquad
+    u' = \phi^u(\bar e', \bar v', u)
+  \]
+  $\phi^e$, $\phi^v$, $\phi^u$ are perceptrons with one hidden layer of 64 units. The sum gives the same weight to all the clauses of a variable. The network has 71\,144 parameters.
+\end{frame}
+
+\begin{frame}{Graph-Q-SAT: encode, process, decode}
+  \begin{center}
+    \includegraphics[width=0.76\textwidth]{gqsat_epd.pdf}
+  \end{center}
+  \footnotesize
+  The core is applied $M$ times to the encoded graph concatenated with the latent one, $G_{\rm lat}$,
+  which starts at zero; encoder and decoder update each element alone (with their own $\phi$, not those of the core; $V$, $E$ the node and edge embeddings, primes after the update, $G$ the graph of the state, $G_{\rm enc}$ the encoded graph, $x$ a variable, $b$ its truth value, $\|$ concatenation).
+\end{frame}
+
+% ==================================================================== GAT-Q-SAT
+\begin{frame}{GAT-Q-SAT}
+  \footnotesize
+  \begin{center}
+    \includegraphics[width=0.8\textwidth]{gatqsat_core.pdf}
+  \end{center}
+  \[
+    \alpha^k_{ij} \propto \exp \mathrm{LeakyReLU}\big(\mathbf w_k^{\!\top}
+      [W_k h_i \,\|\, W_k h_j \,\|\, W^e_k e'_{ji}]\big)
+  \]
+  ($h_i$ the input of the layer at node $i$, i.e., $v_i'$ for the first, $k$ the head, the coefficients normalized by a softmax over $j \in \mathcal N_i$, $W_k$, $W^e_k$ linear maps of nodes and edges, $\mathbf w_k$ the attention vector, $e'_{ji}$ the embedding of the edge from $j$ to $i$, $\|$ concatenation; $\rho^{e\to v}$ the sum over the edges of a node, $\rho^{v\to u}$, $\rho^{e\to u}$ the means over all nodes and edges, $V^+$ the output of the attention layers, $\mathbf c$ a bias.) The coefficients depend on the polarity of the literal and on the embeddings of the edge and of its two ends. GAT-Q-SAT has 113\,256 parameters.
+\end{frame}
+
+% ==================================================================== controls
+\begin{frame}{Attention, capacity or depth: the three controls}
+  \small
+  A gain of GAT-Q-SAT may be due to the attention, to the larger network, or to the two
+  further message-passing steps that its layers add in each pass of the core block. Three more models, same configuration:
+  \begin{itemize}
+    \item Graph-Q-SAT wide: hidden layers of 104 units in place of 64 (the capacity of GAT-Q-SAT).
+    \item Graph-Q-SAT deep: GAT-Q-SAT with all the attention coefficients equal to 1, i.e., two
+          more sum-aggregating layers, the depth of GAT-Q-SAT with no attention.
+    \item Attention aggregation: the sum replaced by a mean weighted by attention (3 heads,
+          averaged), at about the capacity of Graph-Q-SAT.
+  \end{itemize}
+  GAT-Q-SAT pool, meant as a possible improvement, is GAT-Q-SAT with attention (3 heads,
+  averaged) in place of the means pooling nodes and edges into the global attribute.
+  \vspace{-6pt}\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+  \colorbox{lamalunga-canvas}{\begin{tabular}{lcccccc}
+    \toprule
+     & & Graph-Q-SAT & Graph-Q-SAT & attention & & GAT-Q-SAT \\
+     & Graph-Q-SAT & wide & deep & aggregation & GAT-Q-SAT & pool \\
+    \midrule
+    parameters & 71\,144 & 113\,504 & 96\,104 & 71\,627 & 113\,256 & 114\,222 \\
+    training seeds & 5 & 2 & 5 & 2 & 5 & 3 \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+\end{frame}

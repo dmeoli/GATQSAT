@@ -15,7 +15,7 @@ against the stronger of the two MiniSat runs on each family, and averaged over
 the seeds.
 
 Produces transfer.png, transfer_sw.png and transfer_summary.md under
-PAPER_IMG_DIR (../img/paper by default). Run from the GATQSAT root:
+PAPER_IMG_DIR (report/img by default). Run from the GATQSAT root:
     python3 transfer_study.py [--plot-only]
 On Colab:
     OUT_ROOT=<Drive>/transfer_logs CKPT_ROOT=<Drive> PAPER_IMG_DIR=<Drive>/transfer \
@@ -193,7 +193,7 @@ def main():
                         run_eval(run, variant, name)
 
     variants = [v for v in MAIN + CONTROLS + EXTENSIONS if any(mrir(v, n)[0] for n in names)]
-    od = os.environ.get("PAPER_IMG_DIR", "../img/paper")
+    od = os.environ.get("PAPER_IMG_DIR", "report/img")
     os.makedirs(od, exist_ok=True)
 
     # the structured families: bars from parity on a log2 axis

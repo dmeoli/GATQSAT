@@ -4,7 +4,7 @@ seconds against the number of model decisions (the cap), one line per dataset,
 for each model, on the graph-coloring and on the random families.
 
 The logs, the runs and the baseline are those of paper_numbers.py. Outputs PNGs
-under ../img/ (pure matplotlib/stdlib). Run from the GATQSAT root:
+under report/img/ (pure matplotlib/stdlib). Run from the GATQSAT root:
 
     python3 make_plots.py [--reeval-root DIR] [--out-dir DIR]
 """
@@ -245,7 +245,7 @@ def main():
     global RANDOM_TRAIN
     ap = argparse.ArgumentParser()
     ap.add_argument("--reeval-root", default=os.environ.get("OUT_ROOT"))
-    ap.add_argument("--out-dir", default="../img")
+    ap.add_argument("--out-dir", default="report/img")
     args = ap.parse_args()
     pn.REEVAL_ROOT = args.reeval_root
     agg = None

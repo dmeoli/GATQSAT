@@ -1,0 +1,41 @@
+% ---------------------------------------------------------------------------
+% frames/setup.tex: the port and the measure
+% input by gatqsat-talk.tex and by the slides of neuroSAT
+% ---------------------------------------------------------------------------
+
+\begin{frame}{The port, and a test of what it computes}
+  \begin{itemize}\footnotesize
+    \item The original code needs PyTorch~1.1 and the 2020 releases of PyTorch Geometric and of its compiled extensions, which can no longer be installed together: I ported it to the current releases.
+    \item The aggregations come from \texttt{torch\_geometric.utils.scatter}, and the
+          checkpoints trained before the port load with no loss (the attention layers stored
+          their linear map twice, in equal copies).
+    \item Re-evaluated on the new stack (one evaluation: one checkpoint on one family at one cap), the checkpoints trained before the port give the same multiset of ratios (iterations of MiniSat without restarts over those of the model) in 233 of 344 evaluations, and a median of the ratios less than $0.08$ from the original in the other 111. Only multisets can be compared, since the old logs do not record the instance of each ratio.
+    \item To test training as well, I retrained both models on coloring with four new seeds each (the fifth being the one trained before the port): for each model the seed trained before the port is within the range of the four retrained ones on six of the eight coloring families, below it on two.
+    \item Tested on random 3-SAT, the pre-port coloring seed of Graph-Q-SAT is above its four retrained ones on all six families, that of GAT-Q-SAT is among the two lowest of its five on five of them: with one pre-port run per model, part of the difference between the pre-port seed and the retrained ones may be due to the port.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The measure and the reference solver}
+  \begin{columns}[t]
+    \begin{column}{0.5\textwidth}\small
+      \[
+        \mathrm{MRIR}=\operatorname{median}
+        \frac{\#\text{iterations of MiniSat}}
+             {\#\text{iterations of the model}}
+      \]
+      MRIR is the Median Relative Iteration Reduction, the median being over the instances of a family; above 1 (parity) the model takes fewer iterations than MiniSat on at least half of the instances. An iteration is a decision, of the model or of
+      VSIDS, which takes over after the cap ($500$ unless stated otherwise).
+      \begin{itemize}
+        \item The model drives MiniSat without restarts.
+        \item 100 test instances per coloring and random family (101 on \texttt{flat150-360}).
+              \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}\small
+      \begin{itemize}
+        \item The reference is the MiniSat that takes fewer iterations in total on the family: with restarts on coloring (up to 26\% fewer iterations than without, equal totals on the three smallest), without on random 3-SAT (with restarts, 2.2 and 2.9 times as many at 250 variables).
+        \item On \texttt{uuf100-430} the run without restarts is kept (with restarts it takes 6\% fewer iterations), so that all the random families have the same reference.
+        \item \texttt{flat}$n$-$m$: 3-coloring, $n$ nodes and $m$ edges; \texttt{uf}/\texttt{uuf}$n$-$m$: satisfiable/unsatisfiable random 3-SAT, $n$ variables and $m$ clauses.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
