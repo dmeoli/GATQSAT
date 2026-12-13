@@ -92,9 +92,9 @@ def fig_train_test(data, out):
     cap = 500
     gat, graph = [], []
     for train, dss, _ in regimes:
-        # the bar of a random group is the run trained on uf50-218 alone: the
-        # two random runs of a model are trained on different families, hence
-        # they are not replicas and are not averaged
+        # the bar of a random group is the mean of the seeds trained on
+        # uf50-218: those trained on uf100-430 are not replicas of them, and
+        # are drawn as marks only
         g = [pn.group("GAT-Q-SAT", BAR[train], d, cap, BASELINE) for d in dss]
         h = [pn.group("Graph-Q-SAT", BAR[train], d, cap, BASELINE) for d in dss]
         gat.append(statistics.fmean([x for x in g if x is not None]))
@@ -107,9 +107,9 @@ def fig_train_test(data, out):
         # each run as a dot (its mean over the families of the bar), so that
         # the spread of the seeds is seen next to their mean
         for xi, (train, dss, _), v in zip(xs, regimes, vals):
-            # the seeds of the bar on coloring; beside a random bar, the run
-            # trained on uf100-430 (that on uf50-218 is the bar itself)
-            marks = TRAIN[train] if train == "coloring" else {"uf100-430"}
+            # the seeds of the bar, and beside a random bar also those
+            # trained on uf100-430 (triangles)
+            marks = TRAIN[train]
             runs = [r for r, (vv, tt) in pn.RUNS.items() if vv == m and tt in marks]
             per = []
             for r in runs:
@@ -152,7 +152,7 @@ def fig_train_test(data, out):
                 ax.text(tx, v * 1.04 if v >= 1 else v / 1.04,
                         f"{v:.2f}", ha=ha, va="bottom" if v >= 1 else "top",
                         fontsize=6.5)
-    ratio_axis(ax, 0.25, 4)
+    ratio_axis(ax, 0.15, 4)
     ax.set_xticks(list(x)); ax.set_xticklabels([r[2] for r in regimes], fontsize=7)
     ax.set_xlabel("training domain → test domain")
     ax.set_ylabel("MRIR (cap 500, log scale)")
@@ -166,8 +166,8 @@ def fig_train_test(data, out):
                      for m in ("Graph-Q-SAT", "GAT-Q-SAT"))
     hs = [Patch(facecolor=fs.model_color(m), edgecolor="white")
           for m in ("Graph-Q-SAT", "GAT-Q-SAT")] + [marks("o"), marks("^")]
-    ax.legend(hs, ["Graph-Q-SAT", "GAT-Q-SAT", "seed trained on coloring",
-                   "run trained on uf100-430"],
+    ax.legend(hs, ["Graph-Q-SAT", "GAT-Q-SAT", "seed of the bar",
+                   "seed trained on uf100-430"],
               handler_map={tuple: HandlerTuple(ndivide=None, pad=0.3)},
               fontsize=7, ncol=4, columnspacing=1.0, handlelength=2.0,
               loc="upper right", bbox_to_anchor=(1.0, 1.17), frameon=False)
@@ -259,40 +259,52 @@ def fig_curves(data, train, datasets, title, out):
 
 
 def fig_generalization(data, out):
-    """Random-trained models tested on graph coloring: MRIR (cap 500) of each of
-    the four runs against the number of nodes; the run trained on uf50-218
-    solid, that on uf100-430 dashed (they are not replicas, hence no mean)."""
-    fig, ax = plt.subplots(figsize=(fs.SINGLE[0], 3.2))
+    """Random-trained models tested on graph coloring: MRIR (cap 500) against
+    the number of nodes, one panel per training family (the seeds of the two
+    families are not replicas, hence never averaged), with the mean over the
+    seeds of each model and the band from the lowest to the highest seed."""
     nodes = [int(d[4:].split("-")[0]) for d in FLAT]
-    for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
-        runs = [r for r, (vv, tt) in pn.RUNS.items() if vv == model and tt in TRAIN["random"]]
-        for r in runs:
-            fam = pn.RUNS[r][1]
-            ys = [pn.cell(r, d, 500, BASELINE, pn.NAME[model])[0] for d in FLAT]
+    fams = ("uf50-218", "uf100-430")
+    fig, axs = plt.subplots(1, 2, figsize=(fs.TEXT, 2.9), sharey=True)
+    for ax, fam in zip(axs, fams):
+        for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
+            c = fs.model_color(model)
+            runs = [pn.group_runs(model, {fam}, d, 500, BASELINE) for d in FLAT]
+            n = len(runs[0])
+            if n > 1:
+                ax.fill_between(nodes, [min(r) for r in runs], [max(r) for r in runs],
+                                color=c, alpha=0.18, lw=0)
             # Graph-Q-SAT with larger marks, drawn below: the two coincide at places
-            ax.plot(nodes, ys, color=fs.model_color(model), lw=1.2, marker="o",
-                    ms=3.6 if model == "Graph-Q-SAT" else 2.6,
+            ax.plot(nodes, [statistics.fmean(r) for r in runs], color=c, lw=1.2,
+                    marker="o", ms=3.6 if model == "Graph-Q-SAT" else 2.6,
                     zorder=2 if model == "Graph-Q-SAT" else 2.5,
-                    ls="--" if fam == "uf100-430" else "-", label=f"{model}, trained on {fam}")
-    # Table 3 of Kurin et al. (2020): Graph-Q-SAT trained on uf50-218, five
-    # runs, same cap and same reference (MiniSat with restarts)
-    kurin = {"mean": [1.51, 1.36, 1.40, 1.44, 1.02, 0.76, 0.67, 0.67],
-             "min": [1.25, 0.47, 0.31, 0.31, 0.32, 0.37, 0.44, 0.54],
-             "max": [1.65, 1.80, 2.06, 2.38, 1.87, 1.40, 1.36, 0.87]}
-    kn = nodes
-    gq = fs.model_color("Graph-Q-SAT")
-    ax.fill_between(kn, kurin["min"], kurin["max"], color=gq, alpha=0.13, lw=0, zorder=1)
-    ax.plot(kn, kurin["mean"], color=gq, lw=1.0, ls=":", marker="x", ms=3.2, zorder=1.5,
-            label="Graph-Q-SAT [Kurin et al.], uf50-218")
-    ratio_axis(ax, 0.15, 3)
-    ticks = [0.25, 0.5, 1, 2]
-    ax.set_yticks(ticks); ax.set_yticklabels([f"{t:g}" for t in ticks]); ax.minorticks_off()
-    ax.set_xticks(nodes)
-    ax.set_xlabel("nodes of the flat graphs (3 colors)")
-    ax.set_ylabel("MRIR (cap 500, log scale)")
-    ax.grid(alpha=.3)
-    leg = fig.legend(*ax.get_legend_handles_labels(), fontsize=7, ncol=2, loc="lower center",
-                     bbox_to_anchor=(0.5, 0.01), handlelength=3.6, columnspacing=1.2)
+                    label=f"{model} ({n} seeds{', band' if n > 1 else ''})")
+        if fam == "uf50-218":
+            # Table 3 of Kurin et al. (2020): Graph-Q-SAT trained on uf50-218,
+            # five runs, same cap and same reference (MiniSat with restarts)
+            kurin = {"mean": [1.51, 1.36, 1.40, 1.44, 1.02, 0.76, 0.67, 0.67],
+                     "min": [1.25, 0.47, 0.31, 0.31, 0.32, 0.37, 0.44, 0.54],
+                     "max": [1.65, 1.80, 2.06, 2.38, 1.87, 1.40, 1.36, 0.87]}
+            ax.plot(nodes, kurin["mean"], color="black", lw=0.9, ls=":", marker="x",
+                    ms=3.2, zorder=1.5, label="Graph-Q-SAT [Kurin et al.] (mean of 5)")
+            for k in ("min", "max"):
+                ax.plot(nodes, kurin[k], color="black", lw=0.5, ls=(0, (1, 2)),
+                        zorder=1.4, label="_kurin")
+        ratio_axis(ax, 0.06, 3)
+        ticks = [0.125, 0.25, 0.5, 1, 2]
+        ax.set_yticks(ticks); ax.set_yticklabels([f"{t:g}" for t in ticks]); ax.minorticks_off()
+        ax.set_xticks(nodes); ax.tick_params(axis="x", labelsize=7)
+        ax.set_title(f"trained on {fam}", fontsize=9)
+        ax.set_xlabel("nodes of the flat graphs (3 colors)")
+        ax.grid(alpha=.3)
+    axs[0].set_ylabel("MRIR (cap 500, log scale)")
+    hs, ls = axs[0].get_legend_handles_labels()
+    # the range of Kurin et al. as a thin dotted line in the legend
+    from matplotlib.lines import Line2D
+    hs.append(Line2D([], [], color="black", lw=0.5, ls=(0, (1, 2))))
+    ls.append("their min and max")
+    leg = fig.legend(hs, ls, fontsize=7, ncol=2, loc="lower center",
+                     bbox_to_anchor=(0.5, 0.01), handlelength=3.0, columnspacing=1.2)
     fig.canvas.draw()
     h = leg.get_window_extent().height / fig.bbox.height
     fig.tight_layout(rect=(0, h + 0.01, 1, 1)); fig.savefig(out); plt.close(fig); print("wrote", out)
@@ -315,7 +327,10 @@ def fig_cactus(out, caps=(10, 50)):
                 for r, (vv, tt) in pn.RUNS.items():
                     if vv != model or tt not in pn.SAT:
                         continue
-                    ys = np.cumsum(sorted(pn.rand_times(r, pn.NAME[model], d, cap)))
+                    secs = pn.rand_times(r, pn.NAME[model], d, cap)
+                    if secs is None:  # not timed
+                        continue
+                    ys = np.cumsum(sorted(secs))
                     ax.plot(range(1, len(ys) + 1), ys, color=fs.model_color(model), lw=1.2,
                             ls="--" if tt == "uf100-430" else "-", zorder=2,
                             label=f"{model}, trained on {tt}")

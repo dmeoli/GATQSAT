@@ -65,6 +65,14 @@ RUNS = {
     "Dec23_14-42-44_90582559eea7": ("Graph-Q-SAT", "uuf100-430"),
     "Nov12_20-35-32_c42e8ad320d8": ("GAT-Q-SAT", "uuf50-218"),
     "Nov14_03-26-36_54337a27a809": ("GAT-Q-SAT", "uuf100-430"),
+    # four more seeds of each model on each satisfiable training family
+    # (SEED=1 to 4, GRAD_CLIP=1.0), trained on the current stack, so that the
+    # runs trained before the port above are the fifth seed; the runs of
+    # GAT-Q-SAT on uf100-430 were resumed from their last checkpoint with 8
+    # threads instead of 4, and seeded again at the resumption
+    **{f"gqsat_{m.lower().replace('-', '')}_{f[:-4]}_s{s}": (m, f)
+       for m in ("Graph-Q-SAT", "GAT-Q-SAT") for f in ("uf50-218", "uf100-430")
+       for s in (1, 2, 3, 4)},
 }
 FLAT = ["flat30-60", "flat75-180", "flat125-301", "flat150-360", "flat200-479"]
 FLAT_ALL = ["flat30-60", "flat50-115", "flat75-180", "flat100-239",
@@ -311,13 +319,21 @@ def latex(b, cap):
         print(f"\\code{{{d}}} & " + " & ".join(tex(group(v, COL, d, cap, b)) for v in order)
               + " \\\\")
     print("% Table 4 (tab:unsat)")
-    # the run trained on uf50-218, the one trained on uf100-430 (never
-    # averaged: they are trained on different families), the coloring-trained
-    # runs (mean over the seeds)
-    for trained, runs in (({"uf50-218"}, None), ({"uf100-430"}, None), (COL, None)):
+    # the runs trained on uf50-218, those trained on uf100-430 (never averaged
+    # together, since they are trained on different families) and the
+    # coloring-trained ones: the mean over the seeds of each model and
+    # training family, and under it the min--max of the seeds of the random-trained runs
+    small = lambda x: f"{{\\scriptsize {x}}}"
+    for trained in ({"uf50-218"}, {"uf100-430"}, COL):
         for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
-            print(f"{v:11s} & " + " & ".join(tex(group(v, trained, d, cap, b, runs=runs))
+            print(f"{v:11s} & " + " & ".join(tex(group(v, trained, d, cap, b))
                                              for d in RAND) + " \\\\")
+            if trained != COL:
+                rng = [group_runs(v, trained, d, cap, b) for d in RAND]
+                n = min(len(x) for x in rng)
+                print(small(f"\\quad min--max of {n} runs") + " & "
+                      + " & ".join(small(f"{min(x):.2f}--{max(x):.2f}") for x in rng)
+                      + " \\\\")
     print("% Table 5 (tab:budget)")
     for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
         cells = []
@@ -365,20 +381,24 @@ def main():
             cells.append(f"{v[:10]:>10} {seeds(vals):>16} {fmt(group(v, COL, d, cap, b), 5)}")
         print(f"  {d:12s} " + " | ".join(cells))
 
-    # the runs trained on random formulas, one per model and training family:
-    # never averaged, since runs trained on different families are not replicas
+    # the runs trained on random formulas, grouped by model and training family
     tr = [t for t in ("uf50-218", "uf100-430", "uuf50-218", "uuf100-430")]
-    print("\n§6.3 - trained on satisfiable random, tested on colouring (one run per column)")
-    print(f"  {'family':14s} " + " ".join(f"{m[:5]+' '+t:>17}" for t in tr[:2] for m in ("Graph-Q-SAT", "GAT-Q-SAT")))
+    # mean over the seeds of a model and training family, then min-max and
+    # the number of runs; never averaged across training families
+    def mmm(m, t, d):
+        x = group_runs(m, {t}, d, cap, b)
+        return (f"{statistics.fmean(x):5.2f} {min(x):4.2f}-{max(x):4.2f} n={len(x)}"
+                if x else "-")
+    models = ("Graph-Q-SAT", "GAT-Q-SAT")
+    print("\n§6.3 - trained on satisfiable random, tested on colouring (mean min-max n)")
+    print(f"  {'family':14s} " + " ".join(f"{m[:5]+' '+t:>24}" for t in tr[:2] for m in models))
     for d in FLAT_ALL:
-        print(f"  {d:14s} " + " ".join(fmt(group(m, {t}, d, cap, b), 17)
-                                       for t in tr[:2] for m in ("Graph-Q-SAT", "GAT-Q-SAT")))
+        print(f"  {d:14s} " + " ".join(f"{mmm(m, t, d):>24}" for t in tr[:2] for m in models))
 
-    print("\nTable 4 - trained on random formulas (one run per column; uuf-trained as control)")
-    print(f"  {'family':14s} " + " ".join(f"{m[:5]+' '+t:>17}" for t in tr for m in ("Graph-Q-SAT", "GAT-Q-SAT")))
+    print("\nTable 4 - trained on random formulas (mean min-max n; uuf-trained as control)")
+    print(f"  {'family':14s} " + " ".join(f"{m[:5]+' '+t:>24}" for t in tr for m in models))
     for d in RAND:
-        print(f"  {d:14s} " + " ".join(fmt(group(m, {t}, d, cap, b), 17)
-                                       for t in tr for m in ("Graph-Q-SAT", "GAT-Q-SAT")))
+        print(f"  {d:14s} " + " ".join(f"{mmm(m, t, d):>24}" for t in tr for m in models))
 
     print("\nTable 5 - flat200-479, colouring-trained, against the budget (mean over the seeds)")
     print(f"  {'model':22s} " + " ".join(f"{'cap '+str(c):>20}" for c in (50, 500, 1000)))

@@ -32,9 +32,13 @@ PAIR_SEEDS = set(pn.CURVE_RUNS) | {f"gqsat_{m}{s}" for m in ("graphqsat", "gatqs
                                    for s in ("", "_s3", "_s4", "_s5")}
 
 
-# the training family of the random runs drawn (None: the mean of the two);
-# they are not replicas, hence the figure draws them apart
+# the training family of the random runs drawn: the line is the mean of its
+# five seeds; runs trained on different families are never averaged, hence
+# the figure draws them apart
 RANDOM_TRAIN = None
+# the families whose spread of the seeds is drawn as a band: the two largest
+# of each kind, since more overlapping bands would merge into one patch
+BANDED = ("flat175-417", "flat200-479", "uf250-1065", "uuf250-1065")
 
 
 def mean_over_runs(agg, model, dataset, cap, idx):
@@ -46,9 +50,18 @@ def mean_over_runs(agg, model, dataset, cap, idx):
     variant = TITLE[model]
     if dataset.startswith("flat"):
         return pn.group(variant, pn.COL, dataset, cap, "family", idx, runs=PAIR_SEEDS)
-    # one run per training family: never a mean over runs of different families
-    assert RANDOM_TRAIN, "set RANDOM_TRAIN to the training family of the run"
+    # the seeds of one training family: never a mean over different families
+    assert RANDOM_TRAIN, "set RANDOM_TRAIN to the training family of the runs"
     return pn.group(variant, {RANDOM_TRAIN}, dataset, cap, "family", idx)
+
+
+def seed_values(model, dataset, cap, idx):
+    """The per-seed values of a point: the coloring pair on the flat
+    families, the runs trained on RANDOM_TRAIN on the random ones."""
+    if dataset.startswith("flat"):
+        return pn.group_runs(TITLE[model], pn.COL, dataset, cap, "family", idx,
+                             runs=PAIR_SEEDS)
+    return pn.group_runs(TITLE[model], {RANDOM_TRAIN}, dataset, cap, "family", idx)
 
 
 def point(agg, model, dataset, cap, idx, ratio):
@@ -69,10 +82,10 @@ def shared_ylim(agg, models, datasets, idx, ratio=False, pad=0.06):
                 v = point(agg, m, d, c, idx, ratio)
                 if v is not None:
                     vals.append(v)
-                # the bands of the seeds too, on the coloring families
-                if ratio and c and d.startswith("flat"):
-                    vals += pn.group_runs(TITLE[m], pn.COL, d, c, "family", idx,
-                                          runs=PAIR_SEEDS)
+                # the seeds too: of every coloring family, as in the figures
+                # of the coloring pair, and of the random families banded
+                if ratio and c and (d.startswith("flat") or d in BANDED):
+                    vals += seed_values(m, d, c, idx)
     if not vals:
         return None
     if ratio:
@@ -115,18 +128,19 @@ def plot_curves(agg, model, datasets, idx, ylabel, title, out_path, ratio=False,
                 lw=1.6 if d in TRAINED_ON or d == RANDOM_TRAIN else 0.8,
                 ls="--" if d in dashed else "-", label=d, color=fs.dataset_color(d),
                 zorder=1.8 - 0.1 * lum if light else 2.2)
-        # the bands of the two largest families only, whose seeds the text
-        # reads: eight overlapping bands would merge into one patch
-        if ratio and d in ("flat175-417", "flat200-479"):
+        # the bands of the two largest families only (BANDED)
+        if ratio and d in BANDED:
             # the spread of the seeds, from cap 10 on (cap 0 is MiniSat alone)
-            seeds = [pn.group_runs(TITLE[model], pn.COL, d, c, "family", idx,
-                                   runs=PAIR_SEEDS) for c in CAPS]
+            seeds = [seed_values(model, d, c, idx) for c in CAPS]
             ax.fill_between(xs[1:], [min(s) for s in seeds], [max(s) for s in seeds],
                             color=fs.dataset_color(d), alpha=0.13, lw=0)
             # with the edges in the color of the family: the two bands overlap
             for f in (min, max):
                 ax.plot(xs[1:], [f(s) for s in seeds], lw=0.8,
-                        ls=(0, (1, 1)) if d == "flat175-417" else (0, (3, 1.5)),
+                        # dotted on random 3-SAT, where dashes mark the
+                        # unsatisfiable families
+                        ls=(0, (1, 1)) if not d.startswith("flat") or d == "flat175-417"
+                        else (0, (3, 1.5)),
                         color=fs.dataset_color(d), label="_band")
     # the caps at equal spacing, in their order: on a logarithmic axis the
     # labels of 300, 500 and 1000 collide at the width of half the text block

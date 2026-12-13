@@ -30,7 +30,7 @@ of the added depth.
 | `runs/` | the checkpoints and the logs of the runs trained before the port, and the logs of the evaluations of all the runs (`reeval/`, `transfer/`) |
 | `results/times/` | the timed evaluations that give the seconds of Tables 5 and 6 (one CPU core each), both runs (`pass1/`, `pass2/`), and MiniSat alone at cap 0 (`minisat/`); those of Table 6 and Figure 10 (the runs trained on random 3-SAT, on `uf250-1065` and `uuf250-1065`) are in `rand/`, and at cap 10, with MiniSat alone run next to the models, in `rand10/` |
 | `report/` | the note (`latexmk -pdf gatqsat.tex`) and its figures |
-| `notebooks/gatqsat.ipynb` | the trainings and the evaluations of the coloring-trained runs of the note on Colab in one *Run all* (the runs on random formulas are those trained before the port, in `runs/`), which resumes from what is already on Drive |
+| `notebooks/gatqsat.ipynb` | the trainings and the evaluations of the coloring-trained runs of the note on Colab in one *Run all* (the runs on random formulas are not in it: the first of each group was trained before the port, the other four with `SEED=1` to `4` and `GRAD_CLIP=1.0` through `train.sh` on a CPU server, and the logs of their evaluations are in `runs/`), which resumes from what is already on Drive |
 | `slides/` | the talk on the note, whose frames (`slides/frames/`) are also those of the slides of [NeuroSAT](https://github.com/dmeoli/NeuroSAT) |
 
 ## The port
