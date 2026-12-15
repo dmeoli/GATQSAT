@@ -121,17 +121,17 @@
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
      & sec & MRIR & sec & MRIR & sec & MRIR \\
     \midrule
-    Graph-Q-SAT & \textbf{1.61} & 1.61 & 13.76 & 1.31 & 17.94 & 1.17 \\
-    GAT-Q-SAT   & 2.64 & \textbf{2.26} & \textbf{9.15} & \textbf{2.45} & \textbf{8.74} & \textbf{2.44} \\
+    Graph-Q-SAT & \textbf{1.59} & 1.61 & 14.54 & 1.31 & 20.32 & 1.17 \\
+    GAT-Q-SAT   & 2.41 & \textbf{2.26} & \textbf{9.43} & \textbf{2.45} & \textbf{9.96} & \textbf{2.44} \\
     \bottomrule
   \end{tabular}}\\[1mm]
-  {\scriptsize \texttt{flat200-479}, median seconds per instance (one CPU core, repeats within 1\%) and MRIR against MiniSat with restarts, mean of five seeds}
+  {\scriptsize \texttt{flat200-479}, median seconds per instance (one CPU core, 24 jobs always running, medians of two runs within 23\%, mostly within 5\%) and MRIR against MiniSat with restarts, mean of five seeds}
   \end{center}
   \begin{itemize}
     \item A decision of GAT-Q-SAT costs more, but at larger caps its median time, averaged over the seeds, is the lower of the
-          two (by a factor of $1.5$ at cap 500 and of $2.1$ at cap 1000, the latter owing much to a Graph-Q-SAT seed; the seeds overlap, and the total time of GAT-Q-SAT is higher at cap 500), since it terminates in
+          two (by a factor of $1.5$ at cap 500 and of $2.0$ at cap 1000, the latter owing much to a Graph-Q-SAT seed; the seeds overlap, and the total time of GAT-Q-SAT is higher at cap 500), since it terminates in
           fewer decisions.
-    \item At caps 500 and 1000 the seeds take a median of 5.4 to 32.4 s per instance, MiniSat alone 0.0145 s.
+    \item At caps 500 and 1000 the seeds take a median of 6.7 to 39.4 s per instance, MiniSat alone 0.0150 s.
   \end{itemize}
 \end{frame}
 
@@ -143,19 +143,19 @@
     \cmidrule(lr){3-6}\cmidrule(lr){7-10}
     model & trained on & 10 & 50 & 500 & 1000 & 10 & 50 & 500 & 1000 \\
     \midrule
-    Graph-Q-SAT & \texttt{uf50-218} & 0.71 & 1.57 & 13.15 & 26.53 & 2.62 & 3.61 & 15.29 & 28.90 \\
-     & \texttt{uf100-430} & 0.75 & 1.54 & 8.59 & 17.64 & 5.46 & 6.64 & 14.42 & 26.60 \\
-    GAT-Q-SAT & \texttt{uf50-218} & 1.00 & 2.63 & 23.48 & 45.53 & 2.83 & 4.46 & 24.44 & 46.74 \\
-     & \texttt{uf100-430} & 1.83 & 3.73 & 26.27 & 50.06 & 3.73 & 5.85 & 28.82 & 47.81 \\
+    Graph-Q-SAT & \texttt{uf50-218} & 0.65 & 1.54 & 13.49 & 28.13 & 2.76 & 3.67 & 16.27 & 31.31 \\
+     & \texttt{uf100-430} & 0.93 & 1.92 & 11.09 & 23.79 & 4.47 & 5.62 & 15.63 & 27.70 \\
+    GAT-Q-SAT & \texttt{uf50-218} & 0.97 & 2.49 & 25.27 & 55.13 & 2.88 & 4.42 & 27.71 & 56.30 \\
+     & \texttt{uf100-430} & 1.83 & 3.51 & 25.00 & 52.35 & 5.43 & 7.22 & 27.85 & 56.54 \\
     \midrule
-    \multicolumn{2}{l}{MiniSat alone} & \multicolumn{4}{c}{1.24} & \multicolumn{4}{c}{3.87} \\
+    \multicolumn{2}{l}{MiniSat alone} & \multicolumn{4}{c}{1.25} & \multicolumn{4}{c}{3.87} \\
     \bottomrule
   \end{tabular}}\\[1mm]
-  {\scriptsize median seconds per instance at caps 10 to 1000 (one CPU core), the run trained before the port for each model and training family}
+  {\scriptsize median seconds per instance at caps 10 to 1000 (one CPU core), mean of the five seeds of each model and training family}
   \end{center}
   \begin{itemize}\small
-    \item At cap 10, the cap of the timings of Kurin et al., six of the eight medians are below MiniSat alone (0.57 to 0.97 times); the other two are the evaluations with MRIR below 1 at that cap.
-    \item At caps 50 to 1000 the runs take 0.93 to 40 times as long, with one median 7\% lower (Graph-Q-SAT trained on \texttt{uf50-218}, \texttt{uuf250-1065}, cap 50).
+    \item At cap 10 (as in Kurin et al.) 30 of the 40 seed medians are below MiniSat alone, among them all 20 of the seeds trained on \texttt{uf50-218} (0.39 to 0.82 times).
+    \item At caps 50 to 1000 the groups take 0.95 to 44 times as long; only six seed medians are lower, all of Graph-Q-SAT on \texttt{uuf250-1065} at cap 50 (by 2\% to 9\%). At caps 500 and 1000 GAT-Q-SAT takes 1.7 to 2.3 times as long as Graph-Q-SAT.
   \end{itemize}
 \end{frame}
 
@@ -163,7 +163,7 @@
   \centering
   \includegraphics[width=\textwidth, height=\goldenpower{-1}\textheight,
     keepaspectratio]{cactus10.png}\\[1mm]
-  {\footnotesize\raggedright Time summed over the instances solved at cap 10, as in Figure 5 of Kurin et al.: three of the four runs take less time in total than MiniSat alone (black) on each family (at cap 50 only Graph-Q-SAT trained on \texttt{uf50-218}, on \texttt{uuf250-1065}).\par}
+  {\footnotesize\raggedright Time summed over the instances solved at cap 10, as in Figure 5 of Kurin et al.: mean of the five seeds, band from the lowest to the highest; the seeds trained on \texttt{uf50-218} take less time in total than MiniSat alone (black) on both families, 0.57 and 0.74 times for Graph-Q-SAT (0.49 and 0.72 in Kurin et al.).\par}
 \end{frame}
 
 % ==================================================================== conclusions
@@ -183,7 +183,7 @@
   \begin{itemize}
     \item Five seeds per main model on coloring are probably not enough for differences of 0.1 to 0.3
           near the training size; within random 3-SAT the seeds of the two models overlap everywhere, and across domains the pre-port run stands apart in most groups.
-    \item Neither model is competitive with MiniSat in time on \texttt{flat200-479}, and on the largest random families only one median of 24 at caps 50 to 1000 is below that of MiniSat alone; at cap 10 six of eight are.
+    \item Neither model is competitive with MiniSat in time on \texttt{flat200-479}, and on the largest random families only six seed medians of 120 at caps 50 to 1000 are below that of MiniSat alone; at cap 10, 30 of 40 are.
     \item Seven of the thirteen SATLIB families of the panel have fewer than 10 instances, and the largest SATLIB instances (e.g., bounded model checking) are beyond the size I could evaluate.
       \item Graph-Q-SAT deep separates the depth from the attention only for layers like those of GAT-Q-SAT, in which the edge embeddings enter only through the attention coefficients.
   \end{itemize}

@@ -15,6 +15,7 @@ Usage:
   python paper_numbers.py --latex      # the rows of the tables of the note
 """
 import argparse
+import decimal
 import csv
 import glob
 import os
@@ -217,11 +218,11 @@ def cell(run, dataset, cap, baseline, model):
 
 
 # the running times of Table 5: the five seeds of the colouring pair on
-# flat200-479, each evaluation pinned to one core of node 0 of the CPU server
-# with one thread, twice (pass1, and pass2 to measure the noise); a directory
-# is named after the checkpoint, the seed trained before the port being _s1
-# (timed later, with 6 evaluations together instead of 24); minisat/ holds
-# MiniSat alone at cap 0, run by itself
+# flat200-479; a directory of results/times/<campaign>/pass<n> is named after
+# the checkpoint, the seed trained before the port being _s1 (TIMES_RUNS), and
+# minisat/ holds MiniSat alone at cap 0. The campaign of the paper is
+# results/times/const (see SEEDS_TIMES below); the older directories pass1,
+# pass2 and minisat are read only when it is missing
 TIMES_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "times")
 TIMES_RUNS = {"gqsat_graphqsat_s1": "Dec08_08-39-57_e63e47f25457",
               "gqsat_gatqsat_s1": "Dec09_12-16-16_d4e65e7af705"}
@@ -229,10 +230,12 @@ TIMES_RUNS = {"gqsat_graphqsat_s1": "Dec08_08-39-57_e63e47f25457",
 
 def seconds(variant, cap, npass=1):
     """Per-seed median seconds per instance of the colouring pair on
-    flat200-479 at a cap, from results/times/pass<npass>, in the order of RUNS."""
+    flat200-479 at a cap, from results/times/const/pass<npass> (or the older
+    results/times/pass<npass>), in the order of RUNS."""
     model = NAME[variant]
     by_run = {}
-    for d in glob.glob(os.path.join(TIMES_ROOT, f"pass{npass}", "*")):
+    root = SEEDS_TIMES if os.path.isdir(SEEDS_TIMES) else TIMES_ROOT
+    for d in glob.glob(os.path.join(root, f"pass{npass}", "*")):
         p = os.path.join(d, f"flat200-479-{model}-max{cap}.tsv")
         if not os.path.exists(p):
             continue
@@ -244,20 +247,28 @@ def seconds(variant, cap, npass=1):
     return [by_run[r] for r, (v, t) in RUNS.items() if v == variant and r in by_run]
 
 
-# the running times of Table 6: the four runs trained on random 3-SAT on the
-# two largest random families, timed as those of Table 5 (results/times/rand,
-# and rand10 for cap 10, with 10 jobs in parallel instead of 24;
-# pass1 and pass2, and MiniSat alone at cap 0 in minisat/pass<n>)
+# the running times of Table 6: the runs trained on random 3-SAT on the two
+# largest random families, each evaluation pinned to one core of node 0 of
+# the CPU server with one thread; results/times/const holds all five seeds of
+# each model and training family at caps 10 to 1000 and MiniSat alone, all run
+# under the same load (always 24 jobs running), pass1 and pass2; the earlier
+# campaign on the runs trained before the port alone is in rand and rand10
 RAND_TIMED = ("uf250-1065", "uuf250-1065")
+SEEDS_TIMES = os.path.join(TIMES_ROOT, "const")
 
 
 def rand_times(run, model, dataset, cap, npass=1):
     """Seconds per instance of a random-trained run (or, with run None, of
-    MiniSat alone) on a family of RAND_TIMED; the evaluations at cap 10 are in
-    rand10, where MiniSat alone ran next to the models."""
-    d = os.path.join(TIMES_ROOT, "rand10" if cap == 10 else "rand")
-    p = (os.path.join(d, f"minisat/pass{npass}/{dataset}.tsv") if run is None else
-         os.path.join(d, f"pass{npass}/{run}/{dataset}-{model}-max{cap}.tsv"))
+    MiniSat alone) on a family of RAND_TIMED, from results/times/const if
+    there, else from the earlier campaign (rand, and rand10 at cap 10)."""
+    if os.path.isdir(SEEDS_TIMES):
+        d = os.path.join(SEEDS_TIMES, f"pass{npass}")
+        p = (os.path.join(d, f"minisat/{dataset}.tsv") if run is None else
+             os.path.join(d, f"{run}/{dataset}-{model}-max{cap}.tsv"))
+    else:
+        d = os.path.join(TIMES_ROOT, "rand10" if cap == 10 else "rand")
+        p = (os.path.join(d, f"minisat/pass{npass}/{dataset}.tsv") if run is None else
+             os.path.join(d, f"pass{npass}/{run}/{dataset}-{model}-max{cap}.tsv"))
     if not os.path.exists(p):
         return None
     with open(p) as f:
@@ -268,6 +279,13 @@ def rand_seconds(run, model, dataset, cap, npass=1):
     """Median of rand_times."""
     secs = rand_times(run, model, dataset, cap, npass)
     return statistics.median(secs) if secs else None
+
+
+def rand_group_seconds(variant, trained, dataset, cap, npass=1):
+    """Per-seed medians of rand_times over the runs of a group that were timed."""
+    vals = [rand_seconds(r, NAME[variant], dataset, cap, npass)
+            for r, (v, t) in RUNS.items() if v == variant and t == trained]
+    return [x for x in vals if x is not None]
 
 
 def group_runs(variant, trained, dataset, cap, baseline, idx=0, runs=None):
@@ -336,19 +354,32 @@ def latex(b, cap):
                       + " \\\\")
     print("% Table 5 (tab:budget)")
     for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
-        cells = []
+        cells, rng = [], []
         for c in (50, 500, 1000):
             s = seconds(v, c)
+            m = group_runs(v, COL, "flat200-479", c, b)
             cells += [tex(statistics.fmean(s) if s else None),
                       tex(group(v, COL, "flat200-479", c, b))]
+            rng += [small(f"{min(s):.2f}--{max(s):.2f}") if s else "--",
+                    small(f"{min(m):.2f}--{max(m):.2f}") if m else "--"]
         print(f"{v:11s} & " + " & ".join(cells) + " \\\\")
+        print(small("range") + " & " + " & ".join(rng) + " \\\\")
     print("% Table 6 (tab:randtime)")
-    for r, (v, t) in sorted(RUNS.items(), key=lambda x: (x[1][0] != "Graph-Q-SAT", x[1][1] != "uf50-218")):
-        if v in ("Graph-Q-SAT", "GAT-Q-SAT") and t in ("uf50-218", "uf100-430"):
-            secs = [rand_seconds(r, NAME[v], d, c) for d in RAND_TIMED for c in (10, 50, 500, 1000)]
-            if None not in secs:
-                print(f"{v:11s} & \\code{{{t}}} & " + " & ".join(tex(x) for x in secs) + " \\\\")
-    print("MiniSat alone & " + " & ".join(tex(rand_seconds(None, None, d, 0)) for d in RAND_TIMED) + " \\\\")
+    caps = (10, 50, 500, 1000)
+    for v in ("Graph-Q-SAT", "GAT-Q-SAT"):
+        for t in ("uf50-218", "uf100-430"):
+            g = [rand_group_seconds(v, t, d, c) for d in RAND_TIMED for c in caps]
+            if not all(g):
+                continue
+            n = min(len(x) for x in g)
+            print(f"{v:11s} & \\code{{{t}}} & "
+                  + " & ".join(tex(statistics.fmean(x)) for x in g) + " \\\\")
+            if n > 1:  # the range of the seeds, to one decimal (half up)
+                r1 = lambda x: str(decimal.Decimal(repr(round(x, 6))).quantize(
+                    decimal.Decimal("0.1"), decimal.ROUND_HALF_UP))
+                print(" & " + small("range") + " & "
+                      + " & ".join(small(f"{r1(min(x))}--{r1(max(x))}") for x in g) + " \\\\")
+    print("MiniSat alone & & " + " & ".join(tex(rand_seconds(None, None, d, 0)) for d in RAND_TIMED) + " \\\\")
 
 
 def main():

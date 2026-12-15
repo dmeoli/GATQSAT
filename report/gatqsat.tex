@@ -54,28 +54,24 @@
 \maketitle
 
 \begin{abstract}
-We study the branching heuristic of a Conflict-Driven Clause Learning SAT solver
-learned as in Graph-Q-SAT, by a graph network trained by Deep Q-Learning to reduce the number of decisions.
+We study the branching heuristic of a Conflict-Driven Clause Learning solver
+learned as in Graph-Q-SAT, by a graph network trained by Deep Q-Learning to take fewer decisions.
 Since its core block sums alike all clauses of a variable, we add to it
 two edge-featured graph attention layers. We compare the resulting GAT-Q-SAT
-with Graph-Q-SAT, trained identically, and with three
-controls that separate the attention from the added parameters and depth. We
+with Graph-Q-SAT and three
+controls separating the attention from the added parameters and depth, trained identically (five seeds per model and training family, fewer for two controls and unsatisfiable formulas). We
 measure the Median Relative Iteration Reduction (MRIR), the median ratio
 of MiniSat's decisions to those of MiniSat guided by the model for at
 most a given number (the cap) of decisions. At cap 500, on the
-3-coloring of random graphs, the advantage of GAT-Q-SAT is larger on larger
-graphs: up to twice the training size it is mostly within the seed spread, while on graphs 2.5 to 4 times larger its mean MRIR (2.45 to 3.50) exceeds that of
+3-coloring of random graphs, the advantage of GAT-Q-SAT is larger on larger graphs: up to twice the training size it is mostly within the seed spread, while on graphs 2.5 to 4 times larger its mean MRIR (2.45 to 3.50) exceeds that of
 Graph-Q-SAT (1.31 to 2.42) by 1.08 to 1.47.
 The added depth accounts for part of this advantage, which no control
 matches. Tested across domains (coloring-trained on random 3-SAT and SATLIB,
 random-trained on coloring), GAT-Q-SAT often (but not always) has the higher
-mean, whereas trained and tested on satisfiable random 3-SAT their seeds overlap.
-Yet, the MRIR ignores the cost of the network: at caps 50, 500 and 1000, the
-guided solver has a median time 100 to 2200 times that of MiniSat on the
-largest coloring family, and a higher one in all evaluations but one on the
-two largest random families (one run per model and random training family). At cap 10
-it is faster in six of these eight run-family pairs. There are five seeds per model and training family, fewer for two
-controls.
+mean, whereas trained and tested on satisfiable random 3-SAT both models' seeds overlap.
+Yet, the MRIR ignores the cost of the network: at caps 50 to 1000, the guided solver has a median time 100 to 2600 times that of unguided MiniSat on the
+largest coloring family, and a higher one in 114 of 120 evaluations (20 seeds, three caps, two families) on the
+two largest random families. At cap 10 there (40 evaluations) the median is lower in 30, including all seeds trained on 50-variable formulas.
 \end{abstract}
 
 %% ===========================================================================
@@ -232,7 +228,7 @@ The first one (Graph-Q-SAT wide) has wider hidden layers and about as many param
 variant of GAT-Q-SAT in which attention replaces the mean that pools the nodes
 and the edges into the global attribute of the graph network (GAT-Q-SAT pool). As in
 \cite{Kurin2020}, the results are measured in solver iterations (decisions), which do not
-account for the cost of querying the network, and hence we report running times separately. On the largest coloring family, for instance, the median time of a run of the guided solver in which the model takes 50 decisions, divided by these 50 decisions, is 2 to 4 times that of a whole run of MiniSat (cf. section~\ref{sec:time}). The note also documents a port of the
+account for the cost of querying the network, and hence we report running times separately. On the largest coloring family, for instance, the median time of the guided solver at cap $50$ (where the model takes 50 decisions in most episodes), divided by 50, is 2.1 to 3.5 times (over the seeds of the two models) the median time of a whole run of MiniSat without restarts (the solver that the model drives), and bounds from above the mean cost of a decision of the model in the median episode (cf. section~\ref{sec:time}). The note also documents a port of the
 original implementation to a current software stack, and the test that
 checks that the port has not changed what the models compute. The code of both
 models and of the experiments is available at
@@ -1096,16 +1092,15 @@ includes the parsing of the formula, the variable elimination, the
 construction of the graph at each decision, the forward passes and the part of
 the search left to VSIDS. It includes neither the loading of the model nor the
 runs of MiniSat that give the numerator of \eqref{eq:mrir} (cf. the appendix).
-As for the MRIR, we report medians over the instances. On \code{flat200-479} at
-caps $500$ and $1000$ we also give the total time over the instances.
+As with the MRIR, we report medians over the instances. We also give the total time over the instances, in the text on \code{flat200-479} at caps $500$ and $1000$, and on the two largest random families at caps $10$ and $50$ in Figure~\ref{fig:cactus} (at cap $10$ also in the text).
 
 \smallskip
 \noindent
-We measured the times on the CPU server of section~\ref{sec:results}, with no job other than ours running. Each evaluation was pinned to a separate core, with a single thread and its memory on the NUMA node of that core, while up to 23 other evaluations ran in parallel. Since these were all started together, the load decreased as the shorter ones ended, and this can only have made the evaluations at the larger caps faster. The evaluations of the seed of each model trained before the port, timed later, ran with only 5 others in parallel, and MiniSat alone (the same episode at cap $0$, i.e., MiniSat without restarts, parsing included) with none; the lighter load can only have made these runs faster. Indeed, at cap $50$ the seed trained before the port is the fastest of the five for both models (by 7\% and 9\% against the mean of the other four). Slowing these two seeds down by as much (7\% and 9\%) would change each mean over the five seeds by less than 2\%, and therefore would leave unchanged the factors between the two models discussed below. A slowdown of MiniSat alone of the same size would lower the ratios on \code{flat200-479} given below by less than 10\%. The load of MiniSat alone differs more from that of the models (none against up to 23 other jobs), and therefore its slowdown may be larger (although with 10 jobs in parallel it is below 0.2\%, cf. below). Yet, even a factor of 2 would leave the medians of the models on that family more than 50 times that of MiniSat.
+We measured all the times in a single campaign on the CPU server of section~\ref{sec:results}, with no job other than ours running on the NUMA node used. Each evaluation (one seed of one model, at one cap, on the 100 instances of one family) was pinned to a separate core of that node, with a single thread and its memory on the node, and the evaluations were taken from a queue (the longest first) so that 24 of them were always running; when the queue was empty, the free cores ran untimed copies of an evaluation until the last timed one ended. Hence, every evaluation, including those of MiniSat alone (the same episode at cap $0$, i.e., MiniSat without restarts, parsing included), ran under the same load.
 
 \smallskip
 \noindent
-Each evaluation was run twice: the two runs gave the same iterations on all the instances and medians within 1\% of each other, and therefore the differences discussed below are much larger than the noise of the measure. Also, the iterations coincide with those of the evaluations of section~\ref{sec:results} (at these caps, run on the GPU for the first four seeds and on this server for the fifth). The exceptions are one instance in each of four of the 30 evaluations (two models, five seeds, three caps), all run on the GPU, and only one of these differences changes an MRIR, that of a seed of Graph-Q-SAT at cap $500$ ($1.05$ in Table~\ref{tab:numbers} and $1.04$ in the timed runs; cf. section~\ref{sec:impl}).
+The campaign was run twice: the two runs gave the same iterations on all the instances and medians within 23\% of each other (within 5\% in 172 of the 193 evaluations). We report the first run. On the second the conclusions below are the same, the numbers that follow move within that noise (e.g., the range from $1.12$ to $1.28$ of a ratio given below becomes one from $1.04$ to $1.37$), and the counts of medians below that of MiniSat alone change by one (5 instead of 6 at cap $50$, and 31 instead of 30 at cap $10$). Also, the iterations coincide with those of the evaluations of section~\ref{sec:results}. The exceptions are one instance in each of four of the 30 evaluations on \code{flat200-479} (two models, five seeds, three caps). Only one of these differences changes an MRIR, that of a seed of Graph-Q-SAT at cap $500$ ($1.05$ in Table~\ref{tab:numbers} and $1.04$ in the timed runs; cf. section~\ref{sec:impl}).
 
 \begin{table}[ht]\centering\small
 \begin{tabular}{lcc@{\qquad}cc@{\qquad}cc}
@@ -1114,13 +1109,15 @@ Each evaluation was run twice: the two runs gave the same iterations on all the 
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
  & sec & MRIR & sec & MRIR & sec & MRIR \\
 \midrule
-Graph-Q-SAT & \textbf{1.61} & 1.61 & 13.76 & 1.31 & 17.94 & 1.17 \\
-GAT-Q-SAT & 2.64 & \textbf{2.26} & \textbf{9.15} & \textbf{2.45} & \textbf{8.74} & \textbf{2.44} \\
+Graph-Q-SAT & \textbf{1.59} & 1.61 & 14.54 & 1.31 & 20.32 & 1.17 \\
+{\scriptsize range} & {\scriptsize 1.55--1.65} & {\scriptsize 1.44--1.76} & {\scriptsize 11.45--17.05} & {\scriptsize 1.05--1.48} & {\scriptsize 11.25--39.42} & {\scriptsize 0.77--1.47} \\
+GAT-Q-SAT & 2.41 & \textbf{2.26} & \textbf{9.43} & \textbf{2.45} & \textbf{9.96} & \textbf{2.44} \\
+{\scriptsize range} & {\scriptsize 2.14--2.65} & {\scriptsize 1.99--2.65} & {\scriptsize 6.71--12.57} & {\scriptsize 1.68--2.70} & {\scriptsize 6.80--12.81} & {\scriptsize 1.62--2.70} \\
 \bottomrule
 \end{tabular}
 \caption{Coloring-trained models on \code{flat200-479}: median seconds per
 instance on one core (``sec'') and
-MRIR against MiniSat with restarts (from the evaluations of section~\ref{sec:results}), both averaged over the five seeds, as a function of
+MRIR against MiniSat with restarts (from the evaluations of section~\ref{sec:results}), both averaged over the five seeds (below, their range), as a function of
 the cap; the better of the two models in each column (fewer seconds, higher MRIR) is in bold.}
 \label{tab:budget}
 \end{table}
@@ -1128,73 +1125,69 @@ the cap; the better of the two models in each column (fewer seconds, higher MRIR
 \noindent
 On the largest coloring family (Table~\ref{tab:budget}), at cap $50$ a
 decision of GAT-Q-SAT is, as expected,
-more expensive than one of Graph-Q-SAT ($2.64$ against $1.61$ seconds for
+more expensive than one of Graph-Q-SAT ($2.41$ against $1.59$ seconds for
 almost the same number of model decisions). At larger caps, however, the median time of GAT-Q-SAT
 is on average the lower of the two (by a factor of $1.5$ at cap $500$ and of
-$2.1$ at cap $1000$). In fact, it terminates in fewer decisions of the model, each
-of which costs far more than the VSIDS decisions it replaces. Of course, an episode that reaches the cap costs GAT-Q-SAT more. Its total time over the 100 instances is higher at cap $500$ ($1268$ against $1115$ seconds, in the mean over the seeds) and only slightly lower at cap $1000$ ($1777$ against $1872$), although fewer of its episodes reach the cap. Note
-that the factor at cap $1000$ owes much to one seed of Graph-Q-SAT (the one at MRIR $0.77$ there, cf. section~\ref{sec:indist}), which takes
-$32.4$ seconds against $10.7$ to $19.4$ for the other four; without it, the factor is $1.6$. The median time of GAT-Q-SAT, averaged over the seeds, is also slightly lower at cap $1000$ than at cap $500$ ($8.74$ against $9.15$ seconds), although 70 to 80 of the 100 episodes of each of its seeds end before the cap of $500$, and hence take the same decisions at both caps; this is presumably the effect of the decreasing load described above, which can only have made the larger caps faster. Also, at both
-caps the seeds of the two models overlap. Furthermore, at cap $1000$ Graph-Q-SAT takes on
-average $11$ times as long as at cap $50$, and reaches a lower MRIR ($1.17$
-against $1.61$).
-For GAT-Q-SAT, going from cap $50$ to cap $500$ raises the MRIR by $0.19$ on average (one
+$2.0$ at cap $1000$, although the seeds of the two models overlap at both caps). This is because it terminates in fewer decisions of the model, each of which costs far more than the VSIDS decision it replaces (at cap $500$, 20 to 30 of the 100 episodes of each of its seeds reach the cap, against 42 to 62 for Graph-Q-SAT). The total time over the 100 instances, instead, is higher for GAT-Q-SAT at cap $500$ ($1316$ against $1170$ seconds, in the mean over the seeds) and about equal at cap $1000$ ($2064$ against $2096$): over the 100 episodes it takes fewer decisions of the model (in the mean over the seeds, about 24\,900 against 34\,100 at cap $500$, and 34\,500 against 54\,800 at cap $1000$), but its total time divided by these decisions is about $1.5$ times as large ($0.053$ against $0.034$ seconds at cap $500$, and $0.060$ against $0.038$ at cap $1000$). Note that the factor $2.0$ between the median times at cap $1000$ owes much to one seed of Graph-Q-SAT (the one at MRIR $0.77$ there, cf. section~\ref{sec:indist}), which takes
+$39.4$ seconds against $11.2$ to $20.0$ for the other four; without it, the factor is $1.6$. The median time of GAT-Q-SAT, averaged over the seeds, is about the same at caps $500$ and $1000$ ($9.43$ and $9.96$ seconds), since the episodes that end before the cap of $500$ take the same decisions at both caps, and with at most 30 of the 100 episodes reaching it the median one is among these (as it is for every seed). Furthermore, at cap $1000$ Graph-Q-SAT takes on
+average $13$ times as long as at cap $50$, and reaches a lower MRIR ($1.17$
+against $1.61$). GAT-Q-SAT takes about 4 times as long at cap $1000$ as at cap $50$; going from cap $50$ to cap $500$ raises its MRIR by $0.19$ on average (one
 seed falls by $0.31$), and going to $1000$ leaves it almost unchanged
-($2.44$ against $2.45$). Although from 20 to 30 of the 100 episodes of each of
-its seeds reach the cap of $500$, the MRIR of a seed moves by less than
-$0.06$ from cap $500$ to cap $1000$.
+($2.44$ against $2.45$, no seed moving by more than $0.06$).
 
 \smallskip
 \noindent
-In absolute terms, at caps $500$ and $1000$ the medians of the seeds of the two models range from $5.4$ to $32.4$ seconds per instance on \code{flat200-479} (2237 clauses), whereas MiniSat alone takes a median of $0.0145$ seconds. These medians are therefore about 370 to 2200 times that of MiniSat (and those at cap $50$, from $1.5$ to $2.7$ seconds, about 100 to 190 times).
+In absolute terms, at caps $500$ and $1000$ the medians of the seeds of the two models range from $6.7$ to $39.4$ seconds per instance on \code{flat200-479} (2237 clauses), whereas MiniSat alone takes a median of $0.0150$ seconds. These medians are therefore about 450 to 2600 times that of MiniSat alone, which, like the solver that the models drive, runs without restarts. The MRIR of Table~\ref{tab:budget}, instead, is taken against MiniSat with restarts, the stronger configuration on this family. The median times at cap $50$, from $1.5$ to $2.7$ seconds, are about 100 to 180 times that of MiniSat alone. Since 82 to 96 of the 100 episodes of each seed reach that cap (the median one among them, for every seed), their quotient by 50 (from $0.031$ to $0.053$ seconds, i.e., 2.1 to 3.5 times a whole run of MiniSat alone) bounds from above the mean cost of a decision of the model in the median episode.
 
-\begin{table}[ht]\centering\small
+\begin{table}[ht]\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{ll@{\quad}cccc@{\quad}cccc}
 \toprule
  & & \multicolumn{4}{c}{\code{uf250-1065}} & \multicolumn{4}{c}{\code{uuf250-1065}} \\
 \cmidrule(lr){3-6}\cmidrule(lr){7-10}
 model & trained on & $10$ & $50$ & $500$ & $1000$ & $10$ & $50$ & $500$ & $1000$ \\
 \midrule
-Graph-Q-SAT & \code{uf50-218} & 0.71 & 1.57 & 13.15 & 26.53 & 2.62 & 3.61 & 15.29 & 28.90 \\
- & \code{uf100-430} & 0.75 & 1.54 & 8.59 & 17.64 & 5.46 & 6.64 & 14.42 & 26.60 \\
-GAT-Q-SAT & \code{uf50-218} & 1.00 & 2.63 & 23.48 & 45.53 & 2.83 & 4.46 & 24.44 & 46.74 \\
- & \code{uf100-430} & 1.83 & 3.73 & 26.27 & 50.06 & 3.73 & 5.85 & 28.82 & 47.81 \\
+Graph-Q-SAT & \code{uf50-218} & 0.65 & 1.54 & 13.49 & 28.13 & 2.76 & 3.67 & 16.27 & 31.31 \\
+ & {\scriptsize range} & {\scriptsize 0.5--0.8} & {\scriptsize 1.4--1.6} & {\scriptsize 12.6--14.9} & {\scriptsize 26.9--29.4} & {\scriptsize 2.7--2.9} & {\scriptsize 3.5--3.8} & {\scriptsize 15.7--17.0} & {\scriptsize 30.2--32.2} \\
+ & \code{uf100-430} & 0.93 & 1.92 & 11.09 & 23.79 & 4.47 & 5.62 & 15.63 & 27.70 \\
+ & {\scriptsize range} & {\scriptsize 0.7--1.3} & {\scriptsize 1.6--2.3} & {\scriptsize 8.8--13.3} & {\scriptsize 18.7--28.7} & {\scriptsize 2.7--5.6} & {\scriptsize 3.7--7.0} & {\scriptsize 14.4--16.6} & {\scriptsize 25.2--31.4} \\
+GAT-Q-SAT & \code{uf50-218} & 0.97 & 2.49 & 25.27 & 55.13 & 2.88 & 4.42 & 27.71 & 56.30 \\
+ & {\scriptsize range} & {\scriptsize 0.9--1.0} & {\scriptsize 2.3--2.6} & {\scriptsize 24.4--25.9} & {\scriptsize 53.6--57.1} & {\scriptsize 2.7--3.0} & {\scriptsize 4.3--4.6} & {\scriptsize 26.2--28.5} & {\scriptsize 48.1--61.3} \\
+ & \code{uf100-430} & 1.83 & 3.51 & 25.00 & 52.35 & 5.43 & 7.22 & 27.85 & 56.54 \\
+ & {\scriptsize range} & {\scriptsize 1.0--3.0} & {\scriptsize 2.5--4.9} & {\scriptsize 21.3--28.4} & {\scriptsize 42.5--61.1} & {\scriptsize 3.4--8.7} & {\scriptsize 4.9--10.6} & {\scriptsize 24.8--34.4} & {\scriptsize 49.9--66.4} \\
 \midrule
-\multicolumn{2}{l}{MiniSat alone} & \multicolumn{4}{c}{1.24} & \multicolumn{4}{c}{3.87} \\
+\multicolumn{2}{l}{MiniSat alone} & \multicolumn{4}{c}{1.25} & \multicolumn{4}{c}{3.87} \\
 \bottomrule
 \end{tabular}
-\caption{Runs trained on satisfiable random 3-SAT before the port: median seconds per instance on one
-core on the two largest random families, at caps $10$, $50$, $500$ and $1000$, one
-run per training family (not averaged), and MiniSat alone (the episode at cap
-$0$); cap $10$: a separate campaign of 10 jobs.}
+\caption{Models trained on satisfiable random 3-SAT: median seconds per instance on one
+core on the two largest random families, at caps $10$, $50$, $500$ and $1000$, for each model and training family the mean over its five seeds (below it, the lowest and the highest seed), and MiniSat alone (the episode at cap $0$).}
 \label{tab:randtime}
 \end{table}
 
 \smallskip
 \noindent
-In the same way (24 evaluations started together) we also timed the four runs trained on \code{uf50-218} and \code{uf100-430} before the port (one per model and training family), on \code{uf250-1065} and \code{uuf250-1065}. These are the largest random families and those on which the search of MiniSat is longest (medians of about $62\,000$ and $179\,000$ iterations without restarts, cf. Table~\ref{tab:families}). We give the medians run by run in Table~\ref{tab:randtime}. Note that the MRIR of these runs are those of single seeds, which may be far from the means of Table~\ref{tab:unsat}. Since the search of MiniSat is far longer, the gap is much smaller than on \code{flat200-479}: at cap $50$ the runs take from $0.93$ to $3.0$ times as long as MiniSat alone, and at cap $1000$ from $6.9$ to $40$ times. At caps $50$ to $1000$, the only median below that of MiniSat alone is that of Graph-Q-SAT trained on \code{uf50-218}, on \code{uuf250-1065} at cap $50$ (by 7\%). Both ranges have their upper end at the run of GAT-Q-SAT trained on \code{uf100-430}, whose MRIR on its training family is $0.28$ (one of the five seeds of section~\ref{sec:random}, whose mean is $0.54$).
+In the same campaign we also timed the five seeds of each model trained on \code{uf50-218} and on \code{uf100-430} (cf. section~\ref{sec:random}) on \code{uf250-1065} and \code{uuf250-1065}. These are the largest random families and those on which the search of MiniSat is longest (medians of about $62\,000$ and $179\,000$ iterations without restarts, cf. Table~\ref{tab:families}). Since there MiniSat alone takes $1.25$ and $3.87$ seconds (against $0.0150$ on the coloring family), the ratio of the median time of the guided solver to that of MiniSat alone is much smaller than on \code{flat200-479} (Table~\ref{tab:randtime}): at cap $50$ the means of the four groups take from $0.95$ to $2.8$ times as long as MiniSat alone, and at cap $1000$ from $7.2$ to $44$ times. At caps $50$ to $1000$, the only medians below that of MiniSat alone are six, all on \code{uuf250-1065} at cap $50$: those of all five seeds of Graph-Q-SAT trained on \code{uf50-218} (at $0.91$ to $0.98$ times) and of one of its seeds trained on \code{uf100-430} ($0.95$). As with the MRIR, the times of the seeds trained on \code{uf100-430} are the most spread (e.g., at cap $50$ on \code{uf250-1065}, from $2.0$ to $3.9$ times MiniSat alone for GAT-Q-SAT).
 
 \smallskip
 \noindent
-As for the load, the caveat on MiniSat alone given above can only make these ratios too high, whereas the decreasing load works the other way at cap $1000$, whose evaluations ran in part with fewer jobs than those at cap $50$. A slowdown of MiniSat alone by 10\% (about the advantage that the lighter load may have given, at cap $50$ on \code{flat200-479}, to the coloring-trained seed of GAT-Q-SAT trained before the port, cf. above) would bring them to about $0.85$ to $2.7$ at cap $50$, without adding a second median below $1$. One of 16\% would add a second one, that of GAT-Q-SAT trained on \code{uf50-218} on \code{uuf250-1065} ($4.46$ against $3.87$ seconds). Yet, no such slowdown appears in the campaign at cap $10$, at least with 10 jobs in parallel (cf. below).
+The seeds of Graph-Q-SAT trained on \code{uf50-218}, although their MRIR on \code{uf250-1065} at cap $50$ ranges from $1.9$ to $4.8$, take $1.12$ to $1.28$ times as long as MiniSat alone there. On these families, even at cap $1000$, from 85 to 100 of the 100 episodes of each of the 20 seeds (both models, both training families) reach the cap, and therefore the time grows roughly linearly with the cap. This growth is about $0.018$ to $0.030$ seconds per decision of the model (net of the VSIDS decisions it replaces) for Graph-Q-SAT and $0.042$ to $0.060$ for GAT-Q-SAT, computed as the difference between the medians at caps $1000$ and $50$ divided by $950$. At caps $500$ and $1000$, in the mean over the seeds, the median time of GAT-Q-SAT is $1.7$ to $2.3$ times that of Graph-Q-SAT trained on the same family, whereas on \code{flat200-479} at these caps it is the lower of the two.
 
 \smallskip
 \noindent
-Even the Graph-Q-SAT run trained on \code{uf100-430}, whose MRIR on \code{uf250-1065} at cap $50$ is $6.4$, takes $1.54$ seconds, i.e., $1.24$ times as long as MiniSat alone, and $14$ times as long at cap $1000$ (MRIR $4.6$). On these families, even at cap $1000$, from 88 to 100 of the 100 episodes of each run reach the cap, and therefore the time grows roughly linearly with the cap. This growth is about $0.017$ to $0.027$ seconds per decision of the model (net of the VSIDS decisions it replaces) for Graph-Q-SAT and $0.044$ to $0.049$ for GAT-Q-SAT. These rates are the difference between the medians at caps $1000$ and $50$ divided by $950$, and the decreasing load can only have made them too low. As on \code{flat200-479}, each evaluation was run twice, with the same iterations on all the instances in both runs and in the evaluations of section~\ref{sec:results}, and with medians within 1.3\% of each other.
+Since a smaller cap leaves fewer forward passes to pay for, the campaign also includes cap $10$, the number of model calls of the timings in \cite[appendix A]{Kurin2020}. On these families the MRIR at cap $10$ is within 10\% of that at cap $500$ in 33 of the 40 evaluations; the largest exceptions are two seeds of Graph-Q-SAT trained on \code{uf100-430}, on \code{uf250-1065} ($3.49$ and $3.45$ against $6.21$ and $7.05$). In Figure~\ref{fig:cactus} we draw, as in Figure~5 of \cite{Kurin2020}, the time summed over the instances solved (sorted by time) at caps $10$ and $50$. A curve that ends below the black one has a lower total time than MiniSat alone. At cap $10$ the median time is below that of MiniSat alone in 30 of the 40 evaluations (two models, two training families, five seeds, two test families), including all the 20 evaluations of the seeds trained on \code{uf50-218}, at $0.39$ to $0.82$ times. The total time over the 100 instances is lower in 28 of the 40; on \code{uf250-1065}, however, MiniSat alone is the faster on the easiest instances, presumably because on these its whole search costs less than the 10 forward passes. The ten evaluations whose median is not below that of MiniSat alone are all of seeds trained on \code{uf100-430}, with an MRIR at cap $10$ of at most $1.18$, whereas the median is below that of MiniSat alone in all the evaluations with a higher MRIR.
 
 \smallskip
 \noindent
-Since a smaller cap leaves fewer forward passes to pay for, we also timed the same four runs at cap $10$, the number of model calls of the timings in \cite[appendix A]{Kurin2020}. This was a separate campaign of 10 jobs started together (the eight evaluations of the models and two of MiniSat alone, one per family), again run twice. On these families the MRIR at cap $10$ is close to that at the larger caps in seven of the eight evaluations (e.g., $3.37$ against $3.35$ at cap $500$ for Graph-Q-SAT trained on \code{uf50-218}, on \code{uf250-1065}). Graph-Q-SAT trained on \code{uf100-430}, on \code{uf250-1065}, is the exception ($3.49$ against $6.21$, one of the two high seeds of section~\ref{sec:random}). In Figure~\ref{fig:cactus} we draw, as in Figure~5 of \cite{Kurin2020}, the time summed over the instances solved (sorted by time) at caps $10$ and $50$. A run whose curve ends below the black one has a lower total time than MiniSat alone. At cap $10$ the median time is below that of MiniSat alone in six of the eight evaluations, at $0.57$ to $0.97$ times. The total time over the 100 instances is lower in the same six (e.g., $89$ against $159$ seconds on \code{uf250-1065} and $273$ against $399$ on \code{uuf250-1065} for Graph-Q-SAT trained on \code{uf50-218}, i.e., $0.56$ and $0.69$ times). This agrees with Figure~5 of \cite{Kurin2020}, where Graph-Q-SAT with 10 model calls (mean of five runs) ends at about $97$ and $357$ seconds against about $199$ and $493$ for MiniSat, i.e., at $0.49$ and $0.72$ times. Neither the training family nor the machine is stated there, although their models on these families are trained on \code{uf50-218} (cf. their Table~2). The other two evaluations are the only ones in which the MRIR at cap $10$ is below $1$ (Graph-Q-SAT trained on \code{uf100-430}, on \code{uuf250-1065}, at $0.75$, and GAT-Q-SAT trained on \code{uf100-430}, on \code{uf250-1065}, at $0.96$), and they take $1.41$ and $1.47$ times as long as MiniSat alone. In this campaign, the two runs of MiniSat alone, next to the models, have medians within 0.2\% of those of Table~\ref{tab:randtime}, which ran with no other job. Hence, at least with 10 jobs in parallel, the load does not slow MiniSat down appreciably. As above, the two passes give the same iterations as section~\ref{sec:results}, and medians within 1\% of each other except for GAT-Q-SAT trained on \code{uf100-430} on \code{uf250-1065} (4.5\%).
+The ratio to MiniSat alone of the total time of Graph-Q-SAT trained on \code{uf50-218} is comparable to that of Figure~5 of \cite{Kurin2020}, where Graph-Q-SAT with 10 model calls (mean of five runs) ends at about $97$ and $357$ seconds on \code{uf250-1065} and \code{uuf250-1065}, respectively, against about $199$ and $493$ for MiniSat, i.e., at $0.49$ and $0.72$ times; the mean of our five seeds of Graph-Q-SAT trained on \code{uf50-218} ends at $92$ and $295$ seconds against $160$ and $400$, i.e., at $0.57$ and $0.74$ times (somewhat higher on \code{uf250-1065}, close on \code{uuf250-1065}). The machine is not stated there, nor is the training family of the timed model, although their models on these families are trained on \code{uf50-218} (cf. their Table~2).
 
 \begin{figure}[ht]\centering
 \includegraphics[width=\textwidth]{cactus.png}
-\caption{Time summed over the instances solved (sorted by time) on the two largest random families, at cap $10$ (top) and $50$ (bottom): one curve per run trained on satisfiable random 3-SAT before the port (solid: trained on \code{uf50-218}; dashed: on \code{uf100-430}) and MiniSat alone (black; the run of Table~\ref{tab:randtime}). Vertical scales differ by panel.}
+\caption{Time summed over the instances solved (sorted by time) on the two largest random families, at cap $10$ (top) and $50$ (bottom): the mean of the five seeds of each model and training family (solid: trained on \code{uf50-218}; dashed: on \code{uf100-430}), shaded over their range, and MiniSat alone (black); the two solid curves nearly coincide at cap $10$ on \code{uuf250-1065}.}
 \label{fig:cactus}
 \end{figure}
 
 \smallskip
 \noindent
-All in all, at caps $50$, $500$ and $1000$ neither model is competitive with MiniSat alone in running time, with the exception of Graph-Q-SAT trained on \code{uf50-218}, on \code{uuf250-1065} at cap $50$. In fact, on \code{flat200-479} the median time of an episode at cap $50$ divided by its 50 decisions of the model (about $0.03$ and $0.05$ seconds, cf. Table~\ref{tab:budget}) is already 2 to 4 times that of a whole run of MiniSat. At cap $10$, instead, the runs of both models whose MRIR at that cap is above $1$ are faster than MiniSat alone on the two largest random families, as in \cite{Kurin2020}. The
+Hence, at caps $50$, $500$ and $1000$ neither model is competitive with MiniSat alone in running time (unlike, in most evaluations, at cap $10$ on the two random families), except in the six cases at cap $50$ on \code{uuf250-1065} given above. The
 cost of inference motivates the restricted heuristics of
 \cite{Shirokikh2023} (cf. section~\ref{sec:impl}) and the offline inference
 of \cite{Wang2024}. One may expect both to pay off only on instances on
@@ -1241,9 +1234,9 @@ however, overlap on all these SATLIB and small-world families.
 \smallskip
 \noindent
 With the attention layers the parameters grow by about 60\%, and each
-decision becomes more expensive. Yet, on the largest
+decision of the model becomes more expensive. Yet, on the largest
 coloring family the median time per instance of GAT-Q-SAT was, on average over the seeds, lower than that of
-Graph-Q-SAT at caps $500$ and $1000$, since it terminated in fewer decisions. However, the times of their seeds overlap, and its total time over the instances was higher at cap $500$. In absolute terms, with either model the median time of the solver at caps $50$, $500$ and $1000$ was 100 to 2200 times that of MiniSat alone on the largest coloring family, and below it only once on the two largest random families, for the four runs trained before the port (cf. Table~\ref{tab:randtime}). At cap $10$ (the cap of the timings of \cite{Kurin2020}), instead, it was below that of MiniSat alone in six of the eight evaluations, as in that paper; the other two are those with an MRIR below $1$ at that cap (cf. Figure~\ref{fig:cactus}).
+Graph-Q-SAT at caps $500$ and $1000$, since it terminated in fewer decisions of the model, although the seeds of the two models overlap and at cap $500$ its total time over the instances was higher. On the two largest random families, where almost all episodes reach the cap, its median time at these caps was instead 1.7 to 2.3 times that of Graph-Q-SAT trained on the same family. In absolute terms, with either model the median time of the solver at caps $50$, $500$ and $1000$ was 100 to 2600 times that of MiniSat alone on the largest coloring family, and above it on the two largest random families, except at cap $50$ on \code{uuf250-1065} for six of the 20 seeds (cf. section~\ref{sec:time}). At cap $10$ on the two random families (the number of model calls in the timings of \cite{Kurin2020}), instead, it was below that of MiniSat alone in 30 of the 40 evaluations, including all those of the seeds trained on \code{uf50-218}, and the ratio to MiniSat alone of the total time of Graph-Q-SAT trained on \code{uf50-218} was comparable to that of Figure~5 of that paper (cf. section~\ref{sec:time}).
 
 \smallskip
 \noindent
@@ -1252,14 +1245,14 @@ main model on coloring (as many for Graph-Q-SAT deep, two for the other
 controls and three for GAT-Q-SAT pool). These are probably enough for the
 larger differences but not for those of about $0.1$ to $0.3$ near the training size,
 where the seeds of the two models overlap, and which may well be within the
-variance of DQN training. Also, on random formulas we trained five seeds per model and training family, and, for each training family, the ranges of the two models overlap in every column of Table~\ref{tab:unsat}. When the domain changes, the run trained before the port stands apart from the other four in most groups (e.g., on coloring it is the highest in three of the four groups trained on random formulas; cf. section~\ref{sec:shift}), for reasons that we have not found. Second, the variants
+variance of DQN training. Also, on satisfiable random formulas we trained five seeds per model and training family, and, for each training family, the ranges of the two models overlap in every column of Table~\ref{tab:unsat}. When the domain changes, the run trained before the port stands apart from the other four in most groups (e.g., on coloring it is the highest in three of the four groups trained on random formulas; cf. section~\ref{sec:shift}), for reasons that we have not found. Second, the variants
 cover only the three forms of attention compared here, and Graph-Q-SAT deep
 separates the depth from the attention only for layers of the form
 \eqref{eq:gat}, in which the edge embeddings enter only through the scores.
 The loss of the degree (cf. section~\ref{sec:controls}) is a plausible explanation of the failure of attention
 aggregation, but we have not tested it (e.g., by passing the degree to the
 weighted mean as a feature, or with the remedy of \cite{ZhangXie2020}). Third,
-the running time was measured only on \code{flat200-479} and on the two largest random families (there, only for the four runs trained before the port), with a single thread on a CPU. MiniSat alone was timed with no other job running, which can only have favored it, although a second run of it in the campaign at cap $10$, next to the models (10 jobs), gave medians within 0.2\% (cf. section~\ref{sec:time}). Also, of the restricted heuristics that should reduce the cost of inference (cf.
+the running time was measured only for the two main models, on \code{flat200-479} and on the two largest random families, with a single thread on a CPU (cf. section~\ref{sec:time}), and hence the ratios to MiniSat alone hold for this implementation and this machine. We have not measured how this time splits between the construction of the graph and the forward passes, nor how it changes on a GPU. Furthermore, of the restricted heuristics that should reduce the cost of inference (cf.
 section~\ref{sec:impl}) we have evaluated only (i), i.e., the cap. Finally, several families of the transfer panel have fewer
 than 10 instances, and the largest instances of SATLIB (e.g., those of bounded
 model checking) are beyond the size that we could evaluate; this is perhaps

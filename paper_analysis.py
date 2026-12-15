@@ -313,9 +313,9 @@ def fig_generalization(data, out):
 def fig_cactus(out, caps=(10, 50)):
     """Running time on the two largest random families, drawn as in Figure 5 of
     Kurin et al. (2020): the time summed over the instances solved, these sorted
-    by time, for MiniSat alone and for the four runs trained on satisfiable
-    random 3-SAT (each run on its own), one row per cap on the decisions of the
-    model."""
+    by time, for MiniSat alone and for each model and satisfiable training
+    family (the mean of the curves of its seeds, and a band from the lowest to
+    the highest), one row per cap on the decisions of the model."""
     fig, axs = plt.subplots(len(caps), 2, figsize=(fs.TEXT, 2.2 * len(caps) + 0.6),
                             squeeze=False)
     for row, cap in zip(axs, caps):
@@ -324,16 +324,24 @@ def fig_cactus(out, caps=(10, 50)):
             ax.plot(range(1, len(ys) + 1), ys, color="black", lw=1.4, label="MiniSat alone",
                     zorder=3)
             for model in ("Graph-Q-SAT", "GAT-Q-SAT"):
-                for r, (vv, tt) in pn.RUNS.items():
-                    if vv != model or tt not in pn.SAT:
+                for tt in ("uf50-218", "uf100-430"):
+                    curves = []
+                    for r, (vv, t2) in pn.RUNS.items():
+                        if vv != model or t2 != tt:
+                            continue
+                        secs = pn.rand_times(r, pn.NAME[model], d, cap)
+                        if secs:  # timed
+                            curves.append(np.cumsum(sorted(secs)))
+                    if not curves:
                         continue
-                    secs = pn.rand_times(r, pn.NAME[model], d, cap)
-                    if secs is None:  # not timed
-                        continue
-                    ys = np.cumsum(sorted(secs))
-                    ax.plot(range(1, len(ys) + 1), ys, color=fs.model_color(model), lw=1.2,
-                            ls="--" if tt == "uf100-430" else "-", zorder=2,
+                    n = min(len(c) for c in curves)
+                    cs = np.array([c[:n] for c in curves]); xs = range(1, n + 1)
+                    col = fs.model_color(model); ls = "--" if tt == "uf100-430" else "-"
+                    ax.plot(xs, cs.mean(axis=0), color=col, lw=1.2, ls=ls, zorder=2,
                             label=f"{model}, trained on {tt}")
+                    if len(cs) > 1:
+                        ax.fill_between(xs, cs.min(axis=0), cs.max(axis=0), color=col,
+                                        alpha=.12 if tt == "uf100-430" else .2, lw=0, zorder=1)
             ax.set_title(f"{d}, cap {cap}", fontsize=9)
             ax.set_xlim(0, 101); ax.set_ylim(0, None)
             ax.grid(alpha=.3)
