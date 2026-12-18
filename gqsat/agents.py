@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import time
+
 import torch
 import numpy as np
 from minisat.minisat.gym.MiniSATEnv import VAR_ID_IDX
@@ -57,17 +59,29 @@ class GraphAgent:
         self.device = args.device
         self.debug = args.debug
         self.qs_buffer = []
+        # with timing set, forward() leaves in last_timing the seconds of the
+        # conversion of the graph to tensors and of the network
+        self.timing = False
+        self.last_timing = None
 
     def forward(self, hist_buffer):
         self.net.eval()
         with torch.no_grad():
+            if self.timing:
+                t0 = time.perf_counter()
             vdata, edata, conn, udata = hist_buffer[0]
             vdata = torch.tensor(vdata, device=self.device)
             edata = torch.tensor(edata, device=self.device)
             udata = torch.tensor(udata, device=self.device)
             conn = torch.tensor(conn, device=self.device)
+            if self.timing:
+                t1 = time.perf_counter()
             vout, eout, _ = self.net(x=vdata, edge_index=conn, edge_attr=edata, u=udata)
             res = vout[vdata[:, VAR_ID_IDX] == 1]
+            if self.timing:
+                if res.is_cuda:
+                    torch.cuda.synchronize()
+                self.last_timing = (t1 - t0, time.perf_counter() - t1)
 
             if self.debug:
                 self.qs_buffer.append(res.flatten().cpu().numpy())

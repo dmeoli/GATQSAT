@@ -23,6 +23,21 @@ from gqsat.agents import GraphAgent, RestrictedGraphAgent
 from gqsat.models import SATModel
 from gqsat.utils import build_eval_argparser, evaluate
 
+
+def load_net(model_dir, checkpoint, device, core_steps=-1):
+    """The network of a run (model.yaml) with the weights of one checkpoint;
+    core_steps != -1 changes the number of message passing iterations."""
+    net = SATModel.load_from_yaml(os.path.join(model_dir, "model.yaml")).to(device)
+    if core_steps != -1:
+        # -1 if use the same as for training
+        net.steps = core_steps
+    state_dict = torch.load(os.path.join(model_dir, checkpoint), map_location=device)
+    # bridge GATConv lin_src/lin_dst <-> lin naming across torch-geometric versions
+    state_dict = SATModel.reconcile_gat_lin_keys(net, state_dict)
+    net.load_state_dict(state_dict, strict=False)
+    return net
+
+
 if __name__ == "__main__":
     parser = build_eval_argparser()
     eval_args = parser.parse_args()
@@ -48,21 +63,7 @@ if __name__ == "__main__":
         if args.no_cuda or not torch.cuda.is_available()
         else torch.device("cuda")
     )
-    net = SATModel.load_from_yaml(os.path.join(args.model_dir, "model.yaml")).to(
-        args.device
-    )
-
-    # modify core steps for the eval as requested
-    if args.core_steps != -1:
-        # -1 if use the same as for training
-        net.steps = args.core_steps
-
-    state_dict = torch.load(
-        os.path.join(args.model_dir, args.model_checkpoint), map_location=args.device
-    )
-    # bridge GATConv lin_src/lin_dst <-> lin naming across torch-geometric versions
-    state_dict = SATModel.reconcile_gat_lin_keys(net, state_dict)
-    net.load_state_dict(state_dict, strict=False)
+    net = load_net(args.model_dir, args.model_checkpoint, args.device, args.core_steps)
 
     if (getattr(args, "release_after", 0) > 0 or getattr(args, "action_pool_size", 1) > 1
             or getattr(args, "warmstart_release", False)):

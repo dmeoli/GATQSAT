@@ -183,6 +183,24 @@ def build_eval_argparser():
              "forward), then solve with pure VSIDS (Q-value warm-start)."
     )
 
+    # the timing of the parts of a decision (off by default)
+    parser.add_argument(
+        "--time_decisions",
+        type=str,
+        default=None,
+        help="Write to this tsv, per decision, the seconds of MiniSat, of the "
+             "construction of the graph (parse_state_as_graph), of its "
+             "conversion to tensors, of the network and of the whole act(), "
+             "with the size of the graph; step 0 is the reset."
+    )
+    parser.add_argument(
+        "--dump_states",
+        type=str,
+        default=None,
+        help="Save in this directory the graphs given to the agent on the first "
+             "problem of each set (<problem>.npz), for times/replay_forward.py."
+    )
+
     add_common_options(parser)
     return parser
 
@@ -679,9 +697,21 @@ def evaluate(agent, args, include_train_set=False):
     total_iters_ours = 0
     total_iters_minisat = 0
 
+    # the timing of the parts of each decision (--time_decisions)
+    tfile = None
+    if getattr(args, "time_decisions", None):
+        tfile = open(args.time_decisions, "w")
+        tfile.write("problem\tstep\tmodel\tsolver_sec\tgraph_sec\ttensor_sec"
+                    "\tforward_sec\tact_sec\tvertices\tedges\n")
+        agent.timing = True
+
+    def nas(t):
+        return ("NA", "NA") if t is None else (f"{t[0]:.9f}", f"{t[1]:.9f}")
+
     # iterate over all problem sets aka directories that contain problems
     for pset in problem_sets:
         eval_env = make_env(pset, args, test_mode=True)
+        eval_env.timing = tfile is not None
         DEBUG_ROLLOUTS = None
         pr = 0
 
@@ -701,6 +731,13 @@ def evaluate(agent, args, include_train_set=False):
                 done = eval_env.is_solved
                 if hasattr(agent, "reset"):
                     agent.reset()  # restricted heuristics count decisions per problem
+                pname = os.path.split(eval_env.curr_problem)[1]
+                if tfile is not None:
+                    t_env = nas(getattr(eval_env, "last_timing", None))
+                    tfile.write(f"{pname}\t0\t0\t" + "\t".join(t_env)
+                                + "\tNA\tNA\tNA\t"
+                                f"{obs[0].shape[0]}\t{obs[1].shape[0]}\n")
+                dump = [] if getattr(args, "dump_states", None) and pr == 0 else None
 
                 # solve problem using our model that we want to evaluate
                 while not done:
@@ -710,13 +747,36 @@ def evaluate(agent, args, include_train_set=False):
                     #     )
                     #     return res, eval_env.metadata, False
 
+                    if dump is not None:
+                        dump.append(obs)
+                    if tfile is not None:
+                        agent.last_timing = None
+                        model = int(eval_env.step_ctr < getattr(eval_env, "max_decisions_cap",
+                                                                 float("inf")))
+                        size = f"{obs[0].shape[0]}\t{obs[1].shape[0]}"
+                        t_act = time.perf_counter()
                     if getattr(agent, "wants_env", False):
                         action = agent.act([obs], eps=0, env=eval_env)
                     else:
                         action = agent.act([obs], eps=0)
+                    if tfile is not None:
+                        t_act = time.perf_counter() - t_act
+                        f_net = nas(getattr(agent, "last_timing", None))
                     obs, _, done, _ = eval_env.step(action)
+                    if tfile is not None:
+                        t_env = nas(getattr(eval_env, "last_timing", None))
+                        tfile.write(f"{pname}\t{eval_env.step_ctr}\t{model}\t"
+                                    + "\t".join(t_env) + "\t" + "\t".join(f_net)
+                                    + f"\t{t_act:.9f}\t{size}\n")
 
                 walltime[eval_env.curr_problem] = time.time() - p_st_time
+                # saved after the clock has stopped
+                if dump is not None:
+                    os.makedirs(args.dump_states, exist_ok=True)
+                    np.savez_compressed(
+                        os.path.join(args.dump_states, pname[:-4] + ".npz"),
+                        **{f"s{i}_{k}": a for i, o in enumerate(dump)
+                           for k, a in enumerate(o)})
                 # print(f"It took {walltime[eval_env.curr_problem]} seconds to solve a problem.")
                 print(f"{walltime[eval_env.curr_problem]}", end="\t")
 
@@ -755,6 +815,9 @@ def evaluate(agent, args, include_train_set=False):
         iters_minisat[pset] = curr_iters_minisat
         iters_ours[pset] = curr_iters_ours
 
+    if tfile is not None:
+        tfile.close()
+        agent.timing = False
     agent.net.train()
     return (
         iters_minisat,
