@@ -670,8 +670,11 @@ def evaluate(agent, args, include_train_set=False):
     # print("Starting evaluation. Fasten your seat belts!")
     # the two MiniSat baselines are logged next to the score, so that an
     # evaluation can be read against either of them without being re-run
+    # then the counters of MiniSat in the episode of the model (NA when the
+    # environment does not give them)
     print("sec to solve\tepisode\tscore\tproblem\tmodel_iters"
-          "\tminisat_no_restarts\tminisat_with_restarts")
+          "\tminisat_no_restarts\tminisat_with_restarts"
+          "\tdecisions\tconflicts\tpropagations")
 
     total_iters_ours = 0
     total_iters_minisat = 0
@@ -723,7 +726,10 @@ def evaluate(agent, args, include_train_set=False):
                 pdir, pname = os.path.split(eval_env.curr_problem)
                 no_rst, with_rst = eval_env.metadata[pdir][pname]
                 # print(f"Evaluation episode {pr + 1} is over. Your score is {ns}.")
-                print(f"{pr + 1}\t{ns}\t{pname}\t{sctr}\t{no_rst}\t{with_rst}")
+                counters = (eval_env.solver_counters()
+                            if hasattr(eval_env, "solver_counters") else None)
+                counters = "\t".join(str(c) for c in counters) if counters else "NA\tNA\tNA"
+                print(f"{pr + 1}\t{ns}\t{pname}\t{sctr}\t{no_rst}\t{with_rst}\t{counters}")
                 total_iters_ours += sctr
 
                 # get iterations for this problem
