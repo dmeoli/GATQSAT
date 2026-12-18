@@ -1,0 +1,55 @@
+run	variant	train_family	val_set	n_evals	best_step	best_val_mrir	best_ckpt	best_ckpt_exact	last_step	last_val_mrir	last_ckpt
+Dec08_08-39-57_e63e47f25457	Graph-Q-SAT	flat50-115	../data/graph-coloring/val/flat50-115	22	20999	2.3167	model_21000.chkp	1	21999	2.1339	model_50000.chkp
+Dec09_12-16-16_d4e65e7af705	GAT-Q-SAT	flat50-115	../data/graph-coloring/val/flat50-115	50	48999	2.4000	model_49000.chkp	1	49999	2.3333	model_50001.chkp
+gqsat_graphqsat	Graph-Q-SAT	flat50-115	../data/graph-coloring/val/flat50-115	50	38999	2.4286	model_39000.chkp	1	49999	2.1667	model_50000.chkp
+gqsat_gatqsat	GAT-Q-SAT	flat50-115	../data/graph-coloring/val/flat50-115	50	48999	2.5000	model_49000.chkp	1	49999	2.2222	model_50000.chkp
+gqsat_graphqsat_s3	Graph-Q-SAT	flat50-115	../data/graph-coloring/val/flat50-115	50	45999	2.6000	model_46000.chkp	1	49999	2.1833	model_50000.chkp
+gqsat_gatqsat_s3	GAT-Q-SAT	flat50-115	../data/graph-coloring/val/flat50-115	50	31999	2.4722	model_32000.chkp	1	49999	2.2000	model_50000.chkp
+gqsat_graphwide_s1	Graph-Q-SAT wide	flat50-115	../data/graph-coloring/val/flat50-115	50	24999	2.4143	model_25000.chkp	1	49999	2.3333	model_50000.chkp
+gqsat_graphwide_s2	Graph-Q-SAT wide	flat50-115	../data/graph-coloring/val/flat50-115	49	37999	2.4722	model_38000.chkp	1	49999	2.2679	model_50000.chkp
+gqsat_attnagg_s1	Attention aggregation	flat50-115	../data/graph-coloring/val/flat50-115	50	48999	1.7204	model_49000.chkp	1	49999	1.7033	model_50002.chkp
+gqsat_attnagg_s2	Attention aggregation	flat50-115	../data/graph-coloring/val/flat50-115	50	23999	2.0000	model_24000.chkp	1	49999	1.8819	model_50001.chkp
+gqsat_graphqsat_s4	Graph-Q-SAT	flat50-115	../data/graph-coloring/val/flat50-115	50	44999	2.4500	model_45000.chkp	1	49999	2.2679	model_50000.chkp
+gqsat_gatqsat_s4	GAT-Q-SAT	flat50-115	data/graph-coloring/val/flat50-115	50	39999	2.4018	model_40000.chkp	1	49999	2.1714	model_50001.chkp
+gqsat_graphqsat_s5	Graph-Q-SAT	flat50-115	data/graph-coloring/val/flat50-115	50	28999	2.3667	model_29000.chkp	1	49999	2.2222	model_50000.chkp
+gqsat_gatqsat_s5	GAT-Q-SAT	flat50-115	data/graph-coloring/val/flat50-115	50	39999	2.4143	model_40000.chkp	1	49999	2.3750	model_50001.chkp
+gqsat_gatpool_s1	GAT-Q-SAT pool	flat50-115	data/graph-coloring/val/flat50-115	50	46999	2.4143	model_47000.chkp	1	49999	2.3333	model_50000.chkp
+gqsat_gatpool_s2	GAT-Q-SAT pool	flat50-115	data/graph-coloring/val/flat50-115	50	39999	2.5278	model_40000.chkp	1	49999	2.2361	model_50001.chkp
+gqsat_gatpool_s3	GAT-Q-SAT pool	flat50-115	data/graph-coloring/val/flat50-115	50	31999	2.5000	model_32000.chkp	1	49999	1.0863	model_50001.chkp
+gqsat_graphwide_s3	Graph-Q-SAT wide	flat50-115	data/graph-coloring/val/flat50-115	50	30999	2.5000	model_31000.chkp	1	49999	2.2111	model_50000.chkp
+gqsat_graphwide_s4	Graph-Q-SAT wide	flat50-115	data/graph-coloring/val/flat50-115	50	46999	2.5000	model_47000.chkp	1	49999	2.3333	model_50000.chkp
+gqsat_graphwide_s5	Graph-Q-SAT wide	flat50-115	data/graph-coloring/val/flat50-115	50	39999	2.5000	model_40000.chkp	1	49999	2.3875	model_50000.chkp
+gqsat_attnagg_s3	Attention aggregation	flat50-115	data/graph-coloring/val/flat50-115	50	32999	1.9500	model_33000.chkp	1	49999	1.6667	model_50000.chkp
+gqsat_attnagg_s4	Attention aggregation	flat50-115	data/graph-coloring/val/flat50-115	50	47999	1.8750	model_48000.chkp	1	49999	1.8333	model_50003.chkp
+gqsat_attnagg_s5	Attention aggregation	flat50-115	data/graph-coloring/val/flat50-115	50	39999	2.0625	model_40000.chkp	1	49999	1.8875	model_50001.chkp
+gqsat_gatpool_s4	GAT-Q-SAT pool	flat50-115	data/graph-coloring/val/flat50-115	50	29999	2.5000	model_30000.chkp	1	49999	2.1548	model_50000.chkp
+gqsat_gatpool_s5	GAT-Q-SAT pool	flat50-115	data/graph-coloring/val/flat50-115	50	40999	2.5000	model_41000.chkp	1	49999	2.2917	model_50001.chkp
+gqsat_graphdeep_s1	Graph-Q-SAT deep	flat50-115	data/graph-coloring/val/flat50-115	50	18999	2.3333	model_19000.chkp	1	49999	2.3333	model_50001.chkp
+gqsat_graphdeep_s2	Graph-Q-SAT deep	flat50-115	data/graph-coloring/val/flat50-115	50	36999	2.3333	model_37000.chkp	1	49999	2.1623	model_50001.chkp
+gqsat_graphdeep_s3	Graph-Q-SAT deep	flat50-115	data/graph-coloring/val/flat50-115	50	48999	2.3167	model_49000.chkp	1	49999	2.1458	model_50000.chkp
+gqsat_graphdeep_s4	Graph-Q-SAT deep	flat50-115	data/graph-coloring/val/flat50-115	50	39999	2.3810	model_40000.chkp	1	49999	2.2614	model_50000.chkp
+gqsat_graphdeep_s5	Graph-Q-SAT deep	flat50-115	data/graph-coloring/val/flat50-115	50	39999	2.3889	model_40000.chkp	1	49999	2.2679	model_50001.chkp
+Dec21_01-59-59_6bed2aa9b612	Graph-Q-SAT	uf50-218	../data/uniform-random-3-sat/val/uf50-218	50	48999	2.6921	model_49000.chkp	1	49999	2.6053	model_50002.chkp
+Dec23_01-48-54_90582559eea7	Graph-Q-SAT	uf100-430	../data/uniform-random-3-sat/val/uf100-430	50	38999	1.6688	model_39000.chkp	1	49999	1.1758	model_50028.chkp
+Nov12_14-06-54_c42e8ad320d8	GAT-Q-SAT	uf50-218	../data/uniform-random-3-sat/val/uf50-218	50	37999	2.4853	model_38000.chkp	1	49999	2.2917	model_50003.chkp
+Nov13_03-55-51_c42e8ad320d8	GAT-Q-SAT	uf100-430	../data/uniform-random-3-sat/val/uf100-430	9	6999	1.5444	model_7000.chkp	1	8999	0.5866	model_50085.chkp
+Dec21_14-55-50_5eccdc34d583	Graph-Q-SAT	uuf50-218	../data/uniform-random-3-sat/val/uuf50-218	50	46999	2.4510	model_47000.chkp	1	49999	2.2361	model_50007.chkp
+Dec23_14-42-44_90582559eea7	Graph-Q-SAT	uuf100-430	../data/uniform-random-3-sat/val/uuf100-430	17	8999	1.3597	model_9000.chkp	1	16999	0.4357	model_50037.chkp
+Nov12_20-35-32_c42e8ad320d8	GAT-Q-SAT	uuf50-218	../data/uniform-random-3-sat/val/uuf50-218	50	23999	2.4496	model_24000.chkp	1	49999	1.7519	model_50006.chkp
+Nov14_03-26-36_54337a27a809	GAT-Q-SAT	uuf100-430	../data/uniform-random-3-sat/val/uuf100-430	47	2999	1.6125	model_3000.chkp	1	46999	1.4520	model_50003.chkp
+gqsat_graphqsat_uf50_s1	Graph-Q-SAT	uf50-218	data/uniform-random-3-sat/val/uf50-218	50	36999	2.6125	model_37000.chkp	1	49999	1.9488	model_50000.chkp
+gqsat_graphqsat_uf50_s2	Graph-Q-SAT	uf50-218	data/uniform-random-3-sat/val/uf50-218	50	48999	2.5838	model_49000.chkp	1	49999	2.0750	model_50002.chkp
+gqsat_graphqsat_uf50_s3	Graph-Q-SAT	uf50-218	data/uniform-random-3-sat/val/uf50-218	50	41999	2.5852	model_42000.chkp	1	49999	2.5668	model_50000.chkp
+gqsat_graphqsat_uf50_s4	Graph-Q-SAT	uf50-218	data/uniform-random-3-sat/val/uf50-218	50	25999	2.5000	model_26000.chkp	1	49999	2.1726	model_50003.chkp
+gqsat_graphqsat_uf100_s1	Graph-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	50	15999	1.4898	model_16000.chkp	1	49999	1.1095	model_50104.chkp
+gqsat_graphqsat_uf100_s2	Graph-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	50	33999	1.8904	model_34000.chkp	1	49999	0.8103	model_50014.chkp
+gqsat_graphqsat_uf100_s3	Graph-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	50	7999	2.5250	model_8000.chkp	1	49999	1.0890	model_50073.chkp
+gqsat_graphqsat_uf100_s4	Graph-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	50	46999	1.4022	model_47000.chkp	1	49999	0.7258	model_50098.chkp
+gqsat_gatqsat_uf50_s1	GAT-Q-SAT	uf50-218	data/uniform-random-3-sat/val/uf50-218	50	45999	2.5308	model_46000.chkp	1	49999	2.4330	model_50004.chkp
+gqsat_gatqsat_uf50_s2	GAT-Q-SAT	uf50-218	data/uniform-random-3-sat/val/uf50-218	50	44999	2.4881	model_45000.chkp	1	49999	2.0250	model_50001.chkp
+gqsat_gatqsat_uf50_s3	GAT-Q-SAT	uf50-218	data/uniform-random-3-sat/val/uf50-218	50	28999	2.6410	model_29000.chkp	1	49999	2.4097	model_50002.chkp
+gqsat_gatqsat_uf50_s4	GAT-Q-SAT	uf50-218	data/uniform-random-3-sat/val/uf50-218	50	42999	2.5489	model_43000.chkp	1	49999	2.0972	model_50006.chkp
+gqsat_gatqsat_uf100_s1	GAT-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	50	41999	2.2150	model_42000.chkp	1	49999	2.0898	model_50071.chkp
+gqsat_gatqsat_uf100_s2	GAT-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	50	39999	1.5571	model_40000.chkp	1	49999	0.3673	model_50029.chkp
+gqsat_gatqsat_uf100_s3	GAT-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	50	43999	1.4473	model_44000.chkp	1	49999	0.3332	model_50101.chkp
+gqsat_gatqsat_uf100_s4	GAT-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	49	6999	1.4819	model_7000.chkp	1	49999	0.2991	model_50081.chkp
