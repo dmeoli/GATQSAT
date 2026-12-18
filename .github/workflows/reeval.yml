@@ -50,7 +50,7 @@ jobs:
         run: |
           python3 -m venv .venv
           . .venv/bin/activate
-          pip install numpy
+          pip install $(grep '^numpy==' requirements-lock.txt)
           cd minisat
           make python-wrap PYTHON=python3.12
       - uses: actions/upload-artifact@v4
@@ -79,12 +79,11 @@ jobs:
         with:
           name: gymsolver
           path: minisat/minisat/gym
-      - name: Install PyTorch (CPU) and the requirements
+      - name: Install the environment of the note
         run: |
           python3 -m venv .venv
           . .venv/bin/activate
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements.txt
+          pip install -r requirements-lock.txt --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Evaluate
         env:
           PY: .venv/bin/python

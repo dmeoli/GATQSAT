@@ -51,7 +51,7 @@ retrained runs add a seed (`--seed`, or `SEED=<n> bash train.sh ...`).
 ## Usage
 
 ```sh
-pip install -r requirements.txt
+pip install -r requirements.txt   # or requirements-lock.txt, the environment of the note
 cd minisat && make python-wrap && cd ..   # the environment of MiniSat
 
 # train with the published configuration (variants: graphqsat, gatqsat, the
