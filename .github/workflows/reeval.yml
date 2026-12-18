@@ -24,6 +24,9 @@ on:
       runs:
         description: "runs of RUNS in paper_numbers.py, space separated, or all"
         default: all
+      families:
+        description: "test families, space separated, for every run (empty: those of the note for the run)"
+        default: ""
       eval_timeout:
         description: "seconds given to one family (reeval.sh EVAL_TIMEOUT)"
         default: "7200"
@@ -41,7 +44,8 @@ jobs:
         id: plan
         env:
           RUNS: ${{ inputs.runs }}
-        run: python3 .github/scripts/reeval_matrix.py "$RUNS" 256 >> "$GITHUB_OUTPUT"
+          FAMILIES: ${{ inputs.families }}
+        run: python3 .github/scripts/reeval_matrix.py "$RUNS" 256 "$FAMILIES" >> "$GITHUB_OUTPUT"
       - name: Install the build dependencies
         run: |
           sudo apt-get update

@@ -3,10 +3,10 @@
 The matrix of the workflow reeval.yml: one job per run and group of test
 families, the families of a run being those of the note (the 8 flat families
 for the runs trained on graph colouring, the 6 random families for those trained
-on random 3-SAT), grouped by the fewest families per job that keeps the matrix
-within GitHub's 256 jobs.
+on random 3-SAT) or, if given, the same families for every run, grouped by the
+fewest families per job that keeps the matrix within GitHub's 256 jobs.
 
-Usage: python .github/scripts/reeval_matrix.py "<runs, or all>" [max jobs]
+Usage: python .github/scripts/reeval_matrix.py "<runs, or all>" [max jobs] ["<families>"]
 Prints matrix=<json> for $GITHUB_OUTPUT.
 """
 import json
@@ -27,7 +27,11 @@ def main():
     unknown = [r for r in runs if r not in RUNS]
     if unknown:
         sys.exit(f"not runs of the note: {unknown}")
-    fams = {r: FLAT_ALL if RUNS[r][1] in COLOURING else RAND for r in runs}
+    given = sys.argv[3].split() if len(sys.argv) > 3 else []
+    unknown = [d for d in given if d not in FLAT_ALL + RAND]
+    if unknown:
+        sys.exit(f"not test families of the note: {unknown}")
+    fams = {r: given or (FLAT_ALL if RUNS[r][1] in COLOURING else RAND) for r in runs}
     for k in range(1, 9):
         jobs = sum(math.ceil(len(f) / k) for f in fams.values())
         if jobs <= max_jobs:
