@@ -1,0 +1,130 @@
+# Re-evaluate the runs of the note on the CPU of the GitHub runners, with the
+# checkpoints of runs/<run>/ckpt (pack_ckpts.py): each job evaluates one run on
+# a group of its test families through reeval.sh (same arguments as the logs of
+# the note: the model drives MiniSat without restarts, both MiniSat baselines
+# come from the METADATA of the family) and uploads its tsv logs; the last job
+# puts them all in one tarball.  The per-problem lines also carry the
+# decisions, conflicts and propagations of MiniSat.
+#
+# The runner is ubuntu-24.04 (the current ubuntu-latest) for its Python 3.12,
+# whose headers the Makefile of MiniSat expects under /usr/include/python3.12.
+name: reeval
+
+on:
+  workflow_dispatch:
+    inputs:
+      ckpt:
+        description: "checkpoint: last (the one of the note) or val (best validation MRIR)"
+        type: choice
+        options: [last, val]
+        default: last
+      cap:
+        description: "decisions of the model per problem (--test_time_max_decisions_allowed)"
+        default: "500"
+      runs:
+        description: "runs of RUNS in paper_numbers.py, space separated, or all"
+        default: all
+      eval_timeout:
+        description: "seconds given to one family (reeval.sh EVAL_TIMEOUT)"
+        default: "7200"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Plan the matrix
+        id: plan
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: python3 .github/scripts/reeval_matrix.py "$RUNS" 256 >> "$GITHUB_OUTPUT"
+      - name: Install the build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-dev python3-venv swig zlib1g-dev
+      - name: Build the environment of MiniSat
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install numpy
+          cd minisat
+          make python-wrap PYTHON=python3.12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gymsolver
+          path: |
+            minisat/minisat/gym/_GymSolver.so
+            minisat/minisat/gym/GymSolver.py
+            minisat/minisat/gym/GymSolver_wrap.cxx
+          retention-days: 7
+
+  eval:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 64
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+    name: ${{ matrix.run }} ${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: gymsolver
+          path: minisat/minisat/gym
+      - name: Install PyTorch (CPU) and the requirements
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Evaluate
+        env:
+          PY: .venv/bin/python
+          OUT_ROOT: out
+          CKPT: ${{ inputs.ckpt }}
+          CKPT_SUBDIR: ckpt
+          DEVICE_FLAG: --no-cuda
+          MIN_FREE_MB: "0"
+          THREADS: "1"
+          EVAL_TIMEOUT: ${{ inputs.eval_timeout }}
+          RUN: ${{ matrix.run }}
+          FAMILIES: ${{ matrix.families }}
+          CAP: ${{ inputs.cap }}
+        run: |
+          for ds in $FAMILIES; do
+            bash reeval.sh one "$RUN" "$ds" "$CAP"
+          done
+          find out -type f | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tsv_${{ matrix.run }}_${{ matrix.tag }}_max${{ inputs.cap }}_${{ inputs.ckpt }}
+          path: out
+          if-no-files-found: warn
+
+  collect:
+    needs: eval
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tsv_*
+          path: out
+          merge-multiple: true
+      - name: Tarball
+        run: |
+          mkdir -p out
+          tar czf reeval_max${{ inputs.cap }}_${{ inputs.ckpt }}.tar.gz -C out .
+          tar tzf reeval_max${{ inputs.cap }}_${{ inputs.ckpt }}.tar.gz | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reeval_max${{ inputs.cap }}_${{ inputs.ckpt }}
+          path: reeval_max${{ inputs.cap }}_${{ inputs.ckpt }}.tar.gz

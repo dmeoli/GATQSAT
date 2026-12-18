@@ -33,6 +33,10 @@
 #               CKPT_ROOT
 #   one R D C : the single evaluation of run R on dataset D at cap C, so that
 #               a driver can run many of them side by side
+#   (CKPT=val evaluates the checkpoint with the best validation MRIR instead
+#   of the last one, writing <dataset>-<model>-max<cap>-val.tsv, and
+#   CKPT_SUBDIR=ckpt reads the runs from runs/<run>/ckpt, as pack_ckpts.py
+#   writes them; both need the file CHECKPOINTS there)
 #   aa        : the timing noise, i.e. the colouring pair on flat200-479 at cap 500
 #               evaluated again into OUT_ROOT/aa, to be compared with the log of
 #               the same evaluation in OUT_ROOT (same model, same instances)
@@ -66,6 +70,11 @@ SEED_RUNS="gqsat_graphqsat gqsat_gatqsat gqsat_graphqsat_s3 gqsat_gatqsat_s3 \
 DEPTH_RUNS="gqsat_graphdeep_s1 gqsat_graphdeep_s2 gqsat_graphdeep_s3 \
             gqsat_graphdeep_s4 gqsat_graphdeep_s5"
 CKPT_ROOT="${CKPT_ROOT:-}"
+# CKPT: last (the checkpoint of the logs of the note) or val (the one with the
+# best validation MRIR, named in CHECKPOINTS); CKPT_SUBDIR: a subdirectory of
+# runs/<run> holding the checkpoints, e.g. ckpt
+CKPT="${CKPT:-last}"
+CKPT_SUBDIR="${CKPT_SUBDIR:-}"
 RANDOM_RUNS="Dec21_01-59-59_6bed2aa9b612 Dec21_14-55-50_5eccdc34d583 \
              Dec23_01-48-54_90582559eea7 Dec23_14-42-44_90582559eea7 \
              Nov12_14-06-54_c42e8ad320d8 Nov12_20-35-32_c42e8ad320d8 \
@@ -81,7 +90,8 @@ data_path() {  # dataset -> directory under data
 }
 
 run_dir() {  # run -> its directory: runs/<run> in the repository, else under CKPT_ROOT
-    if [ -d "runs/$1" ]; then echo "runs/$1"; else echo "${CKPT_ROOT:?CKPT_ROOT not set}/$1"; fi
+    local d="runs/$1${CKPT_SUBDIR:+/$CKPT_SUBDIR}"
+    if [ -d "$d" ]; then echo "$d"; else echo "${CKPT_ROOT:?CKPT_ROOT not set}/$1"; fi
 }
 
 model_of() {  # run -> graphqsat | gatqsat | graphwide | attnagg | gatpool | graphdeep
@@ -96,6 +106,14 @@ model_of() {  # run -> graphqsat | gatqsat | graphwide | attnagg | gatpool | gra
 
 last_checkpoint() {  # run -> its last checkpoint, the one of the logs before the port
     ls "$(run_dir "$1")" | grep -E '^model_[0-9]+\.chkp$' | sort -t_ -k2 -n | tail -1
+}
+
+chosen_checkpoint() {  # run -> the checkpoint asked by CKPT
+    if [ "$CKPT" = val ]; then
+        awk '$1 == "val" {print $2}' "$(run_dir "$1")/CHECKPOINTS" 2>/dev/null
+    else
+        last_checkpoint "$1"
+    fi
 }
 
 trained() {  # run -> true when its training is over: a run of the repository, or
@@ -143,6 +161,12 @@ one() {  # run dataset cap
     local dir="runs/$run/reeval"
     [ -n "$OUT_ROOT" ] && dir="$OUT_ROOT/$run"
     out="$dir/$ds-$model-max$cap.tsv"
+    if [ "$CKPT" = val ]; then
+        out="$dir/$ds-$model-max$cap-val.tsv"
+        if [ -z "$(chosen_checkpoint "$run")" ]; then
+            echo "[$(date +%H:%M:%S)] $run: no CHECKPOINTS with a val line, skipped"; return 0
+        fi
+    fi
     # a log is done only when every problem is in it: a crashed evaluation
     # leaves the header alone, or part of the rows
     [ "$(n_rows "$out")" -ge "$(n_problems "$ds")" ] && return 0
@@ -156,7 +180,7 @@ one() {  # run dataset cap
         --env-name sat-v0 --core-steps -1 --eps-final 0.0 --no_restarts $DEVICE_FLAG \
         --test_time_max_decisions_allowed "$cap" \
         --eval-problems-paths "$(data_path "$ds")" \
-        --model-dir "$(run_dir "$run")" --model-checkpoint "$(last_checkpoint "$run")" \
+        --model-dir "$(run_dir "$run")" --model-checkpoint "$(chosen_checkpoint "$run")" \
         2>/dev/null | grep -E "^(sec to solve|[0-9])" > "$out.part"
     if [ "${PIPESTATUS[0]}" -eq 124 ]; then
         echo "$EVAL_TIMEOUT" > "$out.timeout"; rm -f "$out.part"
