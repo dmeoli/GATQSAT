@@ -51,6 +51,13 @@ RUNS = {
     "gqsat_gatpool_s1": ("GAT-Q-SAT pool", "flat50-115"),
     "gqsat_gatpool_s2": ("GAT-Q-SAT pool", "flat50-115"),
     "gqsat_gatpool_s3": ("GAT-Q-SAT pool", "flat50-115"),
+    # three more seeds of the two controls and two of GAT-Q-SAT pool, so that
+    # every variant has five
+    **{f"gqsat_{k}_s{s}": (v, "flat50-115")
+       for k, v, ss in (("graphwide", "Graph-Q-SAT wide", (3, 4, 5)),
+                        ("attnagg", "Attention aggregation", (3, 4, 5)),
+                        ("gatpool", "GAT-Q-SAT pool", (4, 5)))
+       for s in ss},
     # the control on depth: the layers of GAT-Q-SAT with all the attention
     # coefficients equal to 1 (train.sh graphdeep), five seeds
     "gqsat_graphdeep_s1": ("Graph-Q-SAT deep", "flat50-115"),
@@ -104,21 +111,21 @@ def excluded():
     return names
 
 
-def scores(path, baseline):
+def scores(path, baseline, names=False):
     """Per-problem MRIR of one evaluation, read against the chosen baseline;
     "stronger" takes, over the problems of the log, the MiniSat run with fewer
-    iterations in total."""
+    iterations in total. With names, the names of the problems come third."""
     with open(path, newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     out_of_panel = excluded()
     rows = [r for r in rows if r.get("problem") not in out_of_panel]
     if baseline == "stronger":
         if not rows or not rows[0].get("model_iters"):
-            return None, None
+            return (None, None, None) if names else (None, None)
         nr = sum(float(r["minisat_no_restarts"]) for r in rows)
         wr = sum(float(r["minisat_with_restarts"]) for r in rows)
         baseline = "with_restarts" if wr < nr else "no_restarts"
-    out, secs = [], []
+    out, secs, probs = [], [], []
     if MIN_ITERS and rows and rows[0].get("model_iters"):
         rows = [r for r in rows if max(float(r["minisat_no_restarts"]),
                                        float(r["minisat_with_restarts"])) >= MIN_ITERS]
@@ -132,11 +139,13 @@ def scores(path, baseline):
             nr, wr = float(row["minisat_no_restarts"]), float(row["minisat_with_restarts"])
             b = {"no_restarts": nr, "with_restarts": wr, "best": min(nr, wr)}[baseline]
             out.append(b / it)
+            probs.append(row.get("problem"))
         elif row.get("score"):              # log before the port: only the score is there
             if baseline != "no_restarts":
-                return None, None
+                return (None, None, None) if names else (None, None)
             out.append(float(row["score"]))
-    return out, secs
+            probs.append(row.get("problem"))
+    return (out, secs, probs) if names else (out, secs)
 
 
 REEVAL_ROOT = None   # set by --reeval-root when the logs live outside the repo
@@ -203,18 +212,67 @@ def resolve(baseline, dataset):
     return baseline
 
 
-def cell(run, dataset, cap, baseline, model):
-    baseline = resolve(baseline, dataset)
-    dirs = [os.path.join("runs", run, "reeval"), os.path.join("runs", run)]
+def logs(run, dataset, cap, model):
+    """The logs of one evaluation, in the order in which they are read."""
+    dirs = [os.path.join("runs", run, "reeval"), os.path.join("runs", run),
+            os.path.join("runs", run, "transfer")]
     if REEVAL_ROOT:
         dirs.insert(0, os.path.join(REEVAL_ROOT, run))
-    for d in dirs:
-        p = os.path.join(d, f"{dataset}-{model}-max{cap}.tsv")
-        if os.path.exists(p):
-            sc, secs = scores(p, baseline)
-            if sc:
-                return statistics.median(sc), statistics.median(secs) if secs else None
+    return [p for d in dirs
+            if os.path.exists(p := os.path.join(d, f"{dataset}-{model}-max{cap}.tsv"))]
+
+
+def cell(run, dataset, cap, baseline, model):
+    baseline = resolve(baseline, dataset)
+    for p in logs(run, dataset, cap, model):
+        sc, secs = scores(p, baseline)
+        if sc:
+            return statistics.median(sc), statistics.median(secs) if secs else None
     return None, None
+
+
+def per_problem(run, dataset, cap, baseline, model):
+    """Problem -> MRIR of the evaluation that cell reads, or None."""
+    baseline = resolve(baseline, dataset)
+    for p in logs(run, dataset, cap, model):
+        sc, _, probs = scores(p, baseline, names=True)
+        if sc:
+            return dict(zip(probs, sc))
+    return None
+
+
+# the confidence intervals of the differences between two groups of runs
+BOOT_REPS, BOOT_LEVEL = 10000, 0.95
+
+
+def boot_delta(va, ta, vb, tb, dataset, cap, baseline, reps=BOOT_REPS, seed=0):
+    """Mean MRIR of the group (va, ta) minus that of (vb, tb) on a family, and
+    the percentile interval of this difference from a two-level bootstrap: in
+    every replicate the runs of each group are drawn with replacement, and the
+    instances are drawn with replacement once and shared by all the runs (every
+    run is evaluated on the same instances); the MRIR of a run is the median
+    over the drawn instances, that of a group the mean over its drawn runs.
+    Returns (difference, low, high), or None if a group has no log."""
+    import numpy as np
+    groups = []
+    for v, t in ((va, ta), (vb, tb)):
+        rs = [per_problem(r, dataset, cap, baseline, NAME[v])
+              for r, (rv, rt) in RUNS.items() if rv == v and rt in t]
+        groups.append([d for d in rs if d])
+    if not all(groups):
+        return None
+    common = sorted(set.intersection(*(set(d) for g in groups for d in g)))
+    a, b = (np.array([[d[p] for p in common] for d in g]) for g in groups)
+    point = np.median(a, 1).mean() - np.median(b, 1).mean()
+    rng = np.random.default_rng(seed)
+    n, out = len(common), np.empty(reps)
+    for k in range(reps):
+        i = rng.integers(0, n, n)
+        ma, mb = np.median(a[:, i], 1), np.median(b[:, i], 1)
+        out[k] = (ma[rng.integers(0, len(ma), len(ma))].mean()
+                  - mb[rng.integers(0, len(mb), len(mb))].mean())
+    q = (1 - BOOT_LEVEL) / 2
+    return point, float(np.quantile(out, q)), float(np.quantile(out, 1 - q))
 
 
 # the running times of Table 5: the five seeds of the colouring pair on
@@ -312,7 +370,8 @@ def fmt(v, w=6, d=2):
 def latex(b, cap):
     """The rows of the tables of the note, as they are written in the
     .tex, so that they are pasted and never copied by hand: Table 2 (per seed,
-    in the order of RUNS, and the mean), Table 3
+    in the order of RUNS, the mean, the difference and its interval from
+    boot_delta), Table 3
     (the coloring-trained variants, GAT-Q-SAT pool last), Table 4 (uniform random 3-SAT) and
     Table 5 (flat200-479 against the cap: median seconds, from results/times,
     and MRIR, both as the mean over the five seeds) and Table 6 (the
@@ -327,9 +386,11 @@ def latex(b, cap):
             vals = [cell(r, d, cap, b, NAME[v])[0] for r in seed_runs(v)]
             m = group(v, COL, d, cap, b)
             means.append(m)
-            cells.append(" / ".join(tex(x) for x in vals) + f" & {tex(m)}")
+            cells.append("/".join(tex(x) for x in vals) + f" & {tex(m)}")
         delta = f"${means[1] - means[0]:+.2f}$" if None not in means else "--"
-        print(f"\\code{{{d}}} & " + " & ".join(cells) + f" & {delta} \\\\")
+        ci = boot_delta("GAT-Q-SAT", COL, "Graph-Q-SAT", COL, d, cap, b)
+        ci = f"$[{ci[1]:+.2f},{ci[2]:+.2f}]$" if ci else "--"
+        print(f"\\code{{{d}}} & " + " & ".join(cells) + f" & {delta} & {ci} \\\\")
     print("% Table 3 (tab:controls)")
     order = ["Graph-Q-SAT", "Graph-Q-SAT wide", "Graph-Q-SAT deep", "Attention aggregation", "GAT-Q-SAT",
              "GAT-Q-SAT pool"]
@@ -382,6 +443,48 @@ def latex(b, cap):
     print("MiniSat alone & & " + " & ".join(tex(rand_seconds(None, None, d, 0)) for d in RAND_TIMED) + " \\\\")
 
 
+# the SATLIB families of the transfer panel and the small-world levels, as in
+# transfer_study.py, evaluated at cap 200
+TRANSFER = ["aim", "jnh", "dubois", "pret", "pigeon-hole", "parity", "ais",
+            "inductive-inference", "circuit", "beijing", "hanoi", "planning",
+            "quasigroup"] + [f"sw-lp{k}" for k in range(9)] + ["sw-p0"]
+
+
+def bootstrap(b, cap):
+    """The difference of the mean MRIR and its interval (boot_delta) for each
+    comparison of the note: an interval that excludes 0 is marked with *."""
+    def row(d, va, ta, vb, tb, c):
+        r = boot_delta(va, ta, vb, tb, d, c, b)
+        if r is None:
+            return f"  {d:20s}      -"
+        m, lo, hi = r
+        return f"  {d:20s} {m:+6.2f}  [{lo:+6.2f}, {hi:+6.2f}]{' *' if lo > 0 or hi < 0 else ''}"
+    g, a = "Graph-Q-SAT", "GAT-Q-SAT"
+    print(f"baseline = {b}, {int(BOOT_LEVEL * 100)}% intervals, {BOOT_REPS} replicates\n")
+    print(f"Table 2 - colouring-trained on colouring, cap {cap}: {a} minus {g}")
+    for d in FLAT_ALL:
+        print(row(d, a, COL, g, COL, cap))
+    for v in ("Graph-Q-SAT deep", "Graph-Q-SAT wide", "Attention aggregation", "GAT-Q-SAT pool"):
+        for w in (a, g):
+            print(f"\nTable 3 - colouring, cap {cap}: {v} minus {w}")
+            for d in FLAT_ALL:
+                print(row(d, v, COL, w, COL, cap))
+    for t in ("uf50-218", "uf100-430"):
+        print(f"\nFigure 6 - trained on {t}, on colouring, cap {cap}: {a} minus {g}")
+        for d in FLAT_ALL:
+            print(row(d, a, {t}, g, {t}, cap))
+    print(f"\nFigure 5 - colouring-trained on random 3-SAT, cap {cap}: {a} minus {g}")
+    for d in RAND:
+        print(row(d, a, COL, g, COL, cap))
+    for t in ("uf50-218", "uf100-430"):
+        print(f"\nTable 4 - trained on {t}, cap {cap}: {a} minus {g}")
+        for d in RAND:
+            print(row(d, a, {t}, g, {t}, cap))
+    print(f"\nFigures 7 and 8 - colouring-trained on SATLIB, cap 200: {a} minus {g}")
+    for d in TRANSFER:
+        print(row(d, a, COL, g, COL, 200))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--baseline", default="family",
@@ -393,6 +496,8 @@ def main():
                     help="print the rows of the tables of the note, in LaTeX")
     ap.add_argument("--reeval-root", default=os.environ.get("OUT_ROOT"),
                     help="directory holding <run>/ subdirectories of re-evaluation logs")
+    ap.add_argument("--bootstrap", action="store_true",
+                    help="print the intervals of boot_delta for the comparisons of the note")
     a = ap.parse_args()
     global REEVAL_ROOT, MIN_ITERS
     REEVAL_ROOT = a.reeval_root
@@ -400,6 +505,9 @@ def main():
     b, cap = a.baseline, a.cap
     if a.latex:
         latex(b, cap)
+        return
+    if a.bootstrap:
+        bootstrap(b, cap)
         return
 
     print(f"baseline = {b}, cap = {cap}\n")

@@ -15,8 +15,7 @@
           with a target network (a periodic copy of the weights, for the target) and minibatches drawn uniformly from a replay buffer, and the heuristic is
           $\pi(s) = \arg\max_a Q_\theta(s,a)$, $Q_\theta$ the network with weights $\theta$.
     \item The number of actions changes along an episode and the state is defined up to
-          a permutation of variables and clauses: hence a graph network, which scores each
-          variable node and applies to formulas of any size.
+          a permutation of variables and clauses: hence a graph network, which gives a $Q$-value to each variable node and applies to formulas of any size.
   \end{itemize}
   {\footnotesize\color{lamalunga-ink}Configuration of Kurin et al.: Adam with learning rate $2\cdot10^{-5}$,
   $\gamma=0.99$, buffer of 20000 transitions, minibatches of 64, 50000 updates, at most 500 decisions of
@@ -79,7 +78,7 @@
      & Graph-Q-SAT & wide & deep & aggregation & GAT-Q-SAT & pool \\
     \midrule
     parameters & 71\,144 & 113\,504 & 96\,104 & 71\,627 & 113\,256 & 114\,222 \\
-    training seeds & 5 & 2 & 5 & 2 & 5 & 3 \\
+    training seeds & 5 & 5 & 5 & 5 & 5 & 5 \\
     \bottomrule
   \end{tabular}}
   \end{center}

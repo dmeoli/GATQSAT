@@ -38,7 +38,7 @@ from paper_analysis import ratio_axis, ratio_bars
 # (aim, planning) or data/satlib; the order is the one of the figure
 FAMILIES = [
     ("AIM", "aim"), ("jnh", "jnh"), ("dubois", "dubois"), ("pret", "pret"),
-    ("pigeon\nhole", "pigeon-hole"), ("parity", "parity"), ("all\ninterval\nseries", "ais"),
+    ("pigeon\nhole", "pigeon-hole"), ("parity", "parity"), ("all-interval\nseries", "ais"),
     ("inductive\ninference", "inductive-inference"), ("circuit\nfault\nanalysis", "circuit"),
     ("Beijing", "beijing"), ("towers\nof\nHanoi", "hanoi"), ("planning", "planning"),
     ("quasi-\ngroup", "quasigroup"),
