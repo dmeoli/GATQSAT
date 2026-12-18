@@ -450,6 +450,30 @@ TRANSFER = ["aim", "jnh", "dubois", "pret", "pigeon-hole", "parity", "ais",
             "quasigroup"] + [f"sw-lp{k}" for k in range(9)] + ["sw-p0"]
 
 
+def comparisons(cap):
+    """The comparisons of the note, in the order of --bootstrap: a list of
+    (title, va, ta, vb, tb, families, cap), each the difference va minus vb
+    on every family of the list."""
+    g, a = "Graph-Q-SAT", "GAT-Q-SAT"
+    out = [(f"Table 2 - colouring-trained on colouring, cap {cap}: {a} minus {g}",
+            a, COL, g, COL, FLAT_ALL, cap)]
+    for v in ("Graph-Q-SAT deep", "Graph-Q-SAT wide", "Attention aggregation", "GAT-Q-SAT pool"):
+        for w in (a, g):
+            out.append((f"Table 3 - colouring, cap {cap}: {v} minus {w}",
+                        v, COL, w, COL, FLAT_ALL, cap))
+    for t in ("uf50-218", "uf100-430"):
+        out.append((f"Figure 6 - trained on {t}, on colouring, cap {cap}: {a} minus {g}",
+                    a, {t}, g, {t}, FLAT_ALL, cap))
+    out.append((f"Figure 5 - colouring-trained on random 3-SAT, cap {cap}: {a} minus {g}",
+                a, COL, g, COL, RAND, cap))
+    for t in ("uf50-218", "uf100-430"):
+        out.append((f"Table 4 - trained on {t}, cap {cap}: {a} minus {g}",
+                    a, {t}, g, {t}, RAND, cap))
+    out.append((f"Figures 7 and 8 - colouring-trained on SATLIB, cap 200: {a} minus {g}",
+                a, COL, g, COL, TRANSFER, 200))
+    return out
+
+
 def bootstrap(b, cap):
     """The difference of the mean MRIR and its interval (boot_delta) for each
     comparison of the note: an interval that excludes 0 is marked with *."""
@@ -459,30 +483,585 @@ def bootstrap(b, cap):
             return f"  {d:20s}      -"
         m, lo, hi = r
         return f"  {d:20s} {m:+6.2f}  [{lo:+6.2f}, {hi:+6.2f}]{' *' if lo > 0 or hi < 0 else ''}"
-    g, a = "Graph-Q-SAT", "GAT-Q-SAT"
-    print(f"baseline = {b}, {int(BOOT_LEVEL * 100)}% intervals, {BOOT_REPS} replicates\n")
-    print(f"Table 2 - colouring-trained on colouring, cap {cap}: {a} minus {g}")
+    print(f"baseline = {b}, {int(BOOT_LEVEL * 100)}% intervals, {BOOT_REPS} replicates")
+    for title, va, ta, vb, tb, fams, c in comparisons(cap):
+        print(f"\n{title}")
+        for d in fams:
+            print(row(d, va, ta, vb, tb, c))
+
+
+# ---------------------------------------------------------------------------
+# The statistics of the revision (--joint, --multiplicity, --sensitivity and
+# --times). Their bootstraps draw the indices in the order of boot_delta (per
+# replicate the instances, then the runs of each group), so that with the
+# same seed the interval of one family is the one of --bootstrap; the medians
+# over the drawn instances are then taken for all the replicates at once.
+
+# the runs trained before the port (those not named gqsat_*), and the sixth,
+# unplanned run of Graph-Q-SAT on colouring, which is not in RUNS
+PRE_PORT = {r for r in RUNS if not r.startswith("gqsat_")}
+SIXTH = "gqsat_graphqsat_retrain_not_in_paper"
+SMALL, LARGE = FLAT_ALL[:4], FLAT_ALL[4:]
+
+
+def runs_of(variant, trained, drop=(), add=()):
+    """The runs of a group, in the order of RUNS, without those in drop and
+    with those in add."""
+    return [r for r, (v, t) in RUNS.items()
+            if v == variant and t in trained and r not in drop] + list(add)
+
+
+_PER_PROBLEM = {}   # the logs read by mats, read once
+
+
+def mats(groups, dataset, cap, baseline):
+    """For groups [(variant, runs), ...], the per-problem MRIR of each group as
+    an array (its runs with a log x the problems common to all the groups), or
+    None if a group has no log."""
+    import numpy as np
+    ds = []
+    for v, rs in groups:
+        g = []
+        for r in rs:
+            k = (r, dataset, cap, baseline, NAME[v])
+            if k not in _PER_PROBLEM:
+                _PER_PROBLEM[k] = per_problem(*k)
+            g.append(_PER_PROBLEM[k])
+        ds.append([d for d in g if d])
+    if not all(ds):
+        return None
+    common = sorted(set.intersection(*(set(d) for g in ds for d in g)))
+    return [np.array([[d[p] for p in common] for d in g]) for g in ds]
+
+
+def drawn(a, inst, runs):
+    """The MRIR (replicates x runs) of the drawn runs of a group, each the
+    median over the drawn instances."""
+    import numpy as np
+    return np.take_along_axis(np.median(a[:, inst], axis=2).T, runs, axis=1)
+
+
+def mean_agg(x):
+    return x.mean(-1)
+
+
+def gmean_agg(x):
+    import numpy as np
+    return np.exp(np.log(x).mean(-1))
+
+
+def interval(out, level=BOOT_LEVEL):
+    import numpy as np
+    q = (1 - level) / 2
+    return float(np.quantile(out, q)), float(np.quantile(out, 1 - q))
+
+
+def boot_reps(a, b, reps=BOOT_REPS, seed=0, agg=mean_agg):
+    """The point value and the replicates of the difference between the groups
+    a and b (arrays of mats) on one family, drawn as in boot_delta; agg is the
+    statistic of a group over its runs (the mean in boot_delta)."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    n, sa, sb = a.shape[1], len(a), len(b)
+    inst = np.empty((reps, n), dtype=np.intp)
+    ra = np.empty((reps, sa), dtype=np.intp)
+    rb = np.empty((reps, sb), dtype=np.intp)
+    for k in range(reps):
+        inst[k] = rng.integers(0, n, n)
+        ra[k] = rng.integers(0, sa, sa)
+        rb[k] = rng.integers(0, sb, sb)
+    point = agg(np.median(a, 1)) - agg(np.median(b, 1))
+    return float(point), agg(drawn(a, inst, ra)) - agg(drawn(b, inst, rb))
+
+
+def joint_reps(groups, fams, cap, baseline, reps=BOOT_REPS, seed=0, agg=mean_agg):
+    """The two-way bootstrap of groups [(variant, runs), ...] on a list of
+    families: in every replicate the runs of each group are drawn once, for
+    all the families (the same run is evaluated on all of them), and the
+    instances are drawn per family and shared by all the runs. Returns the
+    point values and the replicates, each a dict family -> [statistic of each
+    group], and the arrays of mats."""
+    import numpy as np
+    A = {d: mats(groups, d, cap, baseline) for d in fams}
+    sizes = [len(x) for x in A[fams[0]]]
+    if not all([len(x) for x in A[d]] == sizes for d in fams):
+        raise ValueError("joint_reps: a run lacks a log on some family")
+    rng = np.random.default_rng(seed)
+    runs = [np.empty((reps, m), dtype=np.intp) for m in sizes]
+    inst = {d: np.empty((reps, A[d][0].shape[1]), dtype=np.intp) for d in fams}
+    for k in range(reps):
+        for r, m in zip(runs, sizes):
+            r[k] = rng.integers(0, m, m)
+        for d in fams:
+            n = inst[d].shape[1]
+            inst[d][k] = rng.integers(0, n, n)
+    point = {d: [float(agg(np.median(x, 1))) for x in A[d]] for d in fams}
+    out = {d: [agg(drawn(x, inst[d], r)) for x, r in zip(A[d], runs)] for d in fams}
+    return point, out, A
+
+
+def run_means(A, fams, k):
+    """Per run of group k, the mean over the families of its MRIR."""
+    import numpy as np
+    return np.mean([np.median(A[d][k], 1) for d in fams], 0)
+
+
+def perm_test(x, y):
+    """Exact one-sided permutation test on the difference of the means of x
+    and y, in the direction of the observed one: the number of splits of the
+    pooled values at least as extreme, and the number of splits."""
+    import itertools
+    import numpy as np
+    z = np.r_[x, y]
+    obs = x.mean() - y.mean()
+    s = 1 if obs >= 0 else -1
+    c = t = 0
+    for idx in itertools.combinations(range(len(z)), len(x)):
+        m = np.zeros(len(z), bool)
+        m[list(idx)] = True
+        t += 1
+        c += s * (z[m].mean() - z[~m].mean()) >= s * obs - 1e-12
+    return c, t
+
+
+def excl(lo, hi):
+    return " *" if lo > 0 or hi < 0 else "  "
+
+
+def seeds_str(x):
+    return "/".join(f"{v:.2f}" for v in x)
+
+
+JOINT = [("GAT-Q-SAT", "Graph-Q-SAT"), ("GAT-Q-SAT", "Graph-Q-SAT deep"),
+         ("Graph-Q-SAT deep", "Graph-Q-SAT"), ("Graph-Q-SAT wide", "Graph-Q-SAT"),
+         ("GAT-Q-SAT", "Graph-Q-SAT wide"), ("Attention aggregation", "Graph-Q-SAT"),
+         ("GAT-Q-SAT pool", "GAT-Q-SAT")]
+SETS = (("(a) <=100 nodes", SMALL), ("(b) >=125 nodes", LARGE), ("(c) all eight", FLAT_ALL))
+
+
+def joint_block(groups, fams_sets, cap, b, agg=mean_agg, perm=True):
+    """The contrast of the first group minus the second over each set of
+    families of fams_sets (a mean over the families of the difference of the
+    group statistics), from one two-way bootstrap over all the families, and
+    the growth from the first set to the second."""
+    allf = [d for d in FLAT_ALL if any(d in fs for _, fs in fams_sets)]
+    pt, out, A = joint_reps(groups, allf, cap, b, agg=agg)
+    diff = lambda v, fs: sum(v[d][0] - v[d][1] for d in fs) / len(fs)
+    for lab, fs in fams_sets:
+        lo, hi = interval(diff(out, fs))
+        line = f"  {lab:16s} {diff(pt, fs):+6.3f}  [{lo:+6.3f}, {hi:+6.3f}]{excl(lo, hi)}"
+        if perm:
+            x, y = run_means(A, fs, 0), run_means(A, fs, 1)
+            c, t = perm_test(x, y)
+            line += (f"  p = {c}/{t} = {c / t:.4f}  above {(x > y.max()).sum()}/{len(x)},"
+                     f" {(y > x.max()).sum()}/{len(y)}  runs {seeds_str(sorted(x))} vs {seeds_str(sorted(y))}")
+        print(line)
+    (_, f1), (_, f2) = fams_sets[0], fams_sets[1]
+    lo, hi = interval(diff(out, f2) - diff(out, f1))
+    print(f"  {'growth (b)-(a)':16s} {diff(pt, f2) - diff(pt, f1):+6.3f}  [{lo:+6.3f}, {hi:+6.3f}]{excl(lo, hi)}")
+
+
+def joint(b, cap):
+    """The contrasts of the colouring-trained variants over sets of families,
+    with runs shared by the families (joint_reps), and the share of the gap
+    between GAT-Q-SAT and Graph-Q-SAT closed by Graph-Q-SAT deep."""
+    import numpy as np
+    print(f"baseline = {b}, cap {cap}, colouring-trained on colouring: two-way bootstrap"
+          f" (runs drawn once per replicate for all the families, instances per family),"
+          f" {BOOT_REPS} replicates, seed 0, {int(BOOT_LEVEL * 100)}% intervals")
+    print("contrast: mean over the families of the difference of the group means;"
+          " growth: (b) minus (a) in the same replicates")
+    print("p: exact one-sided permutation test on the run means over the families"
+          " (splits at least as extreme / C(10,5)); above: runs of the first group above"
+          " all those of the second, and conversely\n")
+    for va, vb in JOINT:
+        print(f"{va} minus {vb}")
+        joint_block([(va, runs_of(va, COL)), (vb, runs_of(vb, COL))], SETS, cap, b)
+        print()
+    a, g, dp = "GAT-Q-SAT", "Graph-Q-SAT", "Graph-Q-SAT deep"
+    print(f"share of the gap {a} minus {g} closed by {dp}: (deep - Graph-Q-SAT) / (GAT-Q-SAT -"
+          f" Graph-Q-SAT), the three groups in one two-way bootstrap over the four families"
+          f" from 125 nodes; replicates with a gap <= 0.05 are dropped")
+    pt, out, _ = joint_reps([(a, runs_of(a, COL)), (g, runs_of(g, COL)),
+                             (dp, runs_of(dp, COL))], LARGE, cap, b)
+    sh, keep = {}, {}
+    for d in LARGE:
+        den = out[d][0] - out[d][1]
+        keep[d] = den > 0.05
+        sh[d] = np.where(keep[d], (out[d][2] - out[d][1]) / np.where(keep[d], den, 1), np.nan)
+        p = (pt[d][2] - pt[d][1]) / (pt[d][0] - pt[d][1])
+        lo, hi = interval(sh[d][keep[d]])
+        print(f"  {d:12s} {p:5.2f}  [{lo:+5.2f}, {hi:+5.2f}]  (dropped {(~keep[d]).sum()})")
+    num = sum(out[d][2] - out[d][1] for d in LARGE) / 4
+    den = sum(out[d][0] - out[d][1] for d in LARGE) / 4
+    p = sum(pt[d][2] - pt[d][1] for d in LARGE) / sum(pt[d][0] - pt[d][1] for d in LARGE)
+    lo, hi = interval(num[den > 0.05] / den[den > 0.05])
+    print(f"  {'mean of four':12s} {p:5.2f}  [{lo:+5.2f}, {hi:+5.2f}]  (dropped {(den <= 0.05).sum()})")
+    d1, d2 = LARGE[0], LARGE[-1]
+    k = keep[d1] & keep[d2]
+    p = ((pt[d1][2] - pt[d1][1]) / (pt[d1][0] - pt[d1][1])
+         - (pt[d2][2] - pt[d2][1]) / (pt[d2][0] - pt[d2][1]))
+    dd = sh[d1][k] - sh[d2][k]
+    lo, hi = interval(dd)
+    print(f"  {d1} minus {d2}: {p:+5.2f}  [{lo:+5.2f}, {hi:+5.2f}], share of replicates <= 0: {(dd <= 0).mean():.3f}")
+
+
+def multiplicity(b, cap):
+    """For every comparison of --bootstrap, the interval at the Bonferroni
+    level within its block, from the same replicates; and, for the intervals
+    with a bound within 0.05 of 0, the bounds over the seeds 0 to 9."""
+    import numpy as np
+    print(f"baseline = {b}, {BOOT_REPS} replicates, seed 0. A block is the families of one"
+          f" comparison in one table or figure of the paper (8 colouring or 6 random families);"
+          f" the transfer panel is split into SATLIB (the 11 informative families: dubois and pret,"
+          f" with MRIR 1 for all the runs, are not counted) and small-world (10 levels).")
+    print("Bonferroni: level 1 - 0.05/m for a block of m families; survives = the 95% interval"
+          " excludes 0 and so does the Bonferroni one; NO = only the 95% one does\n")
+    barely, n95, nb = [], 0, 0
+    for title, va, ta, vb, tb, fams, c in comparisons(cap):
+        blocks = [(title, fams)]
+        if fams is TRANSFER:
+            blocks = [(title.replace("SATLIB", "SATLIB families"), [d for d in fams if not d.startswith("sw-")]),
+                      (title.replace("SATLIB", "small-world levels"), [d for d in fams if d.startswith("sw-")])]
+        for btitle, bf in blocks:
+            groups = [(va, runs_of(va, ta)), (vb, runs_of(vb, tb))]
+            rows = []
+            for d in bf:
+                m = mats(groups, d, c, b)
+                rows.append((d, None) if m is None else (d, boot_reps(*m)))
+            m_inf = sum(1 for _, r in rows if r is not None and np.any(r[1] != 0))
+            lev = 1 - 0.05 / m_inf
+            print(f"{btitle}   [m = {m_inf}, Bonferroni level {lev:.4f}]")
+            for d, r in rows:
+                if r is None:
+                    print(f"  {d:20s}      -")
+                    continue
+                pt, out = r
+                lo, hi = interval(out)
+                if not np.any(out != 0):
+                    print(f"  {d:20s} {pt:+6.2f}  [{lo:+6.2f}, {hi:+6.2f}]    (not counted)")
+                    continue
+                blo, bhi = interval(out, lev)
+                e95, eb = lo > 0 or hi < 0, blo > 0 or bhi < 0
+                n95 += e95
+                nb += e95 and eb
+                surv = "survives" if e95 and eb else ("NO" if e95 else "")
+                print(f"  {d:20s} {pt:+6.2f}  [{lo:+6.2f}, {hi:+6.2f}]{excl(lo, hi)}"
+                      f"  [{blo:+6.2f}, {bhi:+6.2f}]{excl(blo, bhi)}  {surv}")
+                if min(abs(lo), abs(hi)) < 0.05:
+                    barely.append((btitle, d, groups, c))
+            print()
+    print(f"intervals excluding 0: {n95} at 95%, of which {nb} also at the Bonferroni level\n")
+    print("bounds within 0.05 of 0 with seed 0 (within 0.01: \"barely\" in the paper):"
+          " the 95% bounds over the bootstrap seeds 0-9")
+    for btitle, d, groups, c in barely:
+        m = mats(groups, d, c, b)
+        bounds = np.array([interval(boot_reps(*m, seed=s)[1]) for s in range(10)])
+        nex = int(((bounds[:, 0] > 0) | (bounds[:, 1] < 0)).sum())
+        print(f"  {btitle.split(':')[0]}: {groups[0][0]} minus {groups[1][0]}, {d}:"
+              f" low {bounds[:, 0].min():+.4f} to {bounds[:, 0].max():+.4f},"
+              f" high {bounds[:, 1].min():+.4f} to {bounds[:, 1].max():+.4f},"
+              f" 0 excluded with {nex} of 10 seeds")
+
+
+def family_rows(groups, fams, cap, b):
+    """Per family: the runs and the mean of each group, their difference with
+    the 95% interval (boot_reps, seed 0), and whether the runs are disjoint."""
+    import numpy as np
+    for d in fams:
+        m = mats(groups, d, cap, b)
+        if m is None:
+            print(f"  {d:12s}      -")
+            continue
+        x, y = np.median(m[0], 1), np.median(m[1], 1)
+        pt, out = boot_reps(*m)
+        lo, hi = interval(out)
+        sep = "disjoint" if x.min() > y.max() or y.min() > x.max() else "overlap"
+        print(f"  {d:12s} {seeds_str(x):>29s} {x.mean():5.2f} | {seeds_str(y):>34s} {y.mean():5.2f}"
+              f" | {pt:+6.2f} [{lo:+6.2f}, {hi:+6.2f}]{excl(lo, hi)} {sep}")
+
+
+def sensitivity(b, cap):
+    """The main comparisons with other sets of runs, and with the geometric
+    mean of the runs in place of the arithmetic one."""
+    import numpy as np
+    a, g = "GAT-Q-SAT", "Graph-Q-SAT"
+    print(f"baseline = {b}, cap {cap}, {BOOT_REPS} replicates, seed 0, {int(BOOT_LEVEL * 100)}% intervals;"
+          f" each row: runs and mean of {a} | runs and mean of {g} | difference [interval]")
+    sets = (("as in the paper (5 vs 5)", runs_of(a, COL), runs_of(g, COL)),
+            ("only the runs trained after the port (4 vs 4)",
+             runs_of(a, COL, drop=PRE_PORT), runs_of(g, COL, drop=PRE_PORT)),
+            ("the sixth run of Graph-Q-SAT added (5 vs 6)", runs_of(a, COL),
+             runs_of(g, COL, add=[SIXTH])))
+    print("\n(i) colouring-trained on colouring")
+    for lab, ra, rg in sets:
+        print(f"{lab}")
+        groups = [(a, ra), (g, rg)]
+        family_rows(groups, FLAT_ALL, cap, b)
+        joint_block(groups, SETS, cap, b)
+    print("\n(ii) colouring-trained on random 3-SAT")
+    for lab, ra, rg in sets[:2]:
+        print(f"{lab}")
+        groups = [(a, ra), (g, rg)]
+        family_rows(groups, RAND, cap, b)
+        A = {d: mats(groups, d, cap, b) for d in RAND}
+        x, y = run_means(A, RAND, 0), run_means(A, RAND, 1)
+        c, t = perm_test(x, y)
+        print(f"  run means over the six: {seeds_str(sorted(x))} vs {seeds_str(sorted(y))},"
+              f" p = {c}/{t} = {c / t:.4f}")
+    pre = [r for r in RUNS if r in PRE_PORT and RUNS[r][1] in COL]
+    print("  the two runs trained before the port: " + ", ".join(
+        f"{d} {cell(pre[1], d, cap, b, NAME[a])[0] - cell(pre[0], d, cap, b, NAME[g])[0]:+.2f}"
+        for d in RAND) + f" ({a} minus {g})")
+    print(f"\n(iii) colouring-trained on colouring, geometric mean of the runs: geometric means,"
+          f" their ratio {a}/{g} [interval] and difference [interval]")
+    groups = [(a, runs_of(a, COL)), (g, runs_of(g, COL))]
+    log_agg = lambda x: np.log(x).mean(-1)
     for d in FLAT_ALL:
-        print(row(d, a, COL, g, COL, cap))
-    for v in ("Graph-Q-SAT deep", "Graph-Q-SAT wide", "Attention aggregation", "GAT-Q-SAT pool"):
-        for w in (a, g):
-            print(f"\nTable 3 - colouring, cap {cap}: {v} minus {w}")
-            for d in FLAT_ALL:
-                print(row(d, v, COL, w, COL, cap))
-    for t in ("uf50-218", "uf100-430"):
-        print(f"\nFigure 6 - trained on {t}, on colouring, cap {cap}: {a} minus {g}")
-        for d in FLAT_ALL:
-            print(row(d, a, {t}, g, {t}, cap))
-    print(f"\nFigure 5 - colouring-trained on random 3-SAT, cap {cap}: {a} minus {g}")
-    for d in RAND:
-        print(row(d, a, COL, g, COL, cap))
-    for t in ("uf50-218", "uf100-430"):
-        print(f"\nTable 4 - trained on {t}, cap {cap}: {a} minus {g}")
-        for d in RAND:
-            print(row(d, a, {t}, g, {t}, cap))
-    print(f"\nFigures 7 and 8 - colouring-trained on SATLIB, cap 200: {a} minus {g}")
-    for d in TRANSFER:
-        print(row(d, a, COL, g, COL, 200))
+        m = mats(groups, d, cap, b)
+        pl, ol = boot_reps(*m, agg=log_agg)
+        pg, og = boot_reps(*m, agg=gmean_agg)
+        lo, hi = interval(ol)
+        glo, ghi = interval(og)
+        print(f"  {d:12s} {gmean_agg(np.median(m[0], 1)):5.2f} {gmean_agg(np.median(m[1], 1)):5.2f}"
+              f"  ratio {np.exp(pl):5.2f} [{np.exp(lo):5.2f}, {np.exp(hi):5.2f}]{excl(lo, hi)}"
+              f"  difference {pg:+6.2f} [{glo:+6.2f}, {ghi:+6.2f}]{excl(glo, ghi)}")
+    print("  over the sets of families (difference of the geometric means):")
+    joint_block(groups, SETS, cap, b, agg=gmean_agg, perm=False)
+
+
+def tload(path):
+    """Problem -> (seconds, iterations) of a timed log."""
+    with open(path) as f:
+        return {r["problem"]: (float(r["sec to solve"]), int(r["model_iters"]))
+                for r in csv.DictReader(f, delimiter="\t")}
+
+
+def tlog(run, model, dataset, cap, npass=1):
+    """The timed log of results/times/const of a run (None: MiniSat alone)."""
+    d = os.path.join(SEEDS_TIMES, f"pass{npass}")
+    if run is None:
+        return tload(os.path.join(d, "minisat", f"{dataset}.tsv"))
+    run = {v: k for k, v in TIMES_RUNS.items()}.get(run, run)
+    return tload(os.path.join(d, run, f"{dataset}-{model}-max{cap}.tsv"))
+
+
+def times(b):
+    """The numbers of the section on running time that are not in Tables 5
+    and 6, and the per-instance comparisons, from results/times/const."""
+    import numpy as np
+    med = lambda t: statistics.median(v[0] for v in t.values())
+    a, g = "GAT-Q-SAT", "Graph-Q-SAT"
+    F = "flat200-479"
+    print("pass 1 unless stated; an episode reaches the cap if its iterations exceed it;"
+          " the decisions of the model are min(iterations, cap); a capped episode makes"
+          " cap + 1 forward passes (the last one only hands over to VSIDS)\n")
+    ms = {p: med(tlog(None, None, F, 0, p)) for p in (1, 2)}
+    print(f"{F}: MiniSat alone, median {ms[1]:.4f} s (pass 2 {ms[2]:.4f})")
+    T = {}
+    for v in (g, a):
+        for r in runs_of(v, COL):
+            for c in (50, 500, 1000):
+                for p in (1, 2):
+                    T[v, r, c, p] = tlog(r, NAME[v], F, c, p)
+    S = {}
+    for v in (g, a):
+        print(f"\n{v}, per seed (order of RUNS): median s / reaching the cap / decisions of the model / total s / total s per decision")
+        for c in (50, 500, 1000):
+            rows = []
+            for r in runs_of(v, COL):
+                t = T[v, r, c, 1]
+                dec = sum(min(i, c) for _, i in t.values())
+                tot = sum(s for s, _ in t.values())
+                rows.append((med(t), sum(i > c for _, i in t.values()), dec, tot, tot / dec))
+            S[v, c] = np.array(rows)
+            x = S[v, c]
+            print(f"  cap {c:4d}: medians {seeds_str(x[:, 0])}; capped {'/'.join(str(int(k)) for k in x[:, 1])}"
+                  f" ({int(x[:, 1].min())} to {int(x[:, 1].max())}); decisions mean {x[:, 2].mean():.0f};"
+                  f" total mean {x[:, 3].mean():.0f}; per decision {x[:, 3].mean() / x[:, 2].mean():.4f}"
+                  f" (seeds {x[:, 4].min():.4f} to {x[:, 4].max():.4f})")
+    for c in (500, 1000):
+        r1 = S[a, c][:, 3].mean() / S[a, c][:, 2].mean() / (S[g, c][:, 3].mean() / S[g, c][:, 2].mean())
+        print(f"cap {c}: mean median {g} / {a} = {S[g, c][:, 0].mean() / S[a, c][:, 0].mean():.2f};"
+              f" total per decision {a} / {g} = {r1:.2f}")
+    x = S[g, 1000][:, 0]
+    k = int(np.argmax(x))
+    print(f"cap 1000 without the slowest seed of {g} ({x[k]:.2f} s, the others {np.delete(x, k).min():.2f}"
+          f" to {np.delete(x, k).max():.2f}): factor {np.delete(x, k).mean() / S[a, 1000][:, 0].mean():.2f}")
+    for v in (g, a):
+        print(f"{v}: mean median at cap 1000 / at cap 50 = {S[v, 1000][:, 0].mean() / S[v, 50][:, 0].mean():.1f}")
+    for v in (g, a):
+        for c, keep in ((50, False), (500, True)):
+            ranks = []
+            for r in runs_of(v, COL):
+                t = T[v, r, c, 1]
+                order = sorted(t, key=lambda q: t[q][0])
+                pos = [order.index(q) + 1 for q in t if (t[q][1] > c) == keep]
+                ranks.append(min(pos) if keep and pos else max(pos) if pos else 0)
+            what = "lowest rank by time of a capped episode" if keep else "highest rank by time of an uncapped episode"
+            print(f"{v}, cap {c}: {what} (1 = fastest), per seed: {ranks}")
+    print(f"{a}, median at cap 500 and 1000 per seed, pass 1 | pass 2, and the larger over the smaller:")
+    for r in runs_of(a, COL):
+        m = [(med(T[a, r, 500, p]), med(T[a, r, 1000, p])) for p in (1, 2)]
+        print(f"  {r:30s} {m[0][0]:6.2f} {m[0][1]:6.2f} ({max(m[0]) / min(m[0]):.2f}) |"
+              f" {m[1][0]:6.2f} {m[1][1]:6.2f} ({max(m[1]) / min(m[1]):.2f})")
+    print(f"{a}, the same episodes (ended before cap 500, same iterations at cap 1000) timed at caps 500"
+          f" and 1000 within pass 1: q05 q50 q95 of the per-instance ratio, per seed")
+    for r in runs_of(a, COL):
+        x, y = T[a, r, 500, 1], T[a, r, 1000, 1]
+        q = np.quantile([y[k][0] / x[k][0] for k in x if x[k][1] <= 500 and x[k][1] == y[k][1]], [.05, .5, .95])
+        print(f"  {r:30s} " + " ".join(f"{v:.3f}" for v in q))
+    for v in (g, a):
+        m = np.array([[cell(r, F, c, b, NAME[v])[0] for c in (50, 500, 1000)] for r in runs_of(v, COL)])
+        print(f"{v} MRIR per seed at caps 50/500/1000: " + "; ".join(seeds_str(s) for s in m)
+              + f"; mean change 50->500 {np.mean(m[:, 1] - m[:, 0]):+.2f} (seeds {seeds_str(m[:, 1] - m[:, 0])}),"
+              f" largest |change| 500->1000 {np.abs(m[:, 2] - m[:, 1]).max():.2f}")
+    hi = np.r_[S[g, 500][:, 0], S[g, 1000][:, 0], S[a, 500][:, 0], S[a, 1000][:, 0]]
+    lo = np.r_[S[g, 50][:, 0], S[a, 50][:, 0]]
+    print(f"seed medians at caps 500 and 1000: {hi.min():.2f} to {hi.max():.2f} s, {hi.min() / ms[1]:.0f} to"
+          f" {hi.max() / ms[1]:.0f} times MiniSat alone; at cap 50: {lo.min():.2f} to {lo.max():.2f} s,"
+          f" {lo.min() / ms[1]:.0f} to {lo.max() / ms[1]:.0f} times")
+    for v in (g, a):
+        x = S[v, 50][:, 0]
+        print(f"{v}, cap 50, bound on the cost of a decision in the median episode: median / 50 ="
+              f" {x.min() / 50:.4f} to {x.max() / 50:.4f} s ({x.min() / 50 / ms[1]:.2f} to"
+              f" {x.max() / 50 / ms[1]:.2f} times MiniSat alone); median / 51 (T + 1 forward passes) ="
+              f" {x.min() / 51:.4f} to {x.max() / 51:.4f} s ({x.min() / 51 / ms[1]:.2f} to {x.max() / 51 / ms[1]:.2f} times)")
+    print(f"every seed median on {F} above MiniSat alone: "
+          f"{all(S[v, c][:, 0].min() > ms[1] for v in (g, a) for c in (50, 500, 1000))} (30 evaluations)")
+    print(f"\n{F}, instance by instance, the time of each instance averaged over the five seeds of each model:")
+    for p in (1, 2):
+        cells = []
+        for c in (50, 500, 1000):
+            ta = {q: np.mean([T[a, r, c, p][q][0] for r in runs_of(a, COL)]) for q in T[a, runs_of(a, COL)[0], c, p]}
+            tg = {q: np.mean([T[g, r, c, p][q][0] for r in runs_of(g, COL)]) for q in ta}
+            ratio = np.array([ta[q] / tg[q] for q in ta])
+            cells.append(f"cap {c}: {a} faster on {(ratio < 1).sum()}/{len(ratio)}, median ratio {np.median(ratio):.2f}")
+        print(f"  pass {p}: " + "; ".join(cells))
+
+    # the two passes
+    print("\nthe two passes (all the 193 evaluations of results/times/const):")
+    p1 = sorted(glob.glob(os.path.join(SEEDS_TIMES, "pass1", "*", "*.tsv")))
+    same_it, rat, perjob, allr = 0, [], [], []
+    for f1 in p1:
+        x, y = tload(f1), tload(f1.replace(os.sep + "pass1" + os.sep, os.sep + "pass2" + os.sep))
+        same_it += all(x[q][1] == y[q][1] for q in x)
+        rat.append(med(y) / med(x))
+        r = np.array([y[q][0] / x[q][0] for q in x])
+        allr.append(r)
+        perjob.append((os.path.relpath(f1, os.path.join(SEEDS_TIMES, "pass1")), *np.quantile(r, [.05, .25, .5, .75, .95])))
+    rat = np.array(rat)
+    big = np.maximum(rat, 1 / rat) - 1
+    print(f"  same iterations on every instance: {same_it} of {len(p1)}; median pass 2 / pass 1"
+          f" from {rat.min():.3f} to {rat.max():.3f} (larger over smaller at most {big.max():.3f}),"
+          f" within 5% in {(big <= 0.05).sum()} of {len(rat)}")
+    allr = np.concatenate(allr)
+    jm = np.array([j[3] for j in perjob])
+    iq = np.array([j[4] / j[2] for j in perjob])
+    s9 = np.array([j[5] / j[1] for j in perjob])
+    print(f"  per-instance pass 2 / pass 1 over all: q05 {np.quantile(allr, .05):.3f} q25 {np.quantile(allr, .25):.3f}"
+          f" q50 {np.median(allr):.3f} q75 {np.quantile(allr, .75):.3f} q95 {np.quantile(allr, .95):.3f}")
+    print(f"  per evaluation (speed factor of the job = median of its per-instance ratios): factor from"
+          f" {jm.min():.3f} to {jm.max():.3f} (q05 {np.quantile(jm, .05):.3f}, q95 {np.quantile(jm, .95):.3f});"
+          f" q75/q25 within an evaluation median {np.median(iq):.3f} (max {iq.max():.3f}),"
+          f" q95/q05 median {np.median(s9):.3f} (max {s9.max():.3f})")
+    print("  per evaluation: q05 q25 q50 q75 q95 of the per-instance pass 2 / pass 1")
+    for j in perjob:
+        print(f"    {j[0]:58s} " + " ".join(f"{q:.3f}" for q in j[1:]))
+
+    # the iterations against the evaluations of section 6
+    print(f"\n{F}: timed iterations (pass 1) against the evaluations of the MRIR:")
+    for v in (g, a):
+        for r in runs_of(v, COL):
+            for c in (50, 500, 1000):
+                lg = logs(r, F, c, NAME[v])
+                with open(lg[0]) as f:
+                    ev = {row["problem"]: row for row in csv.DictReader(f, delimiter="\t")}
+                t = T[v, r, c, 1]
+                diff = [q for q in t if int(ev[q]["model_iters"]) != t[q][1]]
+                if diff:
+                    mr = statistics.median(float(ev[q]["minisat_with_restarts"]) / t[q][1] for q in t)
+                    print(f"  {v} {r} cap {c}: {len(diff)} instance(s) differ ({', '.join(diff)});"
+                          f" MRIR {cell(r, F, c, b, NAME[v])[0]:.4f} evaluated, {mr:.4f} timed")
+
+    # the two largest random families
+    print("\nuf250-1065 and uuf250-1065 (ratios to the median of MiniSat alone):")
+    tr = ("uf50-218", "uf100-430")
+    msr = {(d, p): med(tlog(None, None, d, 0, p)) for d in RAND_TIMED for p in (1, 2)}
+    print("  MiniSat alone: " + ", ".join(f"{d} {msr[d, 1]:.2f} s (pass 2 {msr[d, 2]:.2f})" for d in RAND_TIMED))
+    R = {}
+    for v in (g, a):
+        for t in tr:
+            for r in runs_of(v, {t}):
+                for d in RAND_TIMED:
+                    for c in (10, 50, 500, 1000):
+                        for p in (1, 2):
+                            R[v, t, r, d, c, p] = tlog(r, NAME[v], d, c, p)
+    for c in (50, 1000):
+        x = [np.mean([med(R[v, t, r, d, c, 1]) for r in runs_of(v, {t})]) / msr[d, 1]
+             for v in (g, a) for t in tr for d in RAND_TIMED]
+        print(f"  cap {c}: means of the groups from {min(x):.2f} to {max(x):.2f} times MiniSat alone")
+    for p in (1, 2):
+        below = [(v, t, r, d, c, med(R[v, t, r, d, c, p]) / msr[d, p]) for v in (g, a) for t in tr
+                 for r in runs_of(v, {t}) for d in RAND_TIMED for c in (50, 500, 1000)
+                 if med(R[v, t, r, d, c, p]) < msr[d, p]]
+        print(f"  pass {p}, caps 50 to 1000: {len(below)} of 120 seed medians below MiniSat alone: "
+              + "; ".join(f"{v} {t} {d} cap {c} {x:.2f}" for v, t, r, d, c, x in below))
+    for v, t, d in ((a, "uf100-430", "uf250-1065"), (g, "uf50-218", "uf250-1065")):
+        for p in (1, 2):
+            x = [med(R[v, t, r, d, 50, p]) / msr[d, p] for r in runs_of(v, {t})]
+            print(f"  {v} trained on {t}, {d}, cap 50, pass {p}: {min(x):.2f} to {max(x):.2f} times MiniSat alone")
+    x = [cell(r, "uf250-1065", 50, b, NAME[g])[0] for r in runs_of(g, {"uf50-218"})]
+    print(f"  {g} trained on uf50-218, uf250-1065, MRIR at cap 50: {min(x):.2f} to {max(x):.2f}")
+    x = [sum(i > 1000 for _, i in R[v, t, r, d, 1000, 1].values()) for v in (g, a) for t in tr
+         for r in runs_of(v, {t}) for d in RAND_TIMED]
+    print(f"  cap 1000: episodes reaching the cap per seed and family, {min(x)} to {max(x)} of 100")
+    for v in (g, a):
+        x = [(med(R[v, t, r, d, 1000, 1]) - med(R[v, t, r, d, 50, 1])) / 950 for t in tr
+             for r in runs_of(v, {t}) for d in RAND_TIMED]
+        print(f"  {v}: (median at cap 1000 - median at cap 50) / 950 = {min(x):.4f} to {max(x):.4f} s per decision")
+    x = [np.mean([med(R[a, t, r, d, c, 1]) for r in runs_of(a, {t})])
+         / np.mean([med(R[g, t, r, d, c, 1]) for r in runs_of(g, {t})])
+         for t in tr for d in RAND_TIMED for c in (500, 1000)]
+    print(f"  caps 500 and 1000: mean median of {a} / that of {g} trained on the same family, {min(x):.2f} to {max(x):.2f}")
+    print("  cap 10:")
+    ev = [(v, t, r, d) for v in (g, a) for t in tr for r in runs_of(v, {t}) for d in RAND_TIMED]
+    m10 = {e: cell(e[2], e[3], 10, b, NAME[e[0]])[0] for e in ev}
+    m500 = {e: cell(e[2], e[3], 500, b, NAME[e[0]])[0] for e in ev}
+    out = [e for e in ev if abs(m10[e] - m500[e]) > 0.1 * m500[e]]
+    print(f"    MRIR at cap 10 within 10% of that at cap 500 in {len(ev) - len(out)} of {len(ev)}; the others: "
+          + "; ".join(f"{e[0]} {e[1]} {e[3]} {m10[e]:.2f} against {m500[e]:.2f}" for e in out))
+    for p in (1, 2):
+        rows = []
+        for e in ev:
+            t = R[e[0], e[1], e[2], e[3], 10, p]
+            m0 = tlog(None, None, e[3], 0, p)
+            rows.append((e, med(t) / msr[e[3], p], sum(s for s, _ in t.values()) / sum(s for s, _ in m0.values()),
+                         float(np.median([t[q][0] / m0[q][0] for q in t]))))
+        below = [x for x in rows if x[1] < 1]
+        print(f"    pass {p}: median below MiniSat alone in {len(below)} of {len(rows)}; total time below in"
+              f" {sum(x[2] < 1 for x in rows)}; median of the per-instance ratios below 1 in {sum(x[3] < 1 for x in rows)}")
+        if p == 1:
+            x = [r[1] for r in rows if r[0][1] == "uf50-218"]
+            print(f"      seeds trained on uf50-218: {min(x):.2f} to {max(x):.2f} times MiniSat alone;"
+                  f" not below: {sorted(set(r[0][1] for r in rows if r[1] >= 1))}, MRIR at cap 10 at most"
+                  f" {max(m10[r[0]] for r in rows if r[1] >= 1):.2f}; lowest MRIR of those below"
+                  f" {min(m10[r[0]] for r in below):.2f}")
+    for d in RAND_TIMED:
+        tot = np.mean([sum(s for s, _ in R[g, "uf50-218", r, d, 10, 1].values()) for r in runs_of(g, {"uf50-218"})])
+        t0 = sum(s for s, _ in tlog(None, None, d, 0, 1).values())
+        print(f"    {g} trained on uf50-218, {d}: total {tot:.0f} s against {t0:.0f} s for MiniSat alone ({tot / t0:.2f})")
+    print("  median over the instances of the per-instance ratio to MiniSat alone, count below 1 of the 40 evaluations:")
+    for c in (10, 50):
+        cells = []
+        for p in (1, 2):
+            x = []
+            for e in ev:
+                t, m0 = R[e[0], e[1], e[2], e[3], c, p], tlog(None, None, e[3], 0, p)
+                x.append(float(np.median([t[q][0] / m0[q][0] for q in t])))
+            cells.append(f"pass {p} {sum(v < 1 for v in x)} (ratio of the medians below 1:"
+                         f" {sum(med(R[e[0], e[1], e[2], e[3], c, p]) < msr[e[3], p] for e in ev)})")
+        print(f"    cap {c}: " + "; ".join(cells))
 
 
 def main():
@@ -498,6 +1077,14 @@ def main():
                     help="directory holding <run>/ subdirectories of re-evaluation logs")
     ap.add_argument("--bootstrap", action="store_true",
                     help="print the intervals of boot_delta for the comparisons of the note")
+    ap.add_argument("--joint", action="store_true",
+                    help="contrasts over sets of colouring families, runs shared by the families")
+    ap.add_argument("--multiplicity", action="store_true",
+                    help="the intervals of --bootstrap at the Bonferroni level of their block")
+    ap.add_argument("--sensitivity", action="store_true",
+                    help="the main comparisons with other sets of runs and the geometric mean")
+    ap.add_argument("--times", action="store_true",
+                    help="the numbers of the section on running time not in Tables 5 and 6")
     a = ap.parse_args()
     global REEVAL_ROOT, MIN_ITERS
     REEVAL_ROOT = a.reeval_root
@@ -508,6 +1095,14 @@ def main():
         return
     if a.bootstrap:
         bootstrap(b, cap)
+        return
+    for opt, fun in ((a.joint, joint), (a.multiplicity, multiplicity),
+                     (a.sensitivity, sensitivity)):
+        if opt:
+            fun(b, cap)
+            return
+    if a.times:
+        times(b)
         return
 
     print(f"baseline = {b}, cap = {cap}\n")

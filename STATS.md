@@ -1,0 +1,678 @@
+# Statistics of the revision
+
+The output of the four options added to `paper_numbers.py`, run from the root
+of the repository with the default baseline (`family`) and cap (500); the
+outputs of the existing options (none, `--latex`, `--bootstrap`) are
+unchanged byte for byte.
+
+## Definitions
+
+- **Bootstrap draws.** All the new bootstraps draw the indices in the order
+  of `boot_delta` (seed 0, 10000 replicates), so that the 95% interval of a
+  single family is the one printed by `--bootstrap`; the medians over the
+  drawn instances are then computed for all the replicates at once.
+- **`--joint`.** Two-way (crossed) bootstrap of a contrast averaged over a
+  set of families: in every replicate the runs of each group are drawn once
+  with replacement and kept for all the families (each run is evaluated on
+  all of them), and the instances are drawn per family and shared by all the
+  runs. The contrast is the mean over the families of the difference of the
+  group means; (a), (b), (c) and the growth (b)-(a) come from the same
+  replicates (one pass over the eight families). The permutation p is exact
+  and one-sided, in the direction of the observed difference, over the run
+  means across the families (count of the C(10,5) = 252 splits at least as
+  extreme). The share closed by deep, (deep - Graph-Q-SAT) / (GAT-Q-SAT -
+  Graph-Q-SAT), comes from one joint bootstrap of the three groups over the
+  four families from 125 nodes, dropping the replicates whose gap is at most
+  0.05.
+- **`--multiplicity`.** A block is the families of one comparison in one
+  table or figure: Table 2, each of the 8 comparisons of Table 3, Figure 6
+  (per training family), Figure 5, Table 4 (per training family), each over
+  its 8 colouring or 6 random families; the transfer panel is split into the
+  11 informative SATLIB families (`dubois` and `pret`, where every run has
+  MRIR 1, are not counted) and the 10 small-world levels, which the paper
+  discusses in separate paragraphs. The Bonferroni interval has level
+  1 - 0.05/m and comes from the same replicates as the 95% one.
+- **`--sensitivity`.** The runs trained before the port are those not named
+  `gqsat_*`; the sixth run of Graph-Q-SAT is
+  `gqsat_graphqsat_retrain_not_in_paper`. In (iii) the statistic of a group
+  is the geometric mean of the MRIR of its runs; the ratio is the exponential
+  of the bootstrapped difference of the mean logs.
+- **`--times`.** From `results/times/const`, pass 1 unless stated. An
+  episode reaches the cap if its iterations exceed it; the decisions of the
+  model are min(iterations, cap); a capped episode makes cap + 1 forward
+  passes (the model is called once more at the step that hands over to
+  VSIDS, `MiniSATEnv.step`), hence the second bound, median / 51. Pass 2 /
+  pass 1 ratios are per instance; the speed factor of a job is the median of
+  its per-instance ratios.
+
+## Agreement with the referees' scripts
+
+- `--joint`: with the family sets of `m1/stat/an3.py` and its seed, the
+  intervals coincide to the third decimal (e.g., GAT-Q-SAT minus Graph-Q-SAT
+  over all eight, +0.718 [+0.527, +0.911]); with seed 1 and 4000 replicates
+  the growth reproduces `m1/design/trend.out` (+1.01 [+0.62, +1.42], +0.48
+  [+0.07, +0.86], +0.53 [+0.14, +0.98], +0.03 [-0.31, +0.38]). The values
+  printed here for (a) and (b) differ from an3's in the third decimal because
+  they come from one pass over all eight families, so that (a), (b) and their
+  difference share the replicates. The exact p and the run means coincide
+  with `m1/stat/an2.out`. The shares agree with an2 (per family, seed 1) and
+  an3 (125 minus 200: [-0.10, +1.31], 0.042 here [-0.09, +1.32], 0.043)
+  within the Monte Carlo error, the draws being joint over the four
+  families here.
+- `--multiplicity`: the 95% and Bonferroni intervals coincide with
+  `m1/stat/raw.out` (`an.py`) on every block but the transfer panel, which
+  an.py takes as one block of 21 (m = 21) where here it is two (m = 11 and
+  10); the "barely" bounds over the seeds coincide with `an3.out`.
+- `--times`: the per-instance counts and the counts below MiniSat alone
+  coincide with `m1/time/boot.py` (43, 53 and 0 instances; 30/24/28 at cap
+  10, 6/2/6 at cap 50, and 31/25/28, 5/1/5 in pass 2); the pass-to-pass
+  quantiles with `m1/time/an.py` and `an2.py`, except that an.py counts 20
+  medians off by more than 5% as |pass 2 / pass 1 - 1| (173 within), where
+  here, as in the paper, the larger is divided by the smaller (172 within).
+  The 95% intervals of `--multiplicity` coincide with those of `--bootstrap`
+  on all its 129 rows.
+
+## python paper_numbers.py --joint
+
+```
+baseline = family, cap 500, colouring-trained on colouring: two-way bootstrap (runs drawn once per replicate for all the families, instances per family), 10000 replicates, seed 0, 95% intervals
+contrast: mean over the families of the difference of the group means; growth: (b) minus (a) in the same replicates
+p: exact one-sided permutation test on the run means over the families (splits at least as extreme / C(10,5)); above: runs of the first group above all those of the second, and conversely
+
+GAT-Q-SAT minus Graph-Q-SAT
+  (a) <=100 nodes  +0.212  [+0.064, +0.379] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.44/2.49/2.51/2.53/2.66 vs 2.20/2.26/2.30/2.41/2.41
+  (b) >=125 nodes  +1.223  [+0.856, +1.583] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.85/2.93/3.12/3.18/3.21 vs 1.55/1.60/1.82/2.06/2.14
+  (c) all eight    +0.718  [+0.527, +0.911] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.69/2.71/2.81/2.83/2.92 vs 1.93/1.98/2.06/2.17/2.23
+  growth (b)-(a)   +1.012  [+0.592, +1.409] *
+
+GAT-Q-SAT minus Graph-Q-SAT deep
+  (a) <=100 nodes  +0.179  [+0.006, +0.317] *  p = 2/252 = 0.0079  above 4/5, 0/5  runs 2.44/2.49/2.51/2.53/2.66 vs 2.22/2.28/2.37/2.41/2.45
+  (b) >=125 nodes  +0.659  [+0.264, +0.957] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.85/2.93/3.12/3.18/3.21 vs 2.14/2.17/2.54/2.56/2.58
+  (c) all eight    +0.419  [+0.197, +0.574] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.69/2.71/2.81/2.83/2.92 vs 2.21/2.31/2.40/2.46/2.48
+  growth (b)-(a)   +0.479  [+0.067, +0.840] *
+
+Graph-Q-SAT deep minus Graph-Q-SAT
+  (a) <=100 nodes  +0.032  [-0.109, +0.229]    p = 75/252 = 0.2976  above 1/5, 0/5  runs 2.22/2.28/2.37/2.41/2.45 vs 2.20/2.26/2.30/2.41/2.41
+  (b) >=125 nodes  +0.565  [+0.227, +0.986] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.14/2.17/2.54/2.56/2.58 vs 1.55/1.60/1.82/2.06/2.14
+  (c) all eight    +0.299  [+0.134, +0.531] *  p = 2/252 = 0.0079  above 4/5, 0/5  runs 2.21/2.31/2.40/2.46/2.48 vs 1.93/1.98/2.06/2.17/2.23
+  growth (b)-(a)   +0.533  [+0.114, +0.968] *
+
+Graph-Q-SAT wide minus Graph-Q-SAT
+  (a) <=100 nodes  +0.003  [-0.146, +0.162]    p = 119/252 = 0.4722  above 0/5, 2/5  runs 2.21/2.26/2.32/2.39/2.41 vs 2.20/2.26/2.30/2.41/2.41
+  (b) >=125 nodes  +0.031  [-0.289, +0.383]    p = 108/252 = 0.4286  above 1/5, 0/5  runs 1.59/1.73/1.77/2.05/2.18 vs 1.55/1.60/1.82/2.06/2.14
+  (c) all eight    +0.017  [-0.166, +0.220]    p = 102/252 = 0.4048  above 1/5, 0/5  runs 1.96/1.99/2.00/2.22/2.29 vs 1.93/1.98/2.06/2.17/2.23
+  growth (b)-(a)   +0.028  [-0.313, +0.383]  
+
+GAT-Q-SAT minus Graph-Q-SAT wide
+  (a) <=100 nodes  +0.209  [+0.052, +0.376] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.44/2.49/2.51/2.53/2.66 vs 2.21/2.26/2.32/2.39/2.41
+  (b) >=125 nodes  +1.192  [+0.819, +1.527] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.85/2.93/3.12/3.18/3.21 vs 1.59/1.73/1.77/2.05/2.18
+  (c) all eight    +0.701  [+0.481, +0.900] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.69/2.71/2.81/2.83/2.92 vs 1.96/1.99/2.00/2.22/2.29
+  growth (b)-(a)   +0.983  [+0.594, +1.323] *
+
+Attention aggregation minus Graph-Q-SAT
+  (a) <=100 nodes  -0.738  [-0.909, -0.529] *  p = 1/252 = 0.0040  above 0/5, 5/5  runs 1.38/1.53/1.57/1.59/1.81 vs 2.20/2.26/2.30/2.41/2.41
+  (b) >=125 nodes  -1.234  [-1.530, -0.948] *  p = 1/252 = 0.0040  above 0/5, 5/5  runs 0.47/0.57/0.60/0.64/0.71 vs 1.55/1.60/1.82/2.06/2.14
+  (c) all eight    -0.986  [-1.151, -0.802] *  p = 1/252 = 0.0040  above 0/5, 5/5  runs 0.99/1.03/1.05/1.11/1.26 vs 1.93/1.98/2.06/2.17/2.23
+  growth (b)-(a)   -0.496  [-0.868, -0.171] *
+
+GAT-Q-SAT pool minus GAT-Q-SAT
+  (a) <=100 nodes  -0.371  [-0.983, +0.044]    p = 8/252 = 0.0317  above 0/5, 3/5  runs 0.95/2.43/2.44/2.48/2.49 vs 2.44/2.49/2.51/2.53/2.66
+  (b) >=125 nodes  -0.744  [-1.689, -0.022] *  p = 5/252 = 0.0198  above 0/5, 3/5  runs 0.54/2.38/2.74/2.92/2.99 vs 2.85/2.93/3.12/3.18/3.21
+  (c) all eight    -0.557  [-1.323, -0.022] *  p = 5/252 = 0.0198  above 0/5, 3/5  runs 0.74/2.40/2.59/2.70/2.74 vs 2.69/2.71/2.81/2.83/2.92
+  growth (b)-(a)   -0.374  [-0.815, +0.060]  
+
+share of the gap GAT-Q-SAT minus Graph-Q-SAT closed by Graph-Q-SAT deep: (deep - Graph-Q-SAT) / (GAT-Q-SAT - Graph-Q-SAT), the three groups in one two-way bootstrap over the four families from 125 nodes; replicates with a gap <= 0.05 are dropped
+  flat125-301   0.68  [+0.25, +1.22]  (dropped 6)
+  flat150-360   0.57  [+0.19, +1.07]  (dropped 0)
+  flat175-417   0.40  [+0.01, +1.05]  (dropped 2)
+  flat200-479   0.17  [-0.39, +0.64]  (dropped 2)
+  mean of four  0.46  [+0.23, +0.76]  (dropped 0)
+  flat125-301 minus flat200-479: +0.51  [-0.09, +1.32], share of replicates <= 0: 0.043
+```
+
+## python paper_numbers.py --multiplicity
+
+```
+baseline = family, 10000 replicates, seed 0. A block is the families of one comparison in one table or figure of the paper (8 colouring or 6 random families); the transfer panel is split into SATLIB (the 11 informative families: dubois and pret, with MRIR 1 for all the runs, are not counted) and small-world (10 levels).
+Bonferroni: level 1 - 0.05/m for a block of m families; survives = the 95% interval excludes 0 and so does the Bonferroni one; NO = only the 95% one does
+
+Table 2 - colouring-trained on colouring, cap 500: GAT-Q-SAT minus Graph-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             -0.01  [ -0.18,  +0.12]    [ -0.23,  +0.19]    
+  flat50-115            +0.11  [ -0.07,  +0.31]    [ -0.15,  +0.40]    
+  flat75-180            +0.43  [ +0.16,  +0.74] *  [ +0.03,  +0.91] *  survives
+  flat100-239           +0.31  [ -0.10,  +0.82]    [ -0.30,  +1.06]    
+  flat125-301           +1.08  [ +0.51,  +1.68] *  [ +0.31,  +1.96] *  survives
+  flat150-360           +1.47  [ +0.85,  +2.04] *  [ +0.58,  +2.31] *  survives
+  flat175-417           +1.21  [ +0.73,  +1.91] *  [ +0.48,  +2.27] *  survives
+  flat200-479           +1.14  [ +0.46,  +1.79] *  [ +0.25,  +2.12] *  survives
+
+Table 3 - colouring, cap 500: Graph-Q-SAT deep minus GAT-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             -0.08  [ -0.22,  +0.10]    [ -0.29,  +0.18]    
+  flat50-115            -0.19  [ -0.33,  +0.02]    [ -0.41,  +0.10]    
+  flat75-180            -0.15  [ -0.47,  +0.12]    [ -0.64,  +0.26]    
+  flat100-239           -0.30  [ -0.69,  +0.16]    [ -0.89,  +0.39]    
+  flat125-301           -0.34  [ -0.90,  +0.17]    [ -1.17,  +0.41]    
+  flat150-360           -0.63  [ -1.18,  +0.08]    [ -1.47,  +0.35]    
+  flat175-417           -0.72  [ -1.29,  +0.08]    [ -1.59,  +0.41]    
+  flat200-479           -0.94  [ -1.71,  -0.27] *  [ -2.02,  -0.00] *  survives
+
+Table 3 - colouring, cap 500: Graph-Q-SAT deep minus Graph-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             -0.09  [ -0.24,  +0.07]    [ -0.30,  +0.15]    
+  flat50-115            -0.07  [ -0.23,  +0.15]    [ -0.33,  +0.22]    
+  flat75-180            +0.28  [ -0.06,  +0.60]    [ -0.21,  +0.77]    
+  flat100-239           +0.01  [ -0.37,  +0.59]    [ -0.57,  +0.86]    
+  flat125-301           +0.73  [ +0.19,  +1.32] *  [ +0.01,  +1.58] *  survives
+  flat150-360           +0.84  [ +0.18,  +1.61] *  [ -0.09,  +1.90]    NO
+  flat175-417           +0.49  [ +0.03,  +1.41] *  [ -0.22,  +1.77]    NO
+  flat200-479           +0.19  [ -0.29,  +0.62]    [ -0.43,  +0.87]    
+
+Table 3 - colouring, cap 500: Graph-Q-SAT wide minus GAT-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             -0.06  [ -0.18,  +0.11]    [ -0.24,  +0.17]    
+  flat50-115            -0.03  [ -0.29,  +0.15]    [ -0.38,  +0.23]    
+  flat75-180            -0.31  [ -0.67,  +0.02]    [ -0.84,  +0.16]    
+  flat100-239           -0.43  [ -0.90,  +0.02]    [ -1.14,  +0.21]    
+  flat125-301           -1.14  [ -1.72,  -0.61] *  [ -2.00,  -0.41] *  survives
+  flat150-360           -1.59  [ -2.13,  -1.00] *  [ -2.36,  -0.77] *  survives
+  flat175-417           -1.10  [ -1.75,  -0.60] *  [ -2.09,  -0.40] *  survives
+  flat200-479           -0.94  [ -1.68,  -0.12] *  [ -2.02,  +0.20]    NO
+
+Table 3 - colouring, cap 500: Graph-Q-SAT wide minus Graph-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             -0.07  [ -0.20,  +0.07]    [ -0.26,  +0.13]    
+  flat50-115            +0.08  [ -0.14,  +0.24]    [ -0.23,  +0.33]    
+  flat75-180            +0.11  [ -0.20,  +0.42]    [ -0.32,  +0.59]    
+  flat100-239           -0.12  [ -0.48,  +0.33]    [ -0.66,  +0.51]    
+  flat125-301           -0.06  [ -0.50,  +0.36]    [ -0.69,  +0.55]    
+  flat150-360           -0.12  [ -0.68,  +0.45]    [ -0.92,  +0.67]    
+  flat175-417           +0.11  [ -0.29,  +0.55]    [ -0.48,  +0.72]    
+  flat200-479           +0.20  [ -0.25,  +0.76]    [ -0.44,  +1.03]    
+
+Table 3 - colouring, cap 500: Attention aggregation minus GAT-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             -0.26  [ -0.42,  -0.05] *  [ -0.49,  +0.02]    NO
+  flat50-115            -0.46  [ -0.70,  -0.21] *  [ -0.81,  -0.11] *  survives
+  flat75-180            -1.22  [ -1.64,  -0.86] *  [ -1.86,  -0.72] *  survives
+  flat100-239           -1.86  [ -2.39,  -1.35] *  [ -2.63,  -1.19] *  survives
+  flat125-301           -2.75  [ -3.38,  -2.12] *  [ -3.67,  -1.85] *  survives
+  flat150-360           -2.85  [ -3.36,  -2.29] *  [ -3.59,  -2.08] *  survives
+  flat175-417           -2.32  [ -2.98,  -1.91] *  [ -3.34,  -1.73] *  survives
+  flat200-479           -1.90  [ -2.61,  -1.21] *  [ -2.94,  -1.04] *  survives
+
+Table 3 - colouring, cap 500: Attention aggregation minus Graph-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             -0.26  [ -0.43,  -0.09] *  [ -0.50,  -0.02] *  survives
+  flat50-115            -0.35  [ -0.59,  -0.10] *  [ -0.71,  -0.01] *  survives
+  flat75-180            -0.79  [ -1.16,  -0.42] *  [ -1.33,  -0.28] *  survives
+  flat100-239           -1.55  [ -1.95,  -1.05] *  [ -2.15,  -0.86] *  survives
+  flat125-301           -1.68  [ -2.17,  -1.13] *  [ -2.39,  -0.93] *  survives
+  flat150-360           -1.39  [ -1.95,  -0.88] *  [ -2.21,  -0.70] *  survives
+  flat175-417           -1.11  [ -1.51,  -0.75] *  [ -1.73,  -0.63] *  survives
+  flat200-479           -0.76  [ -1.07,  -0.47] *  [ -1.22,  -0.35] *  survives
+
+Table 3 - colouring, cap 500: GAT-Q-SAT pool minus GAT-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             -0.07  [ -0.18,  +0.10]    [ -0.25,  +0.16]    
+  flat50-115            -0.33  [ -0.96,  +0.12]    [ -1.22,  +0.20]    
+  flat75-180            -0.46  [ -1.40,  +0.16]    [ -1.83,  +0.30]    
+  flat100-239           -0.63  [ -1.64,  +0.16]    [ -2.07,  +0.39]    
+  flat125-301           -0.64  [ -1.99,  +0.36]    [ -2.55,  +0.66]    
+  flat150-360           -1.02  [ -2.12,  -0.07] *  [ -2.62,  +0.22]    NO
+  flat175-417           -0.75  [ -1.71,  +0.03]    [ -2.09,  +0.34]    
+  flat200-479           -0.58  [ -1.39,  +0.34]    [ -1.77,  +0.68]    
+
+Table 3 - colouring, cap 500: GAT-Q-SAT pool minus Graph-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             -0.07  [ -0.21,  +0.07]    [ -0.27,  +0.12]    
+  flat50-115            -0.21  [ -0.83,  +0.25]    [ -1.13,  +0.34]    
+  flat75-180            -0.03  [ -0.97,  +0.63]    [ -1.36,  +0.79]    
+  flat100-239           -0.32  [ -1.30,  +0.55]    [ -1.65,  +0.85]    
+  flat125-301           +0.44  [ -0.91,  +1.51]    [ -1.43,  +1.86]    
+  flat150-360           +0.45  [ -0.69,  +1.43]    [ -1.22,  +1.80]    
+  flat175-417           +0.47  [ -0.37,  +1.31]    [ -0.76,  +1.60]    
+  flat200-479           +0.56  [ -0.11,  +1.38]    [ -0.37,  +1.67]    
+
+Figure 6 - trained on uf50-218, on colouring, cap 500: GAT-Q-SAT minus Graph-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             +0.63  [ +0.07,  +1.22] *  [ -0.12,  +1.46]    NO
+  flat50-115            +0.45  [ -0.24,  +1.16]    [ -0.47,  +1.42]    
+  flat75-180            +0.47  [ -0.43,  +1.37]    [ -0.76,  +1.67]    
+  flat100-239           +0.41  [ -0.53,  +1.29]    [ -0.87,  +1.62]    
+  flat125-301           +0.56  [ -0.40,  +1.38]    [ -0.75,  +1.72]    
+  flat150-360           +0.35  [ -0.29,  +0.99]    [ -0.56,  +1.21]    
+  flat175-417           +0.40  [ -0.02,  +0.86]    [ -0.16,  +1.06]    
+  flat200-479           +0.14  [ -0.22,  +0.48]    [ -0.36,  +0.62]    
+
+Figure 6 - trained on uf100-430, on colouring, cap 500: GAT-Q-SAT minus Graph-Q-SAT   [m = 8, Bonferroni level 0.9938]
+  flat30-60             +1.13  [ +0.86,  +1.39] *  [ +0.76,  +1.47] *  survives
+  flat50-115            +0.84  [ +0.49,  +1.17] *  [ +0.35,  +1.30] *  survives
+  flat75-180            +0.63  [ +0.27,  +1.02] *  [ +0.14,  +1.18] *  survives
+  flat100-239           +0.42  [ +0.12,  +0.77] *  [ +0.05,  +0.92] *  survives
+  flat125-301           +0.20  [ -0.00,  +0.42]    [ -0.05,  +0.55]    
+  flat150-360           +0.05  [ -0.08,  +0.22]    [ -0.12,  +0.30]    
+  flat175-417           +0.08  [ -0.09,  +0.24]    [ -0.13,  +0.30]    
+  flat200-479           +0.00  [ -0.20,  +0.21]    [ -0.28,  +0.29]    
+
+Figure 5 - colouring-trained on random 3-SAT, cap 500: GAT-Q-SAT minus Graph-Q-SAT   [m = 6, Bonferroni level 0.9917]
+  uf50-218              +0.77  [ +0.42,  +1.12] *  [ +0.30,  +1.23] *  survives
+  uf100-430             +0.68  [ +0.35,  +1.04] *  [ +0.23,  +1.17] *  survives
+  uf250-1065            +0.53  [ +0.25,  +0.87] *  [ +0.14,  +0.99] *  survives
+  uuf50-218             +0.95  [ +0.42,  +1.42] *  [ +0.24,  +1.56] *  survives
+  uuf100-430            +0.56  [ +0.19,  +0.97] *  [ +0.08,  +1.11] *  survives
+  uuf250-1065           +0.33  [ +0.07,  +0.66] *  [ +0.01,  +0.80] *  survives
+
+Table 4 - trained on uf50-218, cap 500: GAT-Q-SAT minus Graph-Q-SAT   [m = 6, Bonferroni level 0.9917]
+  uf50-218              +0.03  [ -0.30,  +0.30]    [ -0.46,  +0.41]    
+  uf100-430             -0.05  [ -0.81,  +0.54]    [ -1.16,  +0.80]    
+  uf250-1065            -1.03  [ -3.01,  +0.46]    [ -4.07,  +0.94]    
+  uuf50-218             +0.35  [ +0.14,  +0.57] *  [ +0.06,  +0.64] *  survives
+  uuf100-430            +0.49  [ +0.11,  +0.88] *  [ -0.00,  +1.01]    NO
+  uuf250-1065           +0.11  [ +0.00,  +0.22] *  [ -0.04,  +0.26]    NO
+
+Table 4 - trained on uf100-430, cap 500: GAT-Q-SAT minus Graph-Q-SAT   [m = 6, Bonferroni level 0.9917]
+  uf50-218              -0.26  [ -0.64,  +0.25]    [ -0.75,  +0.41]    
+  uf100-430             -0.20  [ -0.71,  +0.37]    [ -0.88,  +0.65]    
+  uf250-1065            -2.48  [ -5.36,  -0.34] *  [ -6.53,  +0.19]    NO
+  uuf50-218             -0.05  [ -0.48,  +0.47]    [ -0.58,  +0.65]    
+  uuf100-430            +0.03  [ -0.22,  +0.35]    [ -0.29,  +0.48]    
+  uuf250-1065           -0.02  [ -0.45,  +0.38]    [ -0.60,  +0.48]    
+
+Figures 7 and 8 - colouring-trained on SATLIB families, cap 200: GAT-Q-SAT minus Graph-Q-SAT   [m = 11, Bonferroni level 0.9955]
+  aim                   +0.79  [ +0.20,  +1.59] *  [ +0.02,  +1.98] *  survives
+  jnh                   +0.29  [ -0.17,  +0.77]    [ -0.40,  +1.00]    
+  dubois                +0.00  [ +0.00,  +0.00]    (not counted)
+  pret                  +0.00  [ +0.00,  +0.00]    (not counted)
+  pigeon-hole           +0.15  [ +0.00,  +0.33] *  [ -0.07,  +0.41]    NO
+  parity                +0.12  [ -0.56,  +0.47]    [ -0.95,  +0.81]    
+  ais                   +1.00  [ +0.10,  +2.60] *  [ -0.05,  +3.47]    NO
+  inductive-inference   -0.03  [ -0.55,  +0.43]    [ -0.97,  +0.72]    
+  circuit               +0.00  [ -0.26,  +0.17]    [ -0.54,  +0.34]    
+  beijing               +0.04  [ -1.15,  +2.53]    [ -5.20,  +6.14]    
+  hanoi                 -0.46  [ -1.40,  +0.22]    [ -1.84,  +0.37]    
+  planning              +0.68  [ -0.38,  +1.70]    [ -1.10,  +2.29]    
+  quasigroup            +0.23  [ -0.13,  +0.67]    [ -0.31,  +0.92]    
+
+Figures 7 and 8 - colouring-trained on small-world levels, cap 200: GAT-Q-SAT minus Graph-Q-SAT   [m = 10, Bonferroni level 0.9950]
+  sw-lp0                -1.15  [ -2.12,  -0.07] *  [ -2.44,  +0.39]    NO
+  sw-lp1                -0.94  [ -1.79,  +0.03]    [ -2.05,  +0.44]    
+  sw-lp2                -0.29  [ -0.99,  +0.46]    [ -1.31,  +0.84]    
+  sw-lp3                +0.14  [ -0.04,  +0.33]    [ -0.21,  +0.56]    
+  sw-lp4                -0.02  [ -0.15,  +0.18]    [ -0.23,  +0.37]    
+  sw-lp5                +0.04  [ -0.12,  +0.20]    [ -0.24,  +0.33]    
+  sw-lp6                -0.03  [ -0.48,  +0.17]    [ -1.10,  +0.34]    
+  sw-lp7                -0.00  [ -0.04,  +0.05]    [ -0.06,  +0.09]    
+  sw-lp8                +0.00  [ -0.05,  +0.03]    [ -0.09,  +0.04]    
+  sw-p0                 +0.00  [ -0.04,  +0.04]    [ -0.06,  +0.06]    
+
+intervals excluding 0: 49 at 95%, of which 37 also at the Bonferroni level
+
+bounds within 0.05 of 0 with seed 0 (within 0.01: "barely" in the paper): the 95% bounds over the bootstrap seeds 0-9
+  Table 3 - colouring, cap 500: Graph-Q-SAT deep minus GAT-Q-SAT, flat50-115: low -0.3331 to -0.3236, high +0.0207 to +0.0272, 0 excluded with 0 of 10 seeds
+  Table 3 - colouring, cap 500: Graph-Q-SAT deep minus Graph-Q-SAT, flat175-417: low +0.0028 to +0.0320, high +1.3832 to +1.4184, 0 excluded with 10 of 10 seeds
+  Table 3 - colouring, cap 500: Graph-Q-SAT wide minus GAT-Q-SAT, flat75-180: low -0.6791 to -0.6602, high +0.0128 to +0.0239, 0 excluded with 0 of 10 seeds
+  Table 3 - colouring, cap 500: Graph-Q-SAT wide minus GAT-Q-SAT, flat100-239: low -0.9115 to -0.8865, high -0.0068 to +0.0211, 0 excluded with 2 of 10 seeds
+  Table 3 - colouring, cap 500: GAT-Q-SAT pool minus GAT-Q-SAT, flat175-417: low -1.7357 to -1.6889, high +0.0038 to +0.0303, 0 excluded with 0 of 10 seeds
+  Figure 6 - trained on uf50-218, on colouring, cap 500: GAT-Q-SAT minus Graph-Q-SAT, flat175-417: low -0.0283 to -0.0103, high +0.8434 to +0.8591, 0 excluded with 0 of 10 seeds
+  Figure 6 - trained on uf100-430, on colouring, cap 500: GAT-Q-SAT minus Graph-Q-SAT, flat125-301: low -0.0026 to +0.0018, high +0.4185 to +0.4269, 0 excluded with 7 of 10 seeds
+  Table 4 - trained on uf50-218, cap 500: GAT-Q-SAT minus Graph-Q-SAT, uuf250-1065: low -0.0012 to +0.0049, high +0.2223 to +0.2258, 0 excluded with 7 of 10 seeds
+  Figures 7 and 8 - colouring-trained on SATLIB families, cap 200: GAT-Q-SAT minus Graph-Q-SAT, pigeon-hole: low -0.0028 to +0.0038, high +0.3218 to +0.3280, 0 excluded with 4 of 10 seeds
+  Figures 7 and 8 - colouring-trained on small-world levels, cap 200: GAT-Q-SAT minus Graph-Q-SAT, sw-lp1: low -1.7884 to -1.7505, high +0.0107 to +0.0553, 0 excluded with 0 of 10 seeds
+  Figures 7 and 8 - colouring-trained on small-world levels, cap 200: GAT-Q-SAT minus Graph-Q-SAT, sw-lp3: low -0.0414 to -0.0318, high +0.3256 to +0.3394, 0 excluded with 0 of 10 seeds
+  Figures 7 and 8 - colouring-trained on small-world levels, cap 200: GAT-Q-SAT minus Graph-Q-SAT, sw-lp7: low -0.0419 to -0.0398, high +0.0497 to +0.0530, 0 excluded with 0 of 10 seeds
+  Figures 7 and 8 - colouring-trained on small-world levels, cap 200: GAT-Q-SAT minus Graph-Q-SAT, sw-lp8: low -0.0479 to -0.0436, high +0.0272 to +0.0280, 0 excluded with 0 of 10 seeds
+  Figures 7 and 8 - colouring-trained on small-world levels, cap 200: GAT-Q-SAT minus Graph-Q-SAT, sw-p0: low -0.0394 to -0.0371, high +0.0422 to +0.0444, 0 excluded with 0 of 10 seeds
+```
+
+## python paper_numbers.py --sensitivity
+
+```
+baseline = family, cap 500, 10000 replicates, seed 0, 95% intervals; each row: runs and mean of GAT-Q-SAT | runs and mean of Graph-Q-SAT | difference [interval]
+
+(i) colouring-trained on colouring
+as in the paper (5 vs 5)
+  flat30-60         2.00/2.00/2.00/1.83/1.80  1.93 |           1.83/2.00/1.83/2.00/2.00  1.93 |  -0.01 [ -0.18,  +0.12]   overlap
+  flat50-115        2.25/2.33/2.29/2.27/2.17  2.26 |           2.18/2.20/2.12/2.18/2.05  2.15 |  +0.11 [ -0.07,  +0.31]   overlap
+  flat75-180        2.94/2.72/3.03/2.90/2.82  2.88 |           2.37/2.57/2.35/2.42/2.57  2.45 |  +0.43 [ +0.16,  +0.74] * disjoint
+  flat100-239       2.76/3.08/3.33/3.04/2.97  3.04 |           2.64/2.87/2.49/2.60/3.03  2.73 |  +0.31 [ -0.10,  +0.82]   overlap
+  flat125-301       3.09/3.57/3.46/3.52/3.82  3.49 |           2.43/2.82/2.67/2.05/2.11  2.42 |  +1.08 [ +0.51,  +1.68] * disjoint
+  flat150-360       3.40/3.59/3.83/3.27/3.44  3.50 |           1.74/2.18/2.65/2.00/1.61  2.04 |  +1.47 [ +0.85,  +2.04] * disjoint
+  flat175-417       2.59/2.54/2.88/2.98/2.93  2.78 |           1.17/1.77/1.80/1.77/1.34  1.57 |  +1.21 [ +0.73,  +1.91] * disjoint
+  flat200-479       2.64/1.68/2.56/2.70/2.66  2.45 |           1.05/1.48/1.44/1.48/1.11  1.31 |  +1.14 [ +0.46,  +1.79] * disjoint
+  (a) <=100 nodes  +0.212  [+0.064, +0.379] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.44/2.49/2.51/2.53/2.66 vs 2.20/2.26/2.30/2.41/2.41
+  (b) >=125 nodes  +1.223  [+0.856, +1.583] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.85/2.93/3.12/3.18/3.21 vs 1.55/1.60/1.82/2.06/2.14
+  (c) all eight    +0.718  [+0.527, +0.911] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.69/2.71/2.81/2.83/2.92 vs 1.93/1.98/2.06/2.17/2.23
+  growth (b)-(a)   +1.012  [+0.592, +1.409] *
+only the runs trained after the port (4 vs 4)
+  flat30-60              2.00/2.00/1.83/1.80  1.91 |                2.00/1.83/2.00/2.00  1.96 |  -0.05 [ -0.21,  +0.12]   overlap
+  flat50-115             2.33/2.29/2.27/2.17  2.26 |                2.20/2.12/2.18/2.05  2.14 |  +0.13 [ -0.09,  +0.33]   overlap
+  flat75-180             2.72/3.03/2.90/2.82  2.87 |                2.57/2.35/2.42/2.57  2.47 |  +0.39 [ +0.08,  +0.72] * disjoint
+  flat100-239            3.08/3.33/3.04/2.97  3.11 |                2.87/2.49/2.60/3.03  2.75 |  +0.36 [ -0.11,  +0.90]   overlap
+  flat125-301            3.57/3.46/3.52/3.82  3.59 |                2.82/2.67/2.05/2.11  2.41 |  +1.18 [ +0.53,  +1.80] * disjoint
+  flat150-360            3.59/3.83/3.27/3.44  3.53 |                2.18/2.65/2.00/1.61  2.11 |  +1.42 [ +0.74,  +2.05] * disjoint
+  flat175-417            2.54/2.88/2.98/2.93  2.83 |                1.77/1.80/1.77/1.34  1.67 |  +1.16 [ +0.64,  +1.93] * disjoint
+  flat200-479            1.68/2.56/2.70/2.66  2.40 |                1.48/1.44/1.48/1.11  1.38 |  +1.02 [ +0.36,  +1.76] * disjoint
+  (a) <=100 nodes  +0.207  [+0.037, +0.391] *  p = 1/70 = 0.0143  above 4/4, 0/4  runs 2.44/2.51/2.53/2.66 vs 2.20/2.30/2.41/2.41
+  (b) >=125 nodes  +1.197  [+0.815, +1.587] *  p = 1/70 = 0.0143  above 4/4, 0/4  runs 2.85/3.12/3.18/3.21 vs 1.55/1.82/2.06/2.14
+  (c) all eight    +0.702  [+0.507, +0.905] *  p = 1/70 = 0.0143  above 4/4, 0/4  runs 2.69/2.81/2.83/2.92 vs 1.98/2.06/2.17/2.23
+  growth (b)-(a)   +0.990  [+0.544, +1.445] *
+the sixth run of Graph-Q-SAT added (5 vs 6)
+  flat30-60         2.00/2.00/2.00/1.83/1.80  1.93 |      1.83/2.00/1.83/2.00/2.00/1.93  1.93 |  -0.01 [ -0.17,  +0.12]   overlap
+  flat50-115        2.25/2.33/2.29/2.27/2.17  2.26 |      2.18/2.20/2.12/2.18/2.05/2.29  2.17 |  +0.09 [ -0.10,  +0.28]   overlap
+  flat75-180        2.94/2.72/3.03/2.90/2.82  2.88 |      2.37/2.57/2.35/2.42/2.57/2.73  2.50 |  +0.38 [ +0.09,  +0.69] * overlap
+  flat100-239       2.76/3.08/3.33/3.04/2.97  3.04 |      2.64/2.87/2.49/2.60/3.03/3.43  2.84 |  +0.19 [ -0.28,  +0.71]   overlap
+  flat125-301       3.09/3.57/3.46/3.52/3.82  3.49 |      2.43/2.82/2.67/2.05/2.11/2.54  2.44 |  +1.06 [ +0.48,  +1.62] * disjoint
+  flat150-360       3.40/3.59/3.83/3.27/3.44  3.50 |      1.74/2.18/2.65/2.00/1.61/2.44  2.10 |  +1.40 [ +0.80,  +1.97] * disjoint
+  flat175-417       2.59/2.54/2.88/2.98/2.93  2.78 |      1.17/1.77/1.80/1.77/1.34/1.76  1.60 |  +1.18 [ +0.70,  +1.86] * disjoint
+  flat200-479       2.64/1.68/2.56/2.70/2.66  2.45 |      1.05/1.48/1.44/1.48/1.11/1.11  1.28 |  +1.17 [ +0.49,  +1.83] * disjoint
+  (a) <=100 nodes  +0.165  [-0.015, +0.344]    p = 13/462 = 0.0281  above 1/5, 0/6  runs 2.44/2.49/2.51/2.53/2.66 vs 2.20/2.26/2.30/2.41/2.41/2.59
+  (b) >=125 nodes  +1.202  [+0.854, +1.543] *  p = 1/462 = 0.0022  above 5/5, 0/6  runs 2.85/2.93/3.12/3.18/3.21 vs 1.55/1.60/1.82/1.96/2.06/2.14
+  (c) all eight    +0.684  [+0.486, +0.878] *  p = 1/462 = 0.0022  above 5/5, 0/6  runs 2.69/2.71/2.81/2.83/2.92 vs 1.93/1.98/2.06/2.17/2.23/2.28
+  growth (b)-(a)   +1.037  [+0.650, +1.416] *
+
+(ii) colouring-trained on random 3-SAT
+as in the paper (5 vs 5)
+  uf50-218          1.10/1.48/1.63/1.48/1.09  1.36 |           1.09/0.44/0.28/0.62/0.51  0.59 |  +0.77 [ +0.42,  +1.12] * overlap
+  uf100-430         0.70/1.26/1.48/1.17/0.63  1.05 |           0.60/0.27/0.29/0.38/0.29  0.37 |  +0.68 [ +0.35,  +1.04] * disjoint
+  uf250-1065        1.27/1.49/1.50/1.47/1.57  1.46 |           1.20/0.78/1.00/0.75/0.94  0.93 |  +0.53 [ +0.25,  +0.87] * disjoint
+  uuf50-218         1.22/1.58/2.10/1.84/1.22  1.59 |           1.51/0.52/0.40/0.22/0.55  0.64 |  +0.95 [ +0.42,  +1.42] * overlap
+  uuf100-430        0.96/0.99/1.77/1.60/0.83  1.23 |           1.09/0.58/0.61/0.40/0.66  0.67 |  +0.56 [ +0.19,  +0.97] * overlap
+  uuf250-1065       1.37/1.22/1.49/1.49/1.31  1.37 |           1.37/1.07/1.15/0.44/1.19  1.04 |  +0.33 [ +0.07,  +0.66] * overlap
+  run means over the six: 1.10/1.11/1.34/1.51/1.66 vs 0.47/0.61/0.62/0.69/1.15, p = 3/252 = 0.0119
+only the runs trained after the port (4 vs 4)
+  uf50-218               1.48/1.63/1.48/1.09  1.42 |                0.44/0.28/0.62/0.51  0.46 |  +0.96 [ +0.65,  +1.27] * disjoint
+  uf100-430              1.26/1.48/1.17/0.63  1.13 |                0.27/0.29/0.38/0.29  0.31 |  +0.83 [ +0.48,  +1.19] * disjoint
+  uf250-1065             1.49/1.50/1.47/1.57  1.51 |                0.78/1.00/0.75/0.94  0.87 |  +0.64 [ +0.39,  +0.96] * disjoint
+  uuf50-218              1.58/2.10/1.84/1.22  1.69 |                0.52/0.40/0.22/0.55  0.42 |  +1.26 [ +0.92,  +1.61] * disjoint
+  uuf100-430             0.99/1.77/1.60/0.83  1.30 |                0.58/0.61/0.40/0.66  0.56 |  +0.74 [ +0.34,  +1.17] * disjoint
+  uuf250-1065            1.22/1.49/1.49/1.31  1.37 |                1.07/1.15/0.44/1.19  0.96 |  +0.41 [ +0.13,  +0.78] * disjoint
+  run means over the six: 1.11/1.34/1.51/1.66 vs 0.47/0.61/0.62/0.69, p = 1/70 = 0.0143
+  the two runs trained before the port: uf50-218 +0.01, uf100-430 +0.09, uf250-1065 +0.06, uuf50-218 -0.29, uuf100-430 -0.14, uuf250-1065 -0.00 (GAT-Q-SAT minus Graph-Q-SAT)
+
+(iii) colouring-trained on colouring, geometric mean of the runs: geometric means, their ratio GAT-Q-SAT/Graph-Q-SAT [interval] and difference [interval]
+  flat30-60     1.92  1.93  ratio  1.00 [ 0.91,  1.06]    difference  -0.01 [ -0.18,  +0.12]  
+  flat50-115    2.26  2.15  ratio  1.05 [ 0.97,  1.15]    difference  +0.11 [ -0.07,  +0.31]  
+  flat75-180    2.88  2.45  ratio  1.17 [ 1.06,  1.31] *  difference  +0.43 [ +0.16,  +0.74] *
+  flat100-239   3.03  2.72  ratio  1.11 [ 0.97,  1.32]    difference  +0.31 [ -0.09,  +0.82]  
+  flat125-301   3.49  2.40  ratio  1.45 [ 1.20,  1.77] *  difference  +1.09 [ +0.52,  +1.68] *
+  flat150-360   3.50  2.01  ratio  1.75 [ 1.37,  2.23] *  difference  +1.49 [ +0.87,  +2.06] *
+  flat175-417   2.78  1.55  ratio  1.79 [ 1.41,  2.47] *  difference  +1.23 [ +0.74,  +1.91] *
+  flat200-479   2.41  1.30  ratio  1.86 [ 1.31,  2.48] *  difference  +1.11 [ +0.44,  +1.77] *
+  over the sets of families (difference of the geometric means):
+  (a) <=100 nodes  +0.212  [+0.066, +0.378] *
+  (b) >=125 nodes  +1.231  [+0.858, +1.583] *
+  (c) all eight    +0.722  [+0.530, +0.910] *
+  growth (b)-(a)   +1.020  [+0.596, +1.413] *
+```
+
+## python paper_numbers.py --times
+
+```
+pass 1 unless stated; an episode reaches the cap if its iterations exceed it; the decisions of the model are min(iterations, cap); a capped episode makes cap + 1 forward passes (the last one only hands over to VSIDS)
+
+flat200-479: MiniSat alone, median 0.0150 s (pass 2 0.0150)
+
+Graph-Q-SAT, per seed (order of RUNS): median s / reaching the cap / decisions of the model / total s / total s per decision
+  cap   50: medians 1.55/1.60/1.58/1.59/1.65; capped 95/96/90/91/95 (90 to 96); decisions mean 4854; total mean 155; per decision 0.0319 (seeds 0.0307 to 0.0329)
+  cap  500: medians 17.05/12.87/11.45/15.57/15.77; capped 62/42/43/52/51 (42 to 62); decisions mean 34126; total mean 1170; per decision 0.0343 (seeds 0.0333 to 0.0354)
+  cap 1000: medians 39.42/13.11/11.25/17.85/19.97; capped 53/25/20/34/32 (20 to 53); decisions mean 54777; total mean 2096; per decision 0.0383 (seeds 0.0351 to 0.0431)
+
+GAT-Q-SAT, per seed (order of RUNS): median s / reaching the cap / decisions of the model / total s / total s per decision
+  cap   50: medians 2.53/2.18/2.53/2.65/2.14; capped 85/89/82/88/86 (82 to 89); decisions mean 4742; total mean 227; per decision 0.0479 (seeds 0.0422 to 0.0530)
+  cap  500: medians 8.15/12.57/12.44/7.28/6.71; capped 28/30/30/20/29 (20 to 30); decisions mean 24865; total mean 1316; per decision 0.0529 (seeds 0.0436 to 0.0565)
+  cap 1000: medians 8.97/12.81/11.88/9.32/6.80; capped 15/14/14/5/20 (5 to 20); decisions mean 34467; total mean 2064; per decision 0.0599 (seeds 0.0558 to 0.0637)
+cap 500: mean median Graph-Q-SAT / GAT-Q-SAT = 1.54; total per decision GAT-Q-SAT / Graph-Q-SAT = 1.54
+cap 1000: mean median Graph-Q-SAT / GAT-Q-SAT = 2.04; total per decision GAT-Q-SAT / Graph-Q-SAT = 1.56
+cap 1000 without the slowest seed of Graph-Q-SAT (39.42 s, the others 11.25 to 19.97): factor 1.56
+Graph-Q-SAT: mean median at cap 1000 / at cap 50 = 12.7
+GAT-Q-SAT: mean median at cap 1000 / at cap 50 = 4.1
+Graph-Q-SAT, cap 50: highest rank by time of an uncapped episode (1 = fastest), per seed: [5, 4, 10, 11, 5]
+Graph-Q-SAT, cap 500: lowest rank by time of a capped episode (1 = fastest), per seed: [39, 55, 56, 49, 50]
+GAT-Q-SAT, cap 50: highest rank by time of an uncapped episode (1 = fastest), per seed: [18, 11, 18, 24, 14]
+GAT-Q-SAT, cap 500: lowest rank by time of a capped episode (1 = fastest), per seed: [70, 70, 68, 78, 72]
+GAT-Q-SAT, median at cap 500 and 1000 per seed, pass 1 | pass 2, and the larger over the smaller:
+  Dec09_12-16-16_d4e65e7af705      8.15   8.97 (1.10) |   8.09   8.79 (1.09)
+  gqsat_gatqsat                   12.57  12.81 (1.02) |  12.59  12.65 (1.00)
+  gqsat_gatqsat_s3                12.44  11.88 (1.05) |  11.99  11.99 (1.00)
+  gqsat_gatqsat_s4                 7.28   9.32 (1.28) |   8.72   9.34 (1.07)
+  gqsat_gatqsat_s5                 6.71   6.80 (1.01) |   6.73   6.82 (1.01)
+GAT-Q-SAT, the same episodes (ended before cap 500, same iterations at cap 1000) timed at caps 500 and 1000 within pass 1: q05 q50 q95 of the per-instance ratio, per seed
+  Dec09_12-16-16_d4e65e7af705    0.998 1.091 1.165
+  gqsat_gatqsat                  0.982 1.016 1.071
+  gqsat_gatqsat_s3               0.928 0.949 0.979
+  gqsat_gatqsat_s4               1.204 1.267 1.284
+  gqsat_gatqsat_s5               0.977 1.016 1.058
+Graph-Q-SAT MRIR per seed at caps 50/500/1000: 1.59/1.05/0.77; 1.76/1.48/1.47; 1.65/1.44/1.34; 1.62/1.48/1.23; 1.44/1.11/1.04; mean change 50->500 -0.30 (seeds -0.54/-0.28/-0.21/-0.14/-0.32), largest |change| 500->1000 0.28
+GAT-Q-SAT MRIR per seed at caps 50/500/1000: 2.43/2.64/2.64; 1.99/1.68/1.62; 2.16/2.56/2.59; 2.09/2.70/2.70; 2.65/2.66/2.66; mean change 50->500 +0.19 (seeds 0.21/-0.31/0.40/0.61/0.02), largest |change| 500->1000 0.06
+seed medians at caps 500 and 1000: 6.71 to 39.42 s, 446 to 2622 times MiniSat alone; at cap 50: 1.55 to 2.65 s, 103 to 177 times
+Graph-Q-SAT, cap 50, bound on the cost of a decision in the median episode: median / 50 = 0.0309 to 0.0330 s (2.06 to 2.20 times MiniSat alone); median / 51 (T + 1 forward passes) = 0.0303 to 0.0324 s (2.02 to 2.15 times)
+GAT-Q-SAT, cap 50, bound on the cost of a decision in the median episode: median / 50 = 0.0427 to 0.0531 s (2.84 to 3.53 times MiniSat alone); median / 51 (T + 1 forward passes) = 0.0419 to 0.0520 s (2.79 to 3.46 times)
+every seed median on flat200-479 above MiniSat alone: True (30 evaluations)
+
+flat200-479, instance by instance, the time of each instance averaged over the five seeds of each model:
+  pass 1: cap 50: GAT-Q-SAT faster on 0/100, median ratio 1.49; cap 500: GAT-Q-SAT faster on 43/100, median ratio 1.10; cap 1000: GAT-Q-SAT faster on 53/100, median ratio 0.95
+  pass 2: cap 50: GAT-Q-SAT faster on 0/100, median ratio 1.60; cap 500: GAT-Q-SAT faster on 41/100, median ratio 1.14; cap 1000: GAT-Q-SAT faster on 54/100, median ratio 0.94
+
+the two passes (all the 193 evaluations of results/times/const):
+  same iterations on every instance: 193 of 193; median pass 2 / pass 1 from 0.839 to 1.223 (larger over smaller at most 0.223), within 5% in 172 of 193
+  per-instance pass 2 / pass 1 over all: q05 0.939 q25 0.986 q50 1.000 q75 1.015 q95 1.072
+  per evaluation (speed factor of the job = median of its per-instance ratios): factor from 0.844 to 1.242 (q05 0.957, q95 1.048); q75/q25 within an evaluation median 1.021 (max 1.080), q95/q05 median 1.064 (max 1.226)
+  per evaluation: q05 q25 q50 q75 q95 of the per-instance pass 2 / pass 1
+    Dec21_01-59-59_6bed2aa9b612/uf250-1065-graphqsat-max10.tsv 0.957 0.993 1.016 1.044 1.115
+    Dec21_01-59-59_6bed2aa9b612/uf250-1065-graphqsat-max1000.tsv 0.993 1.001 1.005 1.012 1.022
+    Dec21_01-59-59_6bed2aa9b612/uf250-1065-graphqsat-max50.tsv 0.980 0.995 1.003 1.024 1.057
+    Dec21_01-59-59_6bed2aa9b612/uf250-1065-graphqsat-max500.tsv 0.982 0.993 1.000 1.006 1.017
+    Dec21_01-59-59_6bed2aa9b612/uuf250-1065-graphqsat-max10.tsv 0.986 0.997 1.003 1.011 1.026
+    Dec21_01-59-59_6bed2aa9b612/uuf250-1065-graphqsat-max1000.tsv 0.995 1.001 1.004 1.009 1.022
+    Dec21_01-59-59_6bed2aa9b612/uuf250-1065-graphqsat-max50.tsv 0.948 0.973 0.991 0.998 1.018
+    Dec21_01-59-59_6bed2aa9b612/uuf250-1065-graphqsat-max500.tsv 0.980 0.991 0.999 1.004 1.016
+    Dec23_01-48-54_90582559eea7/uf250-1065-graphqsat-max10.tsv 0.967 1.001 1.019 1.054 1.101
+    Dec23_01-48-54_90582559eea7/uf250-1065-graphqsat-max1000.tsv 0.945 0.955 0.962 0.971 0.984
+    Dec23_01-48-54_90582559eea7/uf250-1065-graphqsat-max50.tsv 0.839 0.899 0.926 0.950 0.980
+    Dec23_01-48-54_90582559eea7/uf250-1065-graphqsat-max500.tsv 0.951 0.972 0.986 0.999 1.030
+    Dec23_01-48-54_90582559eea7/uuf250-1065-graphqsat-max10.tsv 0.992 0.998 1.001 1.005 1.010
+    Dec23_01-48-54_90582559eea7/uuf250-1065-graphqsat-max1000.tsv 1.027 1.035 1.042 1.049 1.057
+    Dec23_01-48-54_90582559eea7/uuf250-1065-graphqsat-max50.tsv 0.958 0.976 0.985 0.991 1.000
+    Dec23_01-48-54_90582559eea7/uuf250-1065-graphqsat-max500.tsv 0.979 0.994 1.002 1.017 1.043
+    Nov12_14-06-54_c42e8ad320d8/uf250-1065-gatqsat-max10.tsv   0.917 0.966 0.999 1.031 1.110
+    Nov12_14-06-54_c42e8ad320d8/uf250-1065-gatqsat-max1000.tsv 0.977 0.987 0.993 0.999 1.006
+    Nov12_14-06-54_c42e8ad320d8/uf250-1065-gatqsat-max50.tsv   0.939 0.971 0.987 1.005 1.047
+    Nov12_14-06-54_c42e8ad320d8/uf250-1065-gatqsat-max500.tsv  1.002 1.019 1.033 1.049 1.066
+    Nov12_14-06-54_c42e8ad320d8/uuf250-1065-gatqsat-max10.tsv  0.976 0.990 1.003 1.012 1.028
+    Nov12_14-06-54_c42e8ad320d8/uuf250-1065-gatqsat-max1000.tsv 0.987 0.994 0.999 1.002 1.007
+    Nov12_14-06-54_c42e8ad320d8/uuf250-1065-gatqsat-max50.tsv  0.974 0.997 1.010 1.026 1.059
+    Nov12_14-06-54_c42e8ad320d8/uuf250-1065-gatqsat-max500.tsv 0.971 0.985 0.993 1.002 1.013
+    Nov13_03-55-51_c42e8ad320d8/uf250-1065-gatqsat-max10.tsv   0.946 0.991 1.004 1.025 1.075
+    Nov13_03-55-51_c42e8ad320d8/uf250-1065-gatqsat-max1000.tsv 0.989 0.996 1.001 1.004 1.012
+    Nov13_03-55-51_c42e8ad320d8/uf250-1065-gatqsat-max50.tsv   0.977 1.009 1.031 1.053 1.082
+    Nov13_03-55-51_c42e8ad320d8/uf250-1065-gatqsat-max500.tsv  0.922 0.942 0.952 0.960 0.968
+    Nov13_03-55-51_c42e8ad320d8/uuf250-1065-gatqsat-max10.tsv  0.965 0.985 0.996 1.001 1.013
+    Nov13_03-55-51_c42e8ad320d8/uuf250-1065-gatqsat-max1000.tsv 0.991 0.994 0.998 1.001 1.005
+    Nov13_03-55-51_c42e8ad320d8/uuf250-1065-gatqsat-max50.tsv  0.979 0.995 1.008 1.022 1.048
+    Nov13_03-55-51_c42e8ad320d8/uuf250-1065-gatqsat-max500.tsv 1.188 1.206 1.223 1.239 1.259
+    gqsat_gatqsat/flat200-479-gatqsat-max1000.tsv              0.947 0.984 0.996 1.006 1.025
+    gqsat_gatqsat/flat200-479-gatqsat-max50.tsv                1.111 1.168 1.185 1.192 1.198
+    gqsat_gatqsat/flat200-479-gatqsat-max500.tsv               0.970 0.995 1.005 1.013 1.053
+    gqsat_gatqsat_s1/flat200-479-gatqsat-max1000.tsv           0.977 0.993 0.998 1.003 1.013
+    gqsat_gatqsat_s1/flat200-479-gatqsat-max50.tsv             0.881 0.931 0.960 0.996 1.039
+    gqsat_gatqsat_s1/flat200-479-gatqsat-max500.tsv            0.949 0.987 0.997 1.014 1.057
+    gqsat_gatqsat_s3/flat200-479-gatqsat-max1000.tsv           0.990 0.999 1.004 1.010 1.020
+    gqsat_gatqsat_s3/flat200-479-gatqsat-max50.tsv             0.963 1.016 1.050 1.069 1.131
+    gqsat_gatqsat_s3/flat200-479-gatqsat-max500.tsv            0.881 0.930 0.967 0.977 1.002
+    gqsat_gatqsat_s4/flat200-479-gatqsat-max1000.tsv           0.992 1.005 1.012 1.020 1.060
+    gqsat_gatqsat_s4/flat200-479-gatqsat-max50.tsv             0.949 0.992 1.004 1.022 1.051
+    gqsat_gatqsat_s4/flat200-479-gatqsat-max500.tsv            1.158 1.179 1.189 1.196 1.202
+    gqsat_gatqsat_s5/flat200-479-gatqsat-max1000.tsv           0.987 1.000 1.006 1.016 1.033
+    gqsat_gatqsat_s5/flat200-479-gatqsat-max50.tsv             1.165 1.201 1.242 1.253 1.263
+    gqsat_gatqsat_s5/flat200-479-gatqsat-max500.tsv            0.956 0.991 1.008 1.016 1.059
+    gqsat_gatqsat_uf100_s1/uf250-1065-gatqsat-max10.tsv        0.954 0.994 1.013 1.059 1.106
+    gqsat_gatqsat_uf100_s1/uf250-1065-gatqsat-max1000.tsv      1.024 1.037 1.045 1.051 1.062
+    gqsat_gatqsat_uf100_s1/uf250-1065-gatqsat-max50.tsv        0.920 0.963 0.982 1.013 1.049
+    gqsat_gatqsat_uf100_s1/uf250-1065-gatqsat-max500.tsv       0.978 0.992 1.000 1.012 1.031
+    gqsat_gatqsat_uf100_s1/uuf250-1065-gatqsat-max10.tsv       0.970 0.983 0.990 0.997 1.014
+    gqsat_gatqsat_uf100_s1/uuf250-1065-gatqsat-max1000.tsv     0.979 0.987 0.992 0.999 1.008
+    gqsat_gatqsat_uf100_s1/uuf250-1065-gatqsat-max50.tsv       0.960 0.990 1.001 1.017 1.050
+    gqsat_gatqsat_uf100_s1/uuf250-1065-gatqsat-max500.tsv      0.940 0.968 0.978 0.989 1.003
+    gqsat_gatqsat_uf100_s2/uf250-1065-gatqsat-max10.tsv        0.949 0.981 0.994 1.002 1.021
+    gqsat_gatqsat_uf100_s2/uf250-1065-gatqsat-max1000.tsv      0.975 0.984 0.989 0.994 1.001
+    gqsat_gatqsat_uf100_s2/uf250-1065-gatqsat-max50.tsv        1.017 1.037 1.059 1.090 1.137
+    gqsat_gatqsat_uf100_s2/uf250-1065-gatqsat-max500.tsv       0.933 0.978 0.991 1.000 1.058
+    gqsat_gatqsat_uf100_s2/uuf250-1065-gatqsat-max10.tsv       0.997 1.007 1.010 1.018 1.029
+    gqsat_gatqsat_uf100_s2/uuf250-1065-gatqsat-max1000.tsv     0.986 0.997 1.002 1.005 1.010
+    gqsat_gatqsat_uf100_s2/uuf250-1065-gatqsat-max50.tsv       0.957 0.987 1.000 1.015 1.037
+    gqsat_gatqsat_uf100_s2/uuf250-1065-gatqsat-max500.tsv      1.008 1.042 1.052 1.061 1.076
+    gqsat_gatqsat_uf100_s3/uf250-1065-gatqsat-max10.tsv        0.966 0.996 1.004 1.011 1.064
+    gqsat_gatqsat_uf100_s3/uf250-1065-gatqsat-max1000.tsv      0.980 0.988 0.993 1.000 1.007
+    gqsat_gatqsat_uf100_s3/uf250-1065-gatqsat-max50.tsv        1.016 1.032 1.056 1.087 1.145
+    gqsat_gatqsat_uf100_s3/uf250-1065-gatqsat-max500.tsv       0.945 1.007 1.013 1.019 1.032
+    gqsat_gatqsat_uf100_s3/uuf250-1065-gatqsat-max10.tsv       0.997 1.009 1.014 1.020 1.029
+    gqsat_gatqsat_uf100_s3/uuf250-1065-gatqsat-max1000.tsv     1.000 1.008 1.013 1.024 1.050
+    gqsat_gatqsat_uf100_s3/uuf250-1065-gatqsat-max50.tsv       0.988 1.000 1.008 1.018 1.032
+    gqsat_gatqsat_uf100_s3/uuf250-1065-gatqsat-max500.tsv      0.939 0.967 0.992 0.999 1.007
+    gqsat_gatqsat_uf100_s4/uf250-1065-gatqsat-max10.tsv        0.975 0.998 1.008 1.021 1.062
+    gqsat_gatqsat_uf100_s4/uf250-1065-gatqsat-max1000.tsv      0.988 0.992 0.995 0.998 1.018
+    gqsat_gatqsat_uf100_s4/uf250-1065-gatqsat-max50.tsv        0.978 0.994 1.009 1.034 1.059
+    gqsat_gatqsat_uf100_s4/uf250-1065-gatqsat-max500.tsv       0.911 0.937 0.978 1.012 1.058
+    gqsat_gatqsat_uf100_s4/uuf250-1065-gatqsat-max10.tsv       0.936 0.960 0.971 0.979 0.986
+    gqsat_gatqsat_uf100_s4/uuf250-1065-gatqsat-max1000.tsv     0.984 0.996 1.003 1.010 1.024
+    gqsat_gatqsat_uf100_s4/uuf250-1065-gatqsat-max50.tsv       0.942 0.960 0.974 0.982 0.992
+    gqsat_gatqsat_uf100_s4/uuf250-1065-gatqsat-max500.tsv      0.814 0.844 0.869 0.898 0.948
+    gqsat_gatqsat_uf50_s1/uf250-1065-gatqsat-max10.tsv         0.890 0.948 0.977 0.995 1.014
+    gqsat_gatqsat_uf50_s1/uf250-1065-gatqsat-max1000.tsv       0.978 0.986 0.991 0.997 1.003
+    gqsat_gatqsat_uf50_s1/uf250-1065-gatqsat-max50.tsv         0.946 0.989 1.007 1.027 1.062
+    gqsat_gatqsat_uf50_s1/uf250-1065-gatqsat-max500.tsv        0.969 0.987 1.001 1.016 1.033
+    gqsat_gatqsat_uf50_s1/uuf250-1065-gatqsat-max10.tsv        0.943 0.972 0.985 0.994 1.008
+    gqsat_gatqsat_uf50_s1/uuf250-1065-gatqsat-max1000.tsv      0.939 0.948 0.952 0.955 0.960
+    gqsat_gatqsat_uf50_s1/uuf250-1065-gatqsat-max50.tsv        0.955 0.975 0.992 1.014 1.036
+    gqsat_gatqsat_uf50_s1/uuf250-1065-gatqsat-max500.tsv       1.027 1.045 1.053 1.061 1.074
+    gqsat_gatqsat_uf50_s2/uf250-1065-gatqsat-max10.tsv         0.950 0.985 1.002 1.023 1.073
+    gqsat_gatqsat_uf50_s2/uf250-1065-gatqsat-max1000.tsv       0.996 1.005 1.011 1.018 1.045
+    gqsat_gatqsat_uf50_s2/uf250-1065-gatqsat-max50.tsv         0.897 0.948 0.978 1.000 1.038
+    gqsat_gatqsat_uf50_s2/uf250-1065-gatqsat-max500.tsv        0.973 0.988 1.012 1.028 1.043
+    gqsat_gatqsat_uf50_s2/uuf250-1065-gatqsat-max10.tsv        0.970 0.981 0.990 0.999 1.014
+    gqsat_gatqsat_uf50_s2/uuf250-1065-gatqsat-max1000.tsv      0.989 0.998 1.000 1.003 1.006
+    gqsat_gatqsat_uf50_s2/uuf250-1065-gatqsat-max50.tsv        0.941 0.969 0.989 1.011 1.034
+    gqsat_gatqsat_uf50_s2/uuf250-1065-gatqsat-max500.tsv       0.987 0.995 1.005 1.015 1.025
+    gqsat_gatqsat_uf50_s3/uf250-1065-gatqsat-max10.tsv         0.924 0.973 1.004 1.030 1.092
+    gqsat_gatqsat_uf50_s3/uf250-1065-gatqsat-max1000.tsv       0.976 0.999 1.014 1.018 1.025
+    gqsat_gatqsat_uf50_s3/uf250-1065-gatqsat-max50.tsv         0.954 1.001 1.033 1.072 1.170
+    gqsat_gatqsat_uf50_s3/uf250-1065-gatqsat-max500.tsv        0.931 0.944 0.953 0.961 0.973
+    gqsat_gatqsat_uf50_s3/uuf250-1065-gatqsat-max10.tsv        0.935 0.964 0.973 0.985 0.996
+    gqsat_gatqsat_uf50_s3/uuf250-1065-gatqsat-max1000.tsv      0.973 0.981 0.988 0.995 1.004
+    gqsat_gatqsat_uf50_s3/uuf250-1065-gatqsat-max50.tsv        0.957 0.986 1.017 1.054 1.087
+    gqsat_gatqsat_uf50_s3/uuf250-1065-gatqsat-max500.tsv       0.955 1.009 1.021 1.031 1.058
+    gqsat_gatqsat_uf50_s4/uf250-1065-gatqsat-max10.tsv         0.880 0.921 0.965 0.993 1.043
+    gqsat_gatqsat_uf50_s4/uf250-1065-gatqsat-max1000.tsv       0.976 1.004 1.012 1.018 1.025
+    gqsat_gatqsat_uf50_s4/uf250-1065-gatqsat-max50.tsv         0.949 0.983 1.015 1.045 1.091
+    gqsat_gatqsat_uf50_s4/uf250-1065-gatqsat-max500.tsv        0.980 0.993 1.004 1.008 1.016
+    gqsat_gatqsat_uf50_s4/uuf250-1065-gatqsat-max10.tsv        0.985 0.997 1.004 1.013 1.037
+    gqsat_gatqsat_uf50_s4/uuf250-1065-gatqsat-max1000.tsv      0.981 0.987 0.989 0.992 0.998
+    gqsat_gatqsat_uf50_s4/uuf250-1065-gatqsat-max50.tsv        0.950 0.978 0.999 1.012 1.049
+    gqsat_gatqsat_uf50_s4/uuf250-1065-gatqsat-max500.tsv       0.974 1.000 1.008 1.014 1.036
+    gqsat_graphqsat/flat200-479-graphqsat-max1000.tsv          0.985 0.994 1.004 1.012 1.025
+    gqsat_graphqsat/flat200-479-graphqsat-max50.tsv            0.938 0.959 0.998 1.008 1.026
+    gqsat_graphqsat/flat200-479-graphqsat-max500.tsv           0.978 1.001 1.009 1.026 1.058
+    gqsat_graphqsat_s1/flat200-479-graphqsat-max1000.tsv       0.963 0.991 1.000 1.005 1.025
+    gqsat_graphqsat_s1/flat200-479-graphqsat-max50.tsv         1.004 1.037 1.046 1.073 1.129
+    gqsat_graphqsat_s1/flat200-479-graphqsat-max500.tsv        0.968 0.995 1.017 1.035 1.071
+    gqsat_graphqsat_s3/flat200-479-graphqsat-max1000.tsv       0.995 1.007 1.019 1.032 1.069
+    gqsat_graphqsat_s3/flat200-479-graphqsat-max50.tsv         0.939 0.963 0.996 1.003 1.018
+    gqsat_graphqsat_s3/flat200-479-graphqsat-max500.tsv        0.985 0.992 1.000 1.005 1.016
+    gqsat_graphqsat_s4/flat200-479-graphqsat-max1000.tsv       1.001 1.011 1.020 1.031 1.070
+    gqsat_graphqsat_s4/flat200-479-graphqsat-max50.tsv         0.928 0.958 0.989 1.001 1.046
+    gqsat_graphqsat_s4/flat200-479-graphqsat-max500.tsv        0.975 0.994 1.006 1.021 1.053
+    gqsat_graphqsat_s5/flat200-479-graphqsat-max1000.tsv       0.980 0.995 1.000 1.005 1.025
+    gqsat_graphqsat_s5/flat200-479-graphqsat-max50.tsv         0.981 0.998 1.004 1.013 1.045
+    gqsat_graphqsat_s5/flat200-479-graphqsat-max500.tsv        0.991 1.001 1.013 1.038 1.083
+    gqsat_graphqsat_uf100_s1/uf250-1065-graphqsat-max10.tsv    0.943 0.993 1.001 1.026 1.081
+    gqsat_graphqsat_uf100_s1/uf250-1065-graphqsat-max1000.tsv  0.975 0.991 1.000 1.011 1.026
+    gqsat_graphqsat_uf100_s1/uf250-1065-graphqsat-max50.tsv    0.959 0.991 1.006 1.027 1.115
+    gqsat_graphqsat_uf100_s1/uf250-1065-graphqsat-max500.tsv   0.967 0.983 0.995 1.006 1.019
+    gqsat_graphqsat_uf100_s1/uuf250-1065-graphqsat-max10.tsv   0.996 1.000 1.002 1.004 1.009
+    gqsat_graphqsat_uf100_s1/uuf250-1065-graphqsat-max1000.tsv 0.987 0.994 0.999 1.006 1.013
+    gqsat_graphqsat_uf100_s1/uuf250-1065-graphqsat-max50.tsv   0.975 0.987 0.997 1.003 1.018
+    gqsat_graphqsat_uf100_s1/uuf250-1065-graphqsat-max500.tsv  0.981 0.996 1.009 1.022 1.061
+    gqsat_graphqsat_uf100_s2/uf250-1065-graphqsat-max10.tsv    0.938 0.973 0.990 1.000 1.021
+    gqsat_graphqsat_uf100_s2/uf250-1065-graphqsat-max1000.tsv  0.982 0.991 0.995 1.000 1.009
+    gqsat_graphqsat_uf100_s2/uf250-1065-graphqsat-max50.tsv    0.941 0.973 0.991 1.006 1.036
+    gqsat_graphqsat_uf100_s2/uf250-1065-graphqsat-max500.tsv   0.968 0.988 0.996 1.006 1.019
+    gqsat_graphqsat_uf100_s2/uuf250-1065-graphqsat-max10.tsv   0.981 0.992 0.998 1.003 1.012
+    gqsat_graphqsat_uf100_s2/uuf250-1065-graphqsat-max1000.tsv 0.987 0.992 0.997 1.004 1.011
+    gqsat_graphqsat_uf100_s2/uuf250-1065-graphqsat-max50.tsv   0.970 0.993 1.006 1.017 1.030
+    gqsat_graphqsat_uf100_s2/uuf250-1065-graphqsat-max500.tsv  0.973 0.984 0.990 0.999 1.008
+    gqsat_graphqsat_uf100_s3/uf250-1065-graphqsat-max10.tsv    0.903 0.956 0.992 1.007 1.048
+    gqsat_graphqsat_uf100_s3/uf250-1065-graphqsat-max1000.tsv  0.970 0.983 0.994 1.003 1.012
+    gqsat_graphqsat_uf100_s3/uf250-1065-graphqsat-max50.tsv    0.942 0.969 0.994 1.014 1.053
+    gqsat_graphqsat_uf100_s3/uf250-1065-graphqsat-max500.tsv   0.956 0.978 0.990 1.004 1.023
+    gqsat_graphqsat_uf100_s3/uuf250-1065-graphqsat-max10.tsv   0.992 0.998 1.001 1.003 1.010
+    gqsat_graphqsat_uf100_s3/uuf250-1065-graphqsat-max1000.tsv 0.967 0.979 0.987 0.995 1.005
+    gqsat_graphqsat_uf100_s3/uuf250-1065-graphqsat-max50.tsv   0.964 0.978 0.987 0.998 1.011
+    gqsat_graphqsat_uf100_s3/uuf250-1065-graphqsat-max500.tsv  0.981 0.993 1.002 1.010 1.021
+    gqsat_graphqsat_uf100_s4/uf250-1065-graphqsat-max10.tsv    0.925 0.960 0.982 0.998 1.022
+    gqsat_graphqsat_uf100_s4/uf250-1065-graphqsat-max1000.tsv  0.967 0.981 0.987 0.994 1.007
+    gqsat_graphqsat_uf100_s4/uf250-1065-graphqsat-max50.tsv    0.949 0.989 1.011 1.039 1.087
+    gqsat_graphqsat_uf100_s4/uf250-1065-graphqsat-max500.tsv   0.823 0.836 0.844 0.856 0.886
+    gqsat_graphqsat_uf100_s4/uuf250-1065-graphqsat-max10.tsv   0.997 1.005 1.011 1.017 1.032
+    gqsat_graphqsat_uf100_s4/uuf250-1065-graphqsat-max1000.tsv 0.992 0.994 0.996 0.999 1.003
+    gqsat_graphqsat_uf100_s4/uuf250-1065-graphqsat-max50.tsv   0.951 0.972 0.981 0.996 1.011
+    gqsat_graphqsat_uf100_s4/uuf250-1065-graphqsat-max500.tsv  0.978 0.989 1.001 1.013 1.043
+    gqsat_graphqsat_uf50_s1/uf250-1065-graphqsat-max10.tsv     0.959 0.997 1.012 1.034 1.090
+    gqsat_graphqsat_uf50_s1/uf250-1065-graphqsat-max1000.tsv   0.994 1.001 1.004 1.009 1.015
+    gqsat_graphqsat_uf50_s1/uf250-1065-graphqsat-max50.tsv     1.053 1.077 1.106 1.151 1.198
+    gqsat_graphqsat_uf50_s1/uf250-1065-graphqsat-max500.tsv    0.840 0.848 0.856 0.864 0.884
+    gqsat_graphqsat_uf50_s1/uuf250-1065-graphqsat-max10.tsv    0.993 1.001 1.006 1.012 1.028
+    gqsat_graphqsat_uf50_s1/uuf250-1065-graphqsat-max1000.tsv  0.993 0.998 1.000 1.003 1.006
+    gqsat_graphqsat_uf50_s1/uuf250-1065-graphqsat-max50.tsv    0.982 0.998 1.013 1.024 1.057
+    gqsat_graphqsat_uf50_s1/uuf250-1065-graphqsat-max500.tsv   0.941 0.955 0.964 0.973 0.989
+    gqsat_graphqsat_uf50_s2/uf250-1065-graphqsat-max10.tsv     0.946 0.989 1.014 1.049 1.113
+    gqsat_graphqsat_uf50_s2/uf250-1065-graphqsat-max1000.tsv   0.990 0.996 0.999 1.002 1.007
+    gqsat_graphqsat_uf50_s2/uf250-1065-graphqsat-max50.tsv     0.868 0.912 0.948 0.981 1.013
+    gqsat_graphqsat_uf50_s2/uf250-1065-graphqsat-max500.tsv    0.964 0.985 0.995 1.009 1.038
+    gqsat_graphqsat_uf50_s2/uuf250-1065-graphqsat-max10.tsv    0.988 1.001 1.003 1.007 1.016
+    gqsat_graphqsat_uf50_s2/uuf250-1065-graphqsat-max1000.tsv  0.996 1.000 1.004 1.008 1.014
+    gqsat_graphqsat_uf50_s2/uuf250-1065-graphqsat-max50.tsv    0.996 1.009 1.019 1.030 1.051
+    gqsat_graphqsat_uf50_s2/uuf250-1065-graphqsat-max500.tsv   0.966 0.984 0.996 1.005 1.017
+    gqsat_graphqsat_uf50_s3/uf250-1065-graphqsat-max10.tsv     0.978 1.005 1.023 1.062 1.124
+    gqsat_graphqsat_uf50_s3/uf250-1065-graphqsat-max1000.tsv   0.980 0.988 0.993 0.996 1.003
+    gqsat_graphqsat_uf50_s3/uf250-1065-graphqsat-max50.tsv     0.878 0.919 0.952 0.978 1.015
+    gqsat_graphqsat_uf50_s3/uf250-1065-graphqsat-max500.tsv    0.961 0.980 0.997 1.004 1.020
+    gqsat_graphqsat_uf50_s3/uuf250-1065-graphqsat-max10.tsv    0.988 0.998 1.004 1.012 1.024
+    gqsat_graphqsat_uf50_s3/uuf250-1065-graphqsat-max1000.tsv  0.988 0.993 0.996 0.998 1.002
+    gqsat_graphqsat_uf50_s3/uuf250-1065-graphqsat-max50.tsv    0.978 0.997 1.007 1.023 1.044
+    gqsat_graphqsat_uf50_s3/uuf250-1065-graphqsat-max500.tsv   0.967 0.978 0.986 0.995 1.009
+    gqsat_graphqsat_uf50_s4/uf250-1065-graphqsat-max10.tsv     0.990 1.003 1.028 1.073 1.132
+    gqsat_graphqsat_uf50_s4/uf250-1065-graphqsat-max1000.tsv   0.992 0.995 0.998 1.001 1.004
+    gqsat_graphqsat_uf50_s4/uf250-1065-graphqsat-max50.tsv     0.847 0.917 0.946 0.977 1.005
+    gqsat_graphqsat_uf50_s4/uf250-1065-graphqsat-max500.tsv    0.958 0.981 0.992 1.006 1.027
+    gqsat_graphqsat_uf50_s4/uuf250-1065-graphqsat-max10.tsv    0.987 0.998 1.001 1.009 1.018
+    gqsat_graphqsat_uf50_s4/uuf250-1065-graphqsat-max1000.tsv  0.998 1.003 1.010 1.017 1.027
+    gqsat_graphqsat_uf50_s4/uuf250-1065-graphqsat-max50.tsv    1.009 1.030 1.043 1.060 1.081
+    gqsat_graphqsat_uf50_s4/uuf250-1065-graphqsat-max500.tsv   0.986 1.000 1.012 1.023 1.036
+    minisat/flat200-479.tsv                                    0.981 0.994 1.000 1.005 1.034
+    minisat/uf250-1065.tsv                                     1.008 1.010 1.011 1.012 1.017
+    minisat/uuf250-1065.tsv                                    0.998 1.000 1.001 1.001 1.003
+
+flat200-479: timed iterations (pass 1) against the evaluations of the MRIR:
+  Graph-Q-SAT Dec08_08-39-57_e63e47f25457 cap 500: 1 instance(s) differ (flat200-7.cnf); MRIR 1.0523 evaluated, 1.0386 timed
+  Graph-Q-SAT Dec08_08-39-57_e63e47f25457 cap 1000: 1 instance(s) differ (flat200-7.cnf); MRIR 0.7731 evaluated, 0.7731 timed
+  Graph-Q-SAT gqsat_graphqsat_s3 cap 1000: 1 instance(s) differ (flat200-55.cnf); MRIR 1.3350 evaluated, 1.3350 timed
+  GAT-Q-SAT Dec09_12-16-16_d4e65e7af705 cap 1000: 1 instance(s) differ (flat200-15.cnf); MRIR 2.6390 evaluated, 2.6390 timed
+
+uf250-1065 and uuf250-1065 (ratios to the median of MiniSat alone):
+  MiniSat alone: uf250-1065 1.25 s (pass 2 1.26), uuf250-1065 3.87 s (pass 2 3.87)
+  cap 50: means of the groups from 0.95 to 2.81 times MiniSat alone
+  cap 1000: means of the groups from 7.16 to 44.22 times MiniSat alone
+  pass 1, caps 50 to 1000: 6 of 120 seed medians below MiniSat alone: Graph-Q-SAT uf50-218 uuf250-1065 cap 50 0.93; Graph-Q-SAT uf50-218 uuf250-1065 cap 50 0.96; Graph-Q-SAT uf50-218 uuf250-1065 cap 50 0.91; Graph-Q-SAT uf50-218 uuf250-1065 cap 50 0.98; Graph-Q-SAT uf50-218 uuf250-1065 cap 50 0.98; Graph-Q-SAT uf100-430 uuf250-1065 cap 50 0.95
+  pass 2, caps 50 to 1000: 5 of 120 seed medians below MiniSat alone: Graph-Q-SAT uf50-218 uuf250-1065 cap 50 0.92; Graph-Q-SAT uf50-218 uuf250-1065 cap 50 0.96; Graph-Q-SAT uf50-218 uuf250-1065 cap 50 0.93; Graph-Q-SAT uf50-218 uuf250-1065 cap 50 0.98; Graph-Q-SAT uf100-430 uuf250-1065 cap 50 0.95
+  GAT-Q-SAT trained on uf100-430, uf250-1065, cap 50, pass 1: 2.04 to 3.94 times MiniSat alone
+  GAT-Q-SAT trained on uf100-430, uf250-1065, cap 50, pass 2: 2.00 to 4.01 times MiniSat alone
+  Graph-Q-SAT trained on uf50-218, uf250-1065, cap 50, pass 1: 1.12 to 1.28 times MiniSat alone
+  Graph-Q-SAT trained on uf50-218, uf250-1065, cap 50, pass 2: 1.04 to 1.37 times MiniSat alone
+  Graph-Q-SAT trained on uf50-218, uf250-1065, MRIR at cap 50: 1.88 to 4.75
+  cap 1000: episodes reaching the cap per seed and family, 85 to 100 of 100
+  Graph-Q-SAT: (median at cap 1000 - median at cap 50) / 950 = 0.0179 to 0.0301 s per decision
+  GAT-Q-SAT: (median at cap 1000 - median at cap 50) / 950 = 0.0420 to 0.0600 s per decision
+  caps 500 and 1000: mean median of GAT-Q-SAT / that of Graph-Q-SAT trained on the same family, 1.70 to 2.25
+  cap 10:
+    MRIR at cap 10 within 10% of that at cap 500 in 33 of 40; the others: Graph-Q-SAT uf50-218 uf250-1065 4.60 against 5.87; Graph-Q-SAT uf50-218 uf250-1065 2.90 against 2.64; Graph-Q-SAT uf50-218 uf250-1065 4.71 against 4.19; Graph-Q-SAT uf100-430 uf250-1065 3.49 against 6.21; Graph-Q-SAT uf100-430 uf250-1065 1.18 against 1.44; Graph-Q-SAT uf100-430 uf250-1065 3.45 against 7.05; Graph-Q-SAT uf100-430 uf250-1065 2.07 against 1.83
+    pass 1: median below MiniSat alone in 30 of 40; total time below in 28; median of the per-instance ratios below 1 in 24
+      seeds trained on uf50-218: 0.39 to 0.82 times MiniSat alone; not below: ['uf100-430'], MRIR at cap 10 at most 1.18; lowest MRIR of those below 1.11
+    pass 2: median below MiniSat alone in 31 of 40; total time below in 28; median of the per-instance ratios below 1 in 25
+    Graph-Q-SAT trained on uf50-218, uf250-1065: total 92 s against 160 s for MiniSat alone (0.57)
+    Graph-Q-SAT trained on uf50-218, uuf250-1065: total 295 s against 400 s for MiniSat alone (0.74)
+  median over the instances of the per-instance ratio to MiniSat alone, count below 1 of the 40 evaluations:
+    cap 10: pass 1 24 (ratio of the medians below 1: 30); pass 2 25 (ratio of the medians below 1: 31)
+    cap 50: pass 1 2 (ratio of the medians below 1: 6); pass 2 1 (ratio of the medians below 1: 5)
+```
