@@ -16,6 +16,11 @@
 #   Logs in out/const/pass<p>, progress in times_const.log, the file          #
 #   times_const.DONE at the end, when the marker is released.                 #
 #                                                                             #
+#   The checkpoints are read from runs/<run>/ckpt of the repository, the run  #
+#   named as in RUNS of paper_numbers.py (TIMES_RUNS), or from                #
+#   $CKPT_ROOT/<run> if CKPT_ROOT is set (the campaign of the note ran with   #
+#   CKPT_ROOT=$HOME/gatqsat-times/ckpts).                                     #
+#                                                                             #
 ###############################################################################
 
 set -u
@@ -52,11 +57,19 @@ FAMS="uf250-1065 uuf250-1065"
 COLRUNS="gqsat_graphqsat gqsat_gatqsat gqsat_graphqsat_s3 gqsat_gatqsat_s3 gqsat_graphqsat_s4 gqsat_gatqsat_s4 gqsat_graphqsat_s5 gqsat_gatqsat_s5 gqsat_graphqsat_s1 gqsat_gatqsat_s1"
 data() { case $1 in flat*) echo data/graph-coloring/$1;; *) echo data/uniform-random-3-sat/$1;; esac; }
 NW=24
-ckpt() { ls $B/ckpts/$1 | grep -E '^model_[0-9]+\.chkp$' | sort -t_ -k2 -n | tail -1; }
+ckdir() {  # run of the logs -> the directory of its checkpoints
+    if [ -n "${CKPT_ROOT:-}" ]; then echo $CKPT_ROOT/$1; return; fi
+    case $1 in
+        gqsat_graphqsat_s1) echo runs/Dec08_08-39-57_e63e47f25457/ckpt;;
+        gqsat_gatqsat_s1) echo runs/Dec09_12-16-16_d4e65e7af705/ckpt;;
+        *) echo runs/$1/ckpt;;
+    esac
+}
+ckpt() { ls $(ckdir $1) | grep -E '^model_[0-9]+\.chkp$' | sort -t_ -k2 -n | tail -1; }
 job() {  # core pass run family cap (run "minisat" = MiniSat alone)
     local c=$1 p=$2 r=$3 f=$4 cap=$5 d out m
     if [ "$r" = minisat ]; then
-        d=$B/ckpts/gqsat_graphqsat; out=$B/out/const/pass$p/minisat/$f.tsv
+        d=$(ckdir gqsat_graphqsat); out=$B/out/const/pass$p/minisat/$f.tsv
         mkdir -p $(dirname $out)
         numactl --physcpubind=$c --membind=0 timeout 3600 python evaluate.py \
             --env-name sat-v0 --core-steps -1 --eps-final 0.0 --no_restarts --no-cuda \
@@ -64,7 +77,7 @@ job() {  # core pass run family cap (run "minisat" = MiniSat alone)
             --model-dir $d --model-checkpoint model_50000.chkp 2>/dev/null \
             | grep -E "^(sec to solve|[0-9])" > $out
     else
-        d=$B/ckpts/$r; m=graphqsat; grep -aq "use_attention: true" $d/model.yaml && m=gatqsat
+        d=$(ckdir $r); m=graphqsat; grep -aq "use_attention: true" $d/model.yaml && m=gatqsat
         out=$B/out/const/pass$p/$r/$f-$m-max$cap.tsv; mkdir -p $(dirname $out)
         numactl --physcpubind=$c --membind=0 timeout 21600 python evaluate.py \
             --env-name sat-v0 --core-steps -1 --eps-final 0.0 --no_restarts --no-cuda \
@@ -86,7 +99,7 @@ worker() {  # core pass queue: pops lines "run family cap" under a lock
         numactl --physcpubind=$c --membind=0 timeout 300 python evaluate.py \
             --env-name sat-v0 --core-steps -1 --eps-final 0.0 --no_restarts --no-cuda \
             --test_time_max_decisions_allowed 500 --eval-problems-paths $(data uf250-1065) \
-            --model-dir $B/ckpts/gqsat_gatqsat_uf50_s1 \
+            --model-dir $(ckdir gqsat_gatqsat_uf50_s1) \
             --model-checkpoint $(ckpt gqsat_gatqsat_uf50_s1) > /dev/null 2>&1
     done
 }
@@ -94,7 +107,7 @@ worker() {  # core pass queue: pops lines "run family cap" under a lock
 for r in $RUNS; do
     n=$(timeout 600 python evaluate.py --env-name sat-v0 --core-steps -1 --eps-final 0.0 \
           --no_restarts --no-cuda --test_time_max_decisions_allowed 10 \
-          --eval-problems-paths data/uniform-random-3-sat/test/uf50-218 --model-dir $B/ckpts/$r \
+          --eval-problems-paths data/uniform-random-3-sat/test/uf50-218 --model-dir $(ckdir $r) \
           --model-checkpoint $(ckpt $r) 2>/dev/null | grep -cE "^[0-9]")
     if [ "$n" -lt 50 ]; then log "smoke test of $r failed ($n rows), marker released"; rm -f "$M"; exit 1; fi
 done

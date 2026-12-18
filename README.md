@@ -91,6 +91,12 @@ python transfer_study.py --plot-only
 OUT_ROOT=<logs> CKPT_ROOT=<checkpoints> python transfer_study.py
 ```
 
+The logs of `results/times/const` (and `times_const.sh`, which reads the
+checkpoints from `runs/<run>/ckpt`) call the two runs trained before the port
+`gqsat_graphqsat_s1` and `gqsat_gatqsat_s1`, which in `RUNS` of `paper_numbers.py`
+are `Dec08_08-39-57_e63e47f25457` and `Dec09_12-16-16_d4e65e7af705` (`TIMES_RUNS`);
+all the other runs have the same name in both.
+
 ### Weighted MaxSAT in the branch and bound of SMS++
 
 `smspp/` is a second environment (`--env-name maxsat-v0`): the branch and bound
