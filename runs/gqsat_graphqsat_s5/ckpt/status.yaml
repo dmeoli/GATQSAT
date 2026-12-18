@@ -1,0 +1,99 @@
+# status.yaml of the training without the state of the optimizer and of the scheduler, nor the paths of the training (pack_ckpts.py)
+args: !!python/object:argparse.Namespace
+  activation: relu
+  batch_updates: 50000
+  bc_demo_transitions: 20000
+  bc_expert_set: 1
+  bc_grad_clip: 10.0
+  bc_lambda: 1.0
+  bc_lr: null
+  bc_margin: 0.8
+  bnb_features: 1
+  bnb_index_feature: 0
+  bnb_max_iter: 20
+  bnb_solver: CaDiCaLSATSolver
+  bsize: 64
+  buffer_size: 20000
+  compare_with_restarts: false
+  core_e_out_size: 64
+  core_g_out_size: 32
+  core_steps: 4
+  core_v_out_size: 64
+  debug: false
+  decoder_e_out_size: 1
+  decoder_g_out_size: 1
+  decoder_v_out_size: 32
+  device: !!python/object/apply:torch.device
+  - cpu
+  dump_timings_path: null
+  e2v_aggregator: sum
+  encoder_e_out_size: 32
+  encoder_g_out_size: 32
+  encoder_v_out_size: 32
+  env_name: sat-v0
+  eps_decay_steps: 30000
+  eps_final: 0.01
+  eps_init: 1.0
+  eval_freq: 1000
+  eval_problems_paths: data/graph-coloring/val/flat50-115
+  eval_separately_on_each: true
+  eval_time_limit: 3600
+  expert_exploration_prob: 0.0
+  gamma: 0.99
+  global_pool: mean
+  grad_clip: 0.1
+  grad_clip_norm_type: 2.0
+  heads: 3
+  hidden_size: 64
+  history_len: 1
+  independent_block_layers: 0
+  init_exploration_steps: 5000
+  logdir: runs/gqsat_graphqsat_s5
+  loss: mse
+  lr: 2.0e-05
+  lr_scheduler_frequency: 3000
+  lr_scheduler_gamma: 1.0
+  max_cap_fill_buffer: false
+  model_checkpoint: null
+  model_dir: null
+  n_hidden: 1
+  no_cuda: false
+  opt: adam
+  penalty_size: 0.1
+  pretrain_bc_steps: 0
+  priority_alpha: 0.5
+  priority_beta: 0.5
+  save_freq: 500
+  seed: 5
+  status_dict_path: null
+  step_freq: 4
+  target_update_freq: 10
+  test_max_data_limit_per_set: null
+  test_time_max_decisions_allowed: 500
+  train_max_data_limit_per_set: null
+  train_problems_paths: data/graph-coloring/train/flat50-115
+  train_time_max_decisions_allowed: 500
+  use_attention: false
+  with_restarts: false
+best_eval_so_far:
+  data/graph-coloring/val/flat50-115: !!python/object/apply:numpy._core.multiarray.scalar
+  - !!python/object/apply:numpy.dtype
+    args:
+    - f8
+    - false
+    - true
+    state: !!python/tuple
+    - 3
+    - <
+    - null
+    - null
+    - null
+    - -1
+    - -1
+    - 0
+  - !!binary |
+    7+7u7u7uAkA=
+episodes_done: 24036
+in_eval_mode: false
+step_ctr: 50000
+transitions_seen: 204997
