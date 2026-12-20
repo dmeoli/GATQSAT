@@ -27,7 +27,7 @@ of the added depth.
 | `paper_numbers.py` | the tables of the note, from the logs |
 | `make_plots.py`, `paper_analysis.py`, `transfer_study.py`, `figstyle.py` | the figures of the note, from the same logs; `transfer_study.py` also runs the evaluations on the SATLIB families |
 | `data/` | the instances, from [SATLIB](https://www.cs.ubc.ca/~hoos/SATLIB/benchm.html), with the training, validation and test splits (`train_val_test_split.sh`, seed 123456) and the `METADATA` of each family |
-| `runs/` | the checkpoints and the logs of the runs trained before the port, and the logs of the evaluations of all the runs (`reeval/`, `transfer/`) |
+| `runs/` | for each of the 54 runs, the last checkpoint and the one with the best validation MRIR in `ckpt/` (with `model.yaml`, `status.yaml` and `CHECKPOINTS`, from `pack_ckpts.py`) and the logs of its evaluations (`reeval/`, `transfer/`); for the 10 runs trained before the port, also all their checkpoints, their event files and the logs written before the port |
 | `results/times/` | the timed evaluations that give the seconds of Tables 5 and 6 and of Figure 10 (one CPU core each, always 24 running), in `const/`: both runs (`pass1/`, the one reported, and `pass2/`), each with MiniSat alone at cap 0 (`minisat/`), and the script that ran them; the other directories hold two earlier campaigns (`pass1/`, `pass2/` and `minisat/` on coloring, `rand/` and `rand10/` on random 3-SAT), not used in the note |
 | `report/` | the note (`latexmk -pdf gatqsat.tex`) and its figures |
 | `notebooks/gatqsat.ipynb` | the trainings and the evaluations of the coloring-trained runs of the note on Colab in one *Run all* (the runs on random formulas are not in it: the first of each group was trained before the port, the other four with `SEED=1` to `4` and `GRAD_CLIP=1.0` through `train.sh` on a CPU server, and the logs of their evaluations are in `runs/`), which resumes from what is already on Drive |
@@ -80,7 +80,7 @@ bash reeval.sh tables     # the flat families at cap 500, flat200-479 also at 50
 # which evaluates the random-trained runs on coloring)
 python paper_numbers.py   # the note: MiniSat with restarts on coloring, without on random 3-SAT, the stronger one on the transfer panel
 python paper_numbers.py --baseline no_restarts     # or with_restarts, best, stronger
-python paper_numbers.py --latex                    # the rows of Tables 2 to 5 of the note
+python paper_numbers.py --latex                    # the rows of Tables 2 to 6 of the note
 
 # the figures of the note from the logs in runs/ (the scripts also write a few
 # figures that the note does not use)
@@ -95,7 +95,22 @@ The logs of `results/times/const` (and `times_const.sh`, which reads the
 checkpoints from `runs/<run>/ckpt`) call the two runs trained before the port
 `gqsat_graphqsat_s1` and `gqsat_gatqsat_s1`, which in `RUNS` of `paper_numbers.py`
 are `Dec08_08-39-57_e63e47f25457` and `Dec09_12-16-16_d4e65e7af705` (`TIMES_RUNS`);
-all the other runs have the same name in both.
+all the other runs have the same name in both. The campaign ran from a copy of
+commit `1a1f9e0`, with the `minisat` submodule at `213d2fc`; the later commits
+add to the evaluation only the counters of MiniSat, read after the clock has
+stopped, and a timing of the parts of a decision that is off by default
+(only two readings of the clock per step of the environment are always made).
+
+`requirements-lock.txt` is the environment of the timings and of the
+evaluations on the CPU server, and `.github/workflows/reeval.yml` installs it to
+re-evaluate the runs on the GitHub runners (one job per run and group of
+families, `ckpt` last or val, any cap, the families of the note or given ones).
+`results/times/const` holds the script of the timing campaign and its log next
+to the timed logs. `results/val_ckpt.tsv` names, for each run, the last
+checkpoint and the one with the best validation MRIR, and
+`results/val_curves.tsv` holds every validation point of the 54 runs, from which
+`python select_val_ckpt.py --from-curves results/val_curves.tsv` rebuilds the
+former.
 
 ### Weighted MaxSAT in the branch and bound of SMS++
 

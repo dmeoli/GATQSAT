@@ -1,5 +1,5 @@
-# The environment in which the timings and the post-port evaluations of the
-# note ran (pip freeze): Python 3.12.3, gcc 13.3.0 and SWIG 4.2.0 for the
+# The environment of the timings and of the evaluations on the CPU server
+# (pip freeze): Python 3.12.3, gcc 13.3.0 and SWIG 4.2.0 for the
 # wrapper of MiniSat, Linux 6.8.0 on an AMD EPYC 9654.  torch is the CPU wheel:
 #   pip install -r requirements-lock.txt \
 #       --extra-index-url https://download.pytorch.org/whl/cpu
