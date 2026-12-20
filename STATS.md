@@ -1,6 +1,6 @@
 # Statistics of the revision
 
-The output of the four options added to `paper_numbers.py`, run from the root
+The output of the options added to `paper_numbers.py`, run from the root
 of the repository with the default baseline (`family`) and cap (500); the
 outputs of the existing options (none, `--latex`, `--bootstrap`) are
 unchanged byte for byte.
@@ -46,7 +46,23 @@ unchanged byte for byte.
   its per-instance ratios. The bootstrap of the time ratios on flat200-479
   draws, in every replicate, the five seeds of each model and the 100
   instances with replacement, the instances shared by all the runs, and
-  forms each ratio from the means over the drawn seeds.
+  forms each ratio from the means over the drawn seeds. The quantiles of the
+  time are those of numpy (linear interpolation) over the 100 instances of
+  each run, averaged over the five seeds.
+- **`--families`.** The medians of Table 1, from the METADATA of each family
+  (no restarts, then restarts).
+- **`--port`.** Each log written before the port by a run trained before it
+  against the log of the same evaluation on the new stack
+  (`runs/<run>/reeval`); the earlier logs give only the ratio of the
+  decisions of MiniSat without restarts to those of the model, without the
+  instance, so the multisets of the ratios (to 9 decimals) are compared.
+- **`--extra`.** (a) as `--sensitivity` (iii), on the log scale; (b) as
+  `--joint` at the other caps; (c) the change of the gap from uf to uuf of
+  the same size, the runs drawn once for the two families; (d) as
+  `--multiplicity` on the transfer panel, with the 4 vs 4 runs trained after
+  the port; (e) the instances drawn once for both caps and both groups; (f)
+  the four runs whose validation log stops before the end of the training are
+  `Dec08`, `Nov13`, `Dec23_14` and `Nov14`.
 
 ## Agreement with the referees' scripts
 
@@ -74,6 +90,11 @@ unchanged byte for byte.
   here, as in the paper, the larger is divided by the smaller (172 within).
   The 95% intervals of `--multiplicity` coincide with those of `--bootstrap`
   on all its 129 rows.
+- The bootstrap of the time ratios and the quantiles of `--times`, the counts
+  of `--port` and every number of `--extra` coincide with those of the
+  referees' scripts (`m2/time`, `m3/sd`) within the Monte Carlo error; (c)
+  of `--extra` with `m3/sd/did.py`, which takes the runs trained on
+  uf50-218.
 
 ## python paper_numbers.py --joint
 
@@ -456,6 +477,17 @@ flat200-479, two-way bootstrap of the time ratios (10000 replicates, seed 0, 95%
   pass 2, cap  500: medians 1.53 [1.03, 2.15]; totals 1.14 [0.96, 1.33]
   pass 2, cap 1000: medians 2.07 [1.14, 3.46]; totals 0.98 [0.76, 1.24]
 
+flat200-479, quantiles of the time over the instances (s), each averaged over the seeds, and their ratio Graph-Q-SAT / GAT-Q-SAT: q10 q25 q50 q60 q75 q90
+  pass 1, cap  500: Graph-Q-SAT  2.03  4.68 14.54 16.57 17.57 18.50 | GAT-Q-SAT  1.75  3.62  9.43 14.41 25.10 28.27 | ratio 1.16 1.29 1.54 1.15 0.70 0.65
+  pass 1, cap 1000: Graph-Q-SAT  2.08  4.74 20.32 28.27 36.76 41.28 | GAT-Q-SAT  1.88  3.89  9.96 14.94 33.63 61.59 | ratio 1.11 1.22 2.04 1.89 1.09 0.67
+  pass 2, cap  500: Graph-Q-SAT  2.08  4.74 14.71 16.77 17.79 18.75 | GAT-Q-SAT  1.78  3.75  9.62 14.76 25.69 29.12 | ratio 1.17 1.27 1.53 1.14 0.69 0.64
+  pass 2, cap 1000: Graph-Q-SAT  2.11  4.78 20.57 28.36 37.03 41.79 | GAT-Q-SAT  1.88  3.89  9.92 15.05 33.61 61.63 | ratio 1.12 1.23 2.07 1.88 1.10 0.68
+
+MiniSat alone, pass 2 / pass 1 of the median and of the total time over the instances:
+  flat200-479  median 0.0150 / 0.0150 s, ratio 1.001; total 2.25 / 2.25 s, ratio 1.000
+  uf250-1065   median 1.2467 / 1.2606 s, ratio 1.011; total 159.60 / 161.34 s, ratio 1.011
+  uuf250-1065  median 3.8679 / 3.8707 s, ratio 1.001; total 399.73 / 400.06 s, ratio 1.001
+
 the two passes (all the 193 evaluations of results/times/const):
   same iterations on every instance: 193 of 193; median pass 2 / pass 1 from 0.839 to 1.223 (larger over smaller at most 0.223), within 5% in 172 of 193
   per-instance pass 2 / pass 1 over all: q05 0.939 q25 0.986 q50 1.000 q75 1.015 q95 1.072
@@ -686,4 +718,123 @@ uf250-1065 and uuf250-1065 (ratios to the median of MiniSat alone):
   median over the instances of the per-instance ratio to MiniSat alone, count below 1 of the 40 evaluations:
     cap 10: pass 1 24 (ratio of the medians below 1: 30); pass 2 25 (ratio of the medians below 1: 31)
     cap 50: pass 1 2 (ratio of the medians below 1: 6); pass 2 1 (ratio of the medians below 1: 5)
+```
+
+## python paper_numbers.py --families
+
+```
+median decisions of MiniSat on the test instances, no model and no cap (METADATA): no restarts | restarts
+  flat30-60          10.0       10.0   (100 instances)
+  flat50-115         15.0       15.0   (100 instances)
+  flat75-180         29.0       29.0   (100 instances)
+  flat100-239        54.5       54.5   (100 instances)
+  flat125-301       106.0      106.0   (100 instances)
+  flat150-360       196.0      179.0   (101 instances)
+  flat175-417       295.0      271.5   (100 instances)
+  flat200-479       611.5      500.5   (100 instances)
+  uf50-218           33.0       33.0   (100 instances)
+  uf100-430         178.5      207.0   (100 instances)
+  uf250-1065      62192.0    91135.5   (100 instances)
+  uuf50-218          65.0       65.0   (100 instances)
+  uuf100-430        570.0      533.5   (100 instances)
+  uuf250-1065    178955.5   565122.5   (100 instances)
+```
+
+## python paper_numbers.py --port
+
+```
+evaluations repeated on the new stack: 344 (128 on the coloring families)
+same multiset of the ratios: 233 (102 of the 128 on coloring); different iterations on some instance: 111
+MRIR changed: 49; largest change 0.0791 (Dec21_01-59-59_6bed2aa9b612/uf250-1065-graphqsat-max300.tsv)
+```
+
+## python paper_numbers.py --extra
+
+```
+baseline = family, 10000 replicates, seed 0, 95% intervals
+
+(a) ratio scale, cap 500, colouring-trained on colouring: mean over the families of the log of the ratio of the geometric means of the runs, as a ratio [interval]; growth = (b) over (a)
+  GAT-Q-SAT / Graph-Q-SAT
+    (a) <=100 nodes   1.08  [ 1.02,  1.15]
+    (b) >=125 nodes   1.71  [ 1.44,  2.02]
+    (c) all eight     1.36  [ 1.25,  1.48]
+    growth            1.58  [ 1.30,  1.89]
+  GAT-Q-SAT / Graph-Q-SAT deep
+    (a) <=100 nodes   1.07  [ 1.01,  1.13]
+    (b) >=125 nodes   1.32  [ 1.12,  1.50]
+    (c) all eight     1.19  [ 1.09,  1.27]
+    growth            1.22  [ 1.04,  1.43]
+
+(b) GAT-Q-SAT minus Graph-Q-SAT, colouring-trained on colouring, at other caps (as in --joint)
+  cap 10
+  (a) <=100 nodes  +0.214  [+0.056, +0.388] *
+  (b) >=125 nodes  +0.480  [+0.243, +0.682] *
+  (c) all eight    +0.347  [+0.210, +0.477] *
+  growth (b)-(a)   +0.267  [-0.044, +0.526]  
+  cap 50
+  (a) <=100 nodes  +0.219  [+0.070, +0.380] *
+  (b) >=125 nodes  +0.913  [+0.607, +1.191] *
+  (c) all eight    +0.566  [+0.401, +0.720] *
+  growth (b)-(a)   +0.694  [+0.339, +1.022] *
+  cap 100
+  (a) <=100 nodes  +0.212  [+0.064, +0.379] *
+  (b) >=125 nodes  +1.071  [+0.734, +1.384] *
+  (c) all eight    +0.642  [+0.466, +0.807] *
+  growth (b)-(a)   +0.860  [+0.469, +1.220] *
+  cap 300
+  (a) <=100 nodes  +0.212  [+0.064, +0.379] *
+  (b) >=125 nodes  +1.190  [+0.821, +1.538] *
+  (c) all eight    +0.701  [+0.512, +0.886] *
+  growth (b)-(a)   +0.978  [+0.558, +1.364] *
+  cap 1000
+  (a) <=100 nodes  +0.212  [+0.064, +0.379] *
+  (b) >=125 nodes  +1.272  [+0.892, +1.647] *
+  (c) all eight    +0.742  [+0.545, +0.942] *
+  growth (b)-(a)   +1.060  [+0.631, +1.470] *
+
+(c) random-trained, cap 500: gap GAT-Q-SAT minus Graph-Q-SAT on uf and on uuf of the same size, and its change from uf to uuf [interval] (runs drawn once for both families)
+  trained on uf50-218
+    uf50-218     +0.03, uuf50-218    +0.35; change  +0.33 [ -0.00,  +0.72]  
+    uf100-430    -0.05, uuf100-430   +0.49; change  +0.54 [ +0.00,  +1.30] *
+    uf250-1065   -1.03, uuf250-1065  +0.11; change  +1.15 [ -0.34,  +3.13]  
+  trained on uf100-430
+    uf50-218     -0.26, uuf50-218    -0.05; change  +0.21 [ -0.10,  +0.46]  
+    uf100-430    -0.20, uuf100-430   +0.03; change  +0.23 [ -0.16,  +0.67]  
+    uf250-1065   -2.48, uuf250-1065  -0.02; change  +2.46 [ +0.20,  +5.49] *
+
+(d) transfer panel, cap 200, colouring-trained, only the runs trained after the port (4 vs 4): GAT-Q-SAT minus Graph-Q-SAT [95% interval] [Bonferroni interval]
+  SATLIB [m = 11, Bonferroni level 0.9955]
+    aim                   +0.99  [ +0.38,  +1.80] *  [ +0.17,  +2.24] *
+    jnh                   +0.30  [ -0.18,  +0.87]    [ -0.34,  +1.17]  
+    dubois                +0.00  [ +0.00,  +0.00]    (not counted)
+    pret                  +0.00  [ +0.00,  +0.00]    (not counted)
+    pigeon-hole           +0.19  [ +0.02,  +0.37] *  [ -0.12,  +0.46]  
+    parity                +0.05  [ -0.72,  +0.43]    [ -1.19,  +0.82]  
+    ais                   +0.63  [ +0.00,  +2.61] *  [ -0.12,  +4.02]  
+    inductive-inference   -0.01  [ -0.60,  +0.54]    [ -1.05,  +0.91]  
+    circuit               +0.00  [ -0.20,  +0.24]    [ -0.42,  +0.56]  
+    beijing               +0.32  [ -0.81,  +3.79]    [ -1.37, +13.16]  
+    hanoi                 -0.60  [ -1.73,  +0.22]    [ -2.26,  +0.39]  
+    planning              +0.78  [ -0.55,  +1.96]    [ -1.48,  +2.67]  
+    quasigroup            +0.19  [ -0.26,  +0.66]    [ -0.45,  +0.90]  
+  small-world [m = 10, Bonferroni level 0.9950]
+    sw-lp0                -0.91  [ -2.05,  +0.33]    [ -2.49,  +0.87]  
+    sw-lp1                -0.71  [ -1.70,  +0.40]    [ -2.05,  +0.88]  
+    sw-lp2                -0.11  [ -0.96,  +0.76]    [ -1.31,  +1.13]  
+    sw-lp3                +0.15  [ -0.04,  +0.38]    [ -0.18,  +0.67]  
+    sw-lp4                -0.02  [ -0.19,  +0.19]    [ -0.29,  +0.39]  
+    sw-lp5                +0.05  [ -0.15,  +0.22]    [ -0.29,  +0.35]  
+    sw-lp6                -0.04  [ -0.63,  +0.20]    [ -1.26,  +0.31]  
+    sw-lp7                -0.01  [ -0.06,  +0.04]    [ -0.12,  +0.08]  
+    sw-lp8                -0.00  [ -0.06,  +0.03]    [ -0.10,  +0.05]  
+    sw-p0                 -0.00  [ -0.05,  +0.04]    [ -0.07,  +0.06]  
+
+(e) flat200-479, change of the mean MRIR from cap 50 to cap 1000 (instances drawn once, shared by the two caps and the two groups): GAT-Q-SAT minus each group [interval]
+  GAT-Q-SAT +0.18, Graph-Q-SAT deep -0.70: +0.88 [+0.29, +1.44] *
+  GAT-Q-SAT +0.18, Graph-Q-SAT wide -0.38: +0.56 [-0.03, +1.13]  
+  GAT-Q-SAT +0.18, Graph-Q-SAT -0.44: +0.62 [+0.11, +1.15] *
+
+(f) best minus last validation MRIR (results/val_ckpt.tsv), median over the runs
+  all: all 0.223 (54 runs); coloring 0.173 (30 runs); random 0.478 (24 runs)
+  without the 4 with a truncated validation log: all 0.223 (50 runs); coloring 0.171 (29 runs); random 0.463 (21 runs)
 ```

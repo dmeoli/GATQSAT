@@ -975,6 +975,22 @@ def times(b):
             pm, om, pt, ot = time_ratio_reps(M[g], M[a])
             print(f"  pass {p}, cap {c:4d}: medians {pm:.2f} [{interval(om)[0]:.2f}, {interval(om)[1]:.2f}];"
                   f" totals {pt:.2f} [{interval(ot)[0]:.2f}, {interval(ot)[1]:.2f}]")
+    qs = (.10, .25, .50, .60, .75, .90)
+    print(f"\n{F}, quantiles of the time over the instances (s), each averaged over the seeds,"
+          f" and their ratio {g} / {a}: " + " ".join(f"q{int(q * 100)}" for q in qs))
+    for p in (1, 2):
+        for c in (500, 1000):
+            Q = {v: np.mean([np.quantile([x[0] for x in T[v, r, c, p].values()], qs)
+                             for r in runs_of(v, COL)], 0) for v in (g, a)}
+            print(f"  pass {p}, cap {c:4d}: {g} " + " ".join(f"{x:5.2f}" for x in Q[g])
+                  + f" | {a} " + " ".join(f"{x:5.2f}" for x in Q[a])
+                  + " | ratio " + " ".join(f"{x:.2f}" for x in Q[g] / Q[a]))
+    print("\nMiniSat alone, pass 2 / pass 1 of the median and of the total time over the instances:")
+    for d in (F,) + RAND_TIMED:
+        m1, m2 = tlog(None, None, d, 0, 1), tlog(None, None, d, 0, 2)
+        print(f"  {d:12s} median {med(m1):.4f} / {med(m2):.4f} s, ratio {med(m2) / med(m1):.3f};"
+              f" total {sum(x[0] for x in m1.values()):.2f} / {sum(x[0] for x in m2.values()):.2f} s,"
+              f" ratio {sum(x[0] for x in m2.values()) / sum(x[0] for x in m1.values()):.3f}")
 
     # the two passes
     print("\nthe two passes (all the 193 evaluations of results/times/const):")
@@ -1101,6 +1117,145 @@ def times(b):
         print(f"    cap {c}: " + "; ".join(cells))
 
 
+def families(b, cap):
+    """The medians of Table 1: the decisions of MiniSat without and with
+    restarts on the test instances of each family (METADATA, no model, no cap)."""
+    print("median decisions of MiniSat on the test instances, no model and no cap (METADATA):"
+          " no restarts | restarts")
+    for d in FLAT_ALL + RAND:
+        with open(os.path.join(data_dir(d), "METADATA")) as f:
+            rows = [l.strip().split(",") for l in f if l.strip()]
+        nr = statistics.median(float(r[1]) for r in rows)
+        wr = statistics.median(float(r[2]) for r in rows)
+        print(f"  {d:12s} {nr:10.1f} {wr:10.1f}   ({len(rows)} instances)")
+
+
+def port(b, cap):
+    """The check of the port (section 5): every log written before the port
+    by a run trained before it, against the log of the same evaluation on the
+    new stack (runs/<run>/reeval). The earlier logs give only the ratio of the
+    decisions of MiniSat without restarts to those of the model, without the
+    instance, so the multisets of the ratios are compared."""
+    pre = [r for r in RUNS if r in PRE_PORT]
+    n = same = ncol = scol = nmrir = 0
+    big, where = 0.0, ""
+    for r in pre:
+        for f in sorted(glob.glob(os.path.join("runs", r, "*.tsv"))):
+            g = os.path.join("runs", r, "reeval", os.path.basename(f))
+            if not os.path.exists(g):
+                continue
+            x, _ = scores(f, "no_restarts")
+            y, _ = scores(g, "no_restarts")
+            col = os.path.basename(f).startswith("flat")
+            eq = sorted(round(v, 9) for v in x) == sorted(round(v, 9) for v in y)
+            n, same, ncol, scol = n + 1, same + eq, ncol + col, scol + (col and eq)
+            d = abs(statistics.median(x) - statistics.median(y))
+            nmrir += d > 1e-9
+            if d > big:
+                big, where = d, f"{r}/{os.path.basename(f)}"
+    print(f"evaluations repeated on the new stack: {n} ({ncol} on the coloring families)")
+    print(f"same multiset of the ratios: {same} ({scol} of the {ncol} on coloring);"
+          f" different iterations on some instance: {n - same}")
+    print(f"MRIR changed: {nmrir}; largest change {big:.4f} ({where})")
+
+
+def extra(b, cap):
+    """Further contrasts, from the two-way bootstrap of --joint (seed 0)."""
+    import csv as _csv
+    import numpy as np
+    a, g, dp, wd = "GAT-Q-SAT", "Graph-Q-SAT", "Graph-Q-SAT deep", "Graph-Q-SAT wide"
+    print(f"baseline = {b}, {BOOT_REPS} replicates, seed 0, {int(BOOT_LEVEL * 100)}% intervals\n")
+
+    print(f"(a) ratio scale, cap {cap}, colouring-trained on colouring: mean over the families"
+          f" of the log of the ratio of the geometric means of the runs, as a ratio [interval];"
+          f" growth = (b) over (a)")
+    for va, vb in ((a, g), (a, dp)):
+        pt, out, _ = joint_reps([(va, runs_of(va, COL)), (vb, runs_of(vb, COL))], FLAT_ALL,
+                                cap, b, agg=gmean_agg)
+        d = lambda v, fs: sum(np.log(v[f][0]) - np.log(v[f][1]) for f in fs) / len(fs)
+        print(f"  {va} / {vb}")
+        for lab, fs in SETS:
+            lo, hi = interval(d(out, fs))
+            print(f"    {lab:16s} {np.exp(d(pt, fs)):5.2f}  [{np.exp(lo):5.2f}, {np.exp(hi):5.2f}]")
+        lo, hi = interval(d(out, LARGE) - d(out, SMALL))
+        print(f"    {'growth':16s} {np.exp(d(pt, LARGE) - d(pt, SMALL)):5.2f}"
+              f"  [{np.exp(lo):5.2f}, {np.exp(hi):5.2f}]")
+
+    print(f"\n(b) {a} minus {g}, colouring-trained on colouring, at other caps (as in --joint)")
+    for c in (10, 50, 100, 300, 1000):
+        print(f"  cap {c}")
+        joint_block([(a, runs_of(a, COL)), (g, runs_of(g, COL))], SETS, c, b, perm=False)
+
+    print(f"\n(c) random-trained, cap {cap}: gap {a} minus {g} on uf and on uuf of the same size,"
+          f" and its change from uf to uuf [interval] (runs drawn once for both families)")
+    for t in ("uf50-218", "uf100-430"):
+        print(f"  trained on {t}")
+        groups = [(a, runs_of(a, {t})), (g, runs_of(g, {t}))]
+        for f1, f2 in (("uf50-218", "uuf50-218"), ("uf100-430", "uuf100-430"),
+                       ("uf250-1065", "uuf250-1065")):
+            pt, out, _ = joint_reps(groups, [f1, f2], cap, b)
+            d = lambda v, f: v[f][0] - v[f][1]
+            lo, hi = interval(d(out, f2) - d(out, f1))
+            print(f"    {f1:11s} {d(pt, f1):+6.2f}, {f2:11s} {d(pt, f2):+6.2f};"
+                  f" change {d(pt, f2) - d(pt, f1):+6.2f} [{lo:+6.2f}, {hi:+6.2f}]{excl(lo, hi)}")
+
+    print(f"\n(d) transfer panel, cap 200, colouring-trained, only the runs trained after the port"
+          f" (4 vs 4): {a} minus {g} [95% interval] [Bonferroni interval]")
+    groups = [(a, runs_of(a, COL, drop=PRE_PORT)), (g, runs_of(g, COL, drop=PRE_PORT))]
+    for lab, fams in (("SATLIB", [d for d in TRANSFER if not d.startswith("sw-")]),
+                      ("small-world", [d for d in TRANSFER if d.startswith("sw-")])):
+        rows = [(d, boot_reps(*m)) for d in fams if (m := mats(groups, d, 200, b)) is not None]
+        m_inf = sum(1 for _, r in rows if np.any(r[1] != 0))
+        lev = 1 - 0.05 / m_inf
+        print(f"  {lab} [m = {m_inf}, Bonferroni level {lev:.4f}]")
+        for d, (pt, out) in rows:
+            lo, hi = interval(out)
+            if not np.any(out != 0):
+                print(f"    {d:20s} {pt:+6.2f}  [{lo:+6.2f}, {hi:+6.2f}]    (not counted)")
+                continue
+            blo, bhi = interval(out, lev)
+            print(f"    {d:20s} {pt:+6.2f}  [{lo:+6.2f}, {hi:+6.2f}]{excl(lo, hi)}"
+                  f"  [{blo:+6.2f}, {bhi:+6.2f}]{excl(blo, bhi)}")
+
+    F = "flat200-479"
+    print(f"\n(e) {F}, change of the mean MRIR from cap 50 to cap 1000 (instances drawn once,"
+          f" shared by the two caps and the two groups): {a} minus each group [interval]")
+    for vb in (dp, wd, g):
+        groups = [(a, runs_of(a, COL)), (vb, runs_of(vb, COL))]
+        M50, M1k = mats(groups, F, 50, b), mats(groups, F, 1000, b)
+        rng = np.random.default_rng(0)
+        n = M50[0].shape[1]
+        pts = [np.median(M1k[k], 1).mean() - np.median(M50[k], 1).mean() for k in (0, 1)]
+        res = np.empty(BOOT_REPS)
+        for i in range(BOOT_REPS):
+            inst = rng.integers(0, n, n)
+            v = []
+            for k in (0, 1):
+                r = rng.integers(0, len(M50[k]), len(M50[k]))
+                v.append((np.median(M1k[k][r][:, inst], 1) - np.median(M50[k][r][:, inst], 1)).mean())
+            res[i] = v[0] - v[1]
+        lo, hi = interval(res)
+        print(f"  {a} {pts[0]:+.2f}, {vb} {pts[1]:+.2f}: {pts[0] - pts[1]:+.2f}"
+              f" [{lo:+.2f}, {hi:+.2f}]{excl(lo, hi)}")
+
+    print("\n(f) best minus last validation MRIR (results/val_ckpt.tsv), median over the runs")
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "val_ckpt.tsv")) as f:
+        vc = list(_csv.DictReader(f, delimiter="\t"))
+    cut = [r for r in RUNS if r.startswith(TRUNCATED_VAL)]
+    for lab, keep in (("all", lambda r: True), (f"without the {len(cut)} with a truncated validation log",
+                                               lambda r: r["run"] not in cut)):
+        cells = []
+        for part, sel in (("all", lambda r: True), ("coloring", lambda r: r["train_family"] in COL),
+                          ("random", lambda r: r["train_family"] not in COL)):
+            x = [float(r["best_val_mrir"]) - float(r["last_val_mrir"]) for r in vc if keep(r) and sel(r)]
+            cells.append(f"{part} {statistics.median(x):.3f} ({len(x)} runs)")
+        print(f"  {lab}: " + "; ".join(cells))
+
+
+# the runs whose validation log stops before the end of the training
+TRUNCATED_VAL = ("Dec08_", "Nov13_", "Dec23_14", "Nov14_")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--baseline", default="family",
@@ -1122,6 +1277,12 @@ def main():
                     help="the main comparisons with other sets of runs and the geometric mean")
     ap.add_argument("--times", action="store_true",
                     help="the numbers of the section on running time not in Tables 5 and 6")
+    ap.add_argument("--families", action="store_true",
+                    help="the medians of Table 1, from the METADATA of the families")
+    ap.add_argument("--port", action="store_true",
+                    help="the check of the port: the logs before it against those after")
+    ap.add_argument("--extra", action="store_true",
+                    help="further contrasts: ratio scale, caps, random-trained, transfer after the port")
     a = ap.parse_args()
     global REEVAL_ROOT, MIN_ITERS
     REEVAL_ROOT = a.reeval_root
@@ -1134,7 +1295,8 @@ def main():
         bootstrap(b, cap)
         return
     for opt, fun in ((a.joint, joint), (a.multiplicity, multiplicity),
-                     (a.sensitivity, sensitivity)):
+                     (a.sensitivity, sensitivity), (a.families, families),
+                     (a.port, port), (a.extra, extra)):
         if opt:
             fun(b, cap)
             return
