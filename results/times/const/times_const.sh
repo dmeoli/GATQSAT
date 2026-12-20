@@ -8,24 +8,27 @@
 #                   and MiniSat alone on the three, twice (pass 2 = A/A)      #
 #                                                                             #
 #   Waits for the file GO (the queue on the machine), takes the marker        #
-#   ~/TIMED-RUN-IN-PROGRESS atomically as soon as it is absent, then waits    #
+#   MARKER atomically as soon as it is absent, then waits                     #
 #   until node 0 keeps at most 2 CPUs busy over 10 minutes, then              #
 #   runs each pass as a queue of single-thread jobs on 24 cores of node 0     #
 #   (2, 4, ..., 48), longest first; a core whose queue is empty runs an       #
 #   untimed copy of a job until all are done, so that the load stays at 24.   #
 #   Logs in out/const/pass<p>, progress in times_const.log, the file          #
-#   times_const.DONE at the end, when the marker is released.                 #
+#   times_const.DONE at the end, when the marker is released, all of them     #
+#   under TIMES_DIR (default ~/gatqsat-times); the repository is CODE_DIR     #
+#   (default TIMES_DIR/code), the Python environment VENV (TIMES_DIR/venv),   #
+#   the marker MARKER (default ~/TIMED-RUN-IN-PROGRESS).                      #
 #                                                                             #
 #   The checkpoints are read from runs/<run>/ckpt of the repository, the run  #
 #   named as in RUNS of paper_numbers.py (TIMES_RUNS), or from                #
 #   $CKPT_ROOT/<run> if CKPT_ROOT is set (the campaign of the note ran with   #
-#   CKPT_ROOT=$HOME/gatqsat-times/ckpts).                                     #
+#   CKPT_ROOT=$TIMES_DIR/ckpts).                                              #
 #                                                                             #
 ###############################################################################
 
 set -u
-B=$HOME/gatqsat-times; cd $B/code || exit 1
-M=$HOME/TIMED-RUN-IN-PROGRESS
+B=${TIMES_DIR:-$HOME/gatqsat-times}; cd "${CODE_DIR:-$B/code}" || exit 1
+M=${MARKER:-$HOME/TIMED-RUN-IN-PROGRESS}
 LOG=$B/times_const.log
 log() { echo "[$(date -u +%FT%TZ)] $*" >> $LOG; }
 
@@ -43,12 +46,12 @@ echo $$ > $B/times_const.pid
 log "waiting for GO"
 while [ ! -e $B/GO ]; do sleep 60; done
 log "GO found, waiting for the marker"
-until ( set -o noclobber; echo "smspp-project-f0 GAT-Q-SAT: all running times of the note (uf250/uuf250 and flat200-479) (~/gatqsat-times/times_const.sh, PID $$, 2 passes of 193 single-core jobs, always 24 running on cores 2-48 of node 0, ~7 h); next in queue: smspp-project-24 (qpcmp2), then 44, then e8, started $(date -u +%FT%TZ)" > "$M" ) 2>/dev/null; do sleep 30; done
+until ( set -o noclobber; echo "GAT-Q-SAT: all running times of the note (times_const.sh, PID $$, 2 passes of 193 single-core jobs, always 24 running on cores 2-48 of node 0, ~7 h), started $(date -u +%FT%TZ)" > "$M" ) 2>/dev/null; do sleep 30; done
 log "marker taken, waiting for the machine to be idle"
 while n=$(busy_cpus 600); [ "$n" -gt 2 ]; do log "busy: $n CPUs"; done
 log "idle, starting"
 
-export PATH=$B/venv/bin:$PATH
+export PATH=${VENV:-$B/venv}/bin:$PATH
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TORCH_NUM_THREADS=1
 RUNS="Dec21_01-59-59_6bed2aa9b612 Dec23_01-48-54_90582559eea7 Nov12_14-06-54_c42e8ad320d8 Nov13_03-55-51_c42e8ad320d8"
 for m in graphqsat gatqsat; do for f in uf50 uf100; do for s in 1 2 3 4; do
