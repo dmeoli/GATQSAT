@@ -102,11 +102,15 @@ jobs:
           FAMILIES: ${{ matrix.families }}
           CAP: ${{ inputs.cap }}
         run: |
+          failed=0
           for ds in $FAMILIES; do
-            bash reeval.sh one "$RUN" "$ds" "$CAP"
+            bash reeval.sh one "$RUN" "$ds" "$CAP" || failed=1
           done
           find out -type f | sort
+          # a job fails if a family failed or if no complete log was written
+          [ "$failed" -eq 0 ] && [ -n "$(find out -name '*.tsv' 2>/dev/null)" ]
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: tsv_${{ matrix.run }}_${{ matrix.tag }}_max${{ inputs.cap }}_${{ inputs.ckpt }}
           path: out

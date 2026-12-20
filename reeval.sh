@@ -181,17 +181,20 @@ one() {  # run dataset cap
         --test_time_max_decisions_allowed "$cap" \
         --eval-problems-paths "$(data_path "$ds")" \
         --model-dir "$(run_dir "$run")" --model-checkpoint "$(chosen_checkpoint "$run")" \
-        2>/dev/null | grep -E "^(sec to solve|[0-9])" > "$out.part"
+        2> "$out.err" | grep -E "^(sec to solve|[0-9])" > "$out.part"
     if [ "${PIPESTATUS[0]}" -eq 124 ]; then
-        echo "$EVAL_TIMEOUT" > "$out.timeout"; rm -f "$out.part"
+        echo "$EVAL_TIMEOUT" > "$out.timeout"; rm -f "$out.part" "$out.err"
         echo "[$(date +%H:%M:%S)] $run $ds cap $cap: over ${EVAL_TIMEOUT} s, left out" >&2
         return 0
     fi
     if [ "$(n_rows "$out.part")" -ge "$(n_problems "$ds")" ]; then
-        mv "$out.part" "$out"
+        mv "$out.part" "$out"; rm -f "$out.err"
     else
-        echo "[$(date +%H:%M:%S)] $run $ds cap $cap: incomplete, discarded" >&2
+        # the stderr of the evaluator, kept in <log>.err, tells why
+        echo "[$(date +%H:%M:%S)] $run $ds cap $cap: incomplete, discarded; the end of $out.err:" >&2
+        tail -n 30 "$out.err" >&2
         rm -f "$out.part"
+        return 1
     fi
 }
 
@@ -225,7 +228,7 @@ case "${1:?usage: reeval.sh <tables|colouring|transfer|random|cross|seeds|depth|
                  gqsat_graphqsat_s4 gqsat_gatqsat_s4 gqsat_graphqsat_s5 gqsat_gatqsat_s5; do
             for d in $FLAT; do for c in $CAPS; do one "$r" "$d" "$c"; done; done
         done ;;
-    one) one "${2:?run}" "${3:?dataset}" "${4:?cap}" ;;
+    one) one "${2:?run}" "${3:?dataset}" "${4:?cap}" || exit 1 ;;
     random)    for r in $RANDOM_RUNS;    do for d in $RAND; do for c in $CAPS; do one "$r" "$d" "$c"; done; done; done ;;
     *) echo "unknown phase: $1" >&2; exit 1 ;;
 esac
