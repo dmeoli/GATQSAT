@@ -17,11 +17,17 @@ The event files are read with a small reader of the TFRecord format and of the
 few fields of the Event protocol buffer that a scalar needs, so neither
 tensorboard nor tensorboardX is required.
 
+results/val_curves.tsv holds every validation point of the runs of the note,
+with the checkpoint that each point selects, so that the table can be rebuilt
+from it alone (--from-curves).
+
 Usage:
   python select_val_ckpt.py <run dir> [<run dir> ...]
   python select_val_ckpt.py --paper [--ckpt-root DIR ...] [--out results/val_ckpt.tsv]
+                            [--curves results/val_curves.tsv]
       every run of RUNS in paper_numbers.py, looked up under runs/ and then
       under each --ckpt-root (where the most checkpoints are, when in several)
+  python select_val_ckpt.py --from-curves results/val_curves.tsv [--out ...]
 """
 import argparse
 import glob
@@ -170,11 +176,26 @@ def checkpoints(run_dir):
                   for m in [CKPT_RE.match(f)] if m)
 
 
+def ckpt_of(ck, s):
+    """The checkpoint measured by the validation point at step s (the first
+    one saved from step s + 1 on) and whether it is exactly model_<s+1>."""
+    after = [c for c in ck if c >= s + 1]
+    return (after[0], after[0] == s + 1) if after else (None, False)
+
+
 def select(run_dir, tag=None):
     """The best and the last validation point of a run and their checkpoints."""
     curves = validation_curve(run_dir)
     if not curves:
         raise ValueError(f"{run_dir}: no validation MRIR scalar in its event files")
+    ck = checkpoints(run_dir)
+    return select_curve(curves, lambda s: ckpt_of(ck, s),
+                        f"model_{ck[-1]}.chkp" if ck else "", run_dir, tag)
+
+
+def select_curve(curves, ckpt, last_ckpt, run_dir, tag=None):
+    """select() on the curves tag -> {step: value}, with ckpt(step) giving
+    the checkpoint of a point and last_ckpt the last checkpoint of the run."""
     if tag is None:
         if len(curves) > 1:
             raise ValueError(f"{run_dir}: several validation sets {sorted(curves)}, "
@@ -186,13 +207,7 @@ def select(run_dir, tag=None):
     # the first step reaching the maximum, as dqn.py keeps its best_eval_so_far
     best = max(finite, key=lambda s: (curve[s], -s))
     last = steps[-1]
-    ck = checkpoints(run_dir)
-
-    def ckpt_of(s):
-        after = [c for c in ck if c >= s + 1]
-        return (after[0], after[0] == s + 1) if after else (None, False)
-
-    best_ck, exact = ckpt_of(best)
+    best_ck, exact = ckpt(best)
     return {
         "val_set": tag,
         "n_evals": len(steps),
@@ -202,7 +217,7 @@ def select(run_dir, tag=None):
         "best_ckpt_exact": int(exact),
         "last_step": last,
         "last_val_mrir": curve[last],
-        "last_ckpt": f"model_{ck[-1]}.chkp" if ck else "",
+        "last_ckpt": last_ckpt,
     }
 
 
@@ -228,6 +243,46 @@ def find_run(run, roots):
     return best
 
 
+CURVE_COLUMNS = ["run", "variant", "train_family", "val_set", "step", "val_mrir",
+                 "ckpt", "ckpt_exact", "last_ckpt"]
+
+
+def curve_rows(run, variant, fam, run_dir):
+    """The rows of val_curves.tsv of a run: every validation point (the value
+    as written, a float32, printed so that it reads back exactly), the
+    checkpoint it selects and the last checkpoint of the run."""
+    ck = checkpoints(run_dir)
+    last = f"model_{ck[-1]}.chkp" if ck else ""
+    rows = []
+    for tag, curve in validation_curve(run_dir).items():
+        for s in sorted(curve):
+            c, exact = ckpt_of(ck, s)
+            rows.append([run, variant, fam, tag, str(s), repr(curve[s]),
+                         f"model_{c}.chkp" if c is not None else "", str(int(exact)), last])
+    return rows
+
+
+def from_curves(path, tag=None):
+    """The rows of the table rebuilt from val_curves.tsv alone."""
+    import csv
+    runs = {}
+    with open(path, newline="") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            d = runs.setdefault(r["run"], {"variant": r["variant"], "fam": r["train_family"],
+                                           "last": r["last_ckpt"], "curves": {}, "ck": {}})
+            s = int(r["step"])
+            d["curves"].setdefault(r["val_set"], {})[s] = float(r["val_mrir"])
+            d["ck"][s] = (r["ckpt"], bool(int(r["ckpt_exact"])))
+    rows = []
+    for run, d in runs.items():
+        def ckpt(s, d=d):
+            c, e = d["ck"][s]
+            return (int(c[len("model_"):-len(".chkp")]) if c else None), e
+        rows.append({"run": run, "variant": d["variant"], "train_family": d["fam"],
+                     **select_curve(d["curves"], ckpt, d["last"], run, tag)})
+    return rows
+
+
 COLUMNS = ["run", "variant", "train_family", "val_set", "n_evals",
            "best_step", "best_val_mrir", "best_ckpt", "best_ckpt_exact",
            "last_step", "last_val_mrir", "last_ckpt"]
@@ -242,9 +297,12 @@ def main():
                     help="where the runs not in runs/ are (repeatable)")
     ap.add_argument("--tag", help="the validation set, when there are several")
     ap.add_argument("--out", help="write the table there too (tsv)")
+    ap.add_argument("--curves", help="with --paper, write every validation point there (tsv)")
+    ap.add_argument("--from-curves", help="rebuild the table from this val_curves.tsv alone")
     a = ap.parse_args()
 
-    rows = []
+    rows = from_curves(a.from_curves, a.tag) if a.from_curves else []
+    curves = []
     if a.paper:
         here = os.path.dirname(os.path.abspath(__file__))
         roots = [os.path.join(here, "runs")] + a.ckpt_root
@@ -255,6 +313,12 @@ def main():
                 continue
             rows.append({"run": run, "variant": variant, "train_family": fam,
                          **select(d, a.tag)})
+            if a.curves:
+                curves += curve_rows(run, variant, fam, d)
+    if a.curves:
+        os.makedirs(os.path.dirname(a.curves) or ".", exist_ok=True)
+        with open(a.curves, "w") as f:
+            f.write("\n".join("\t".join(r) for r in [CURVE_COLUMNS] + curves) + "\n")
     for d in a.run_dirs:
         rows.append({"run": os.path.basename(os.path.normpath(d)), "variant": "",
                      "train_family": "", **select(d, a.tag)})
