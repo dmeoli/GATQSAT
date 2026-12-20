@@ -43,7 +43,10 @@ unchanged byte for byte.
   passes (the model is called once more at the step that hands over to
   VSIDS, `MiniSATEnv.step`), hence the second bound, median / 51. Pass 2 /
   pass 1 ratios are per instance; the speed factor of a job is the median of
-  its per-instance ratios.
+  its per-instance ratios. The bootstrap of the time ratios on flat200-479
+  draws, in every replicate, the five seeds of each model and the 100
+  instances with replacement, the instances shared by all the runs, and
+  forms each ratio from the means over the drawn seeds.
 
 ## Agreement with the referees' scripts
 
@@ -444,6 +447,14 @@ every seed median on flat200-479 above MiniSat alone: True (30 evaluations)
 flat200-479, instance by instance, the time of each instance averaged over the five seeds of each model:
   pass 1: cap 50: GAT-Q-SAT faster on 0/100, median ratio 1.49; cap 500: GAT-Q-SAT faster on 43/100, median ratio 1.10; cap 1000: GAT-Q-SAT faster on 53/100, median ratio 0.95
   pass 2: cap 50: GAT-Q-SAT faster on 0/100, median ratio 1.60; cap 500: GAT-Q-SAT faster on 41/100, median ratio 1.14; cap 1000: GAT-Q-SAT faster on 54/100, median ratio 0.94
+
+flat200-479, two-way bootstrap of the time ratios (10000 replicates, seed 0, 95% intervals): the seeds of each model and the instances drawn with replacement, the instances shared by all the runs; medians = mean over the seeds of the median time, Graph-Q-SAT / GAT-Q-SAT; totals = mean over the seeds of the total time over the instances, GAT-Q-SAT / Graph-Q-SAT
+  pass 1, cap   50: medians 0.66 [0.61, 0.72]; totals 1.47 [1.34, 1.60]
+  pass 1, cap  500: medians 1.54 [1.03, 2.18]; totals 1.12 [0.92, 1.34]
+  pass 1, cap 1000: medians 2.04 [1.13, 3.46]; totals 0.98 [0.76, 1.26]
+  pass 2, cap   50: medians 0.62 [0.59, 0.64]; totals 1.57 [1.50, 1.65]
+  pass 2, cap  500: medians 1.53 [1.03, 2.15]; totals 1.14 [0.96, 1.33]
+  pass 2, cap 1000: medians 2.07 [1.14, 3.46]; totals 0.98 [0.76, 1.24]
 
 the two passes (all the 193 evaluations of results/times/const):
   same iterations on every instance: 193 of 193; median pass 2 / pass 1 from 0.839 to 1.223 (larger over smaller at most 0.223), within 5% in 172 of 193

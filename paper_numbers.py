@@ -846,6 +846,31 @@ def tlog(run, model, dataset, cap, npass=1):
     return tload(os.path.join(d, run, f"{dataset}-{model}-max{cap}.tsv"))
 
 
+def time_ratio_reps(x, y, reps=BOOT_REPS, seed=0):
+    """The two-way bootstrap of the time ratios of two groups of runs, x and y
+    (runs x instances, the same instances in the same order): in every
+    replicate the instances are drawn once for all the runs, and the runs of
+    each group are drawn with replacement.  Returns the point value and the
+    replicates of the mean over the runs of x of the median time over the
+    instances, divided by that of y, and of the mean over the runs of y of
+    the total time, divided by that of x."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    n, sx, sy = x.shape[1], len(x), len(y)
+    inst = np.empty((reps, n), dtype=np.intp)
+    rx = np.empty((reps, sx), dtype=np.intp)
+    ry = np.empty((reps, sy), dtype=np.intp)
+    for k in range(reps):
+        inst[k] = rng.integers(0, n, n)
+        rx[k] = rng.integers(0, sx, sx)
+        ry[k] = rng.integers(0, sy, sy)
+    stat = lambda a, r, f: np.take_along_axis(f(a[:, inst], axis=2).T, r, axis=1).mean(1)
+    pm = np.median(x, 1).mean() / np.median(y, 1).mean()
+    pt = y.sum(1).mean() / x.sum(1).mean()
+    return (float(pm), stat(x, rx, np.median) / stat(y, ry, np.median),
+            float(pt), stat(y, ry, np.sum) / stat(x, rx, np.sum))
+
+
 def times(b):
     """The numbers of the section on running time that are not in Tables 5
     and 6, and the per-instance comparisons, from results/times/const."""
@@ -938,6 +963,18 @@ def times(b):
             ratio = np.array([ta[q] / tg[q] for q in ta])
             cells.append(f"cap {c}: {a} faster on {(ratio < 1).sum()}/{len(ratio)}, median ratio {np.median(ratio):.2f}")
         print(f"  pass {p}: " + "; ".join(cells))
+    print(f"\n{F}, two-way bootstrap of the time ratios ({BOOT_REPS} replicates, seed 0,"
+          f" {int(BOOT_LEVEL * 100)}% intervals): the seeds of each model and the instances drawn"
+          f" with replacement, the instances shared by all the runs; medians = mean over the seeds"
+          f" of the median time, {g} / {a}; totals = mean over the seeds of the total time over the"
+          f" instances, {a} / {g}")
+    for p in (1, 2):
+        for c in (50, 500, 1000):
+            M = {v: np.array([[T[v, r, c, p][q][0] for q in sorted(T[v, r, c, p])]
+                              for r in runs_of(v, COL)]) for v in (g, a)}
+            pm, om, pt, ot = time_ratio_reps(M[g], M[a])
+            print(f"  pass {p}, cap {c:4d}: medians {pm:.2f} [{interval(om)[0]:.2f}, {interval(om)[1]:.2f}];"
+                  f" totals {pt:.2f} [{interval(ot)[0]:.2f}, {interval(ot)[1]:.2f}]")
 
     # the two passes
     print("\nthe two passes (all the 193 evaluations of results/times/const):")
