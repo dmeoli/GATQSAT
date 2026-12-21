@@ -63,6 +63,38 @@ unchanged byte for byte.
   the port; (e) the instances drawn once for both caps and both groups; (f)
   the four runs whose validation log stops before the end of the training are
   `Dec08`, `Nov13`, `Dec23_14` and `Nov14`.
+- **`--reeval`.** The logs of `results/reeval_cap500`, all at cap 500:
+  `last/` holds every run at the checkpoint of the logs of the note (the
+  colouring-trained runs on the eight colouring families, the
+  random-trained ones on the six random families), `val/` the same
+  evaluations at the checkpoint with the best validation MRIR
+  (`results/val_ckpt.tsv`, files named `-val`), and `ctrl_random/` the 20
+  colouring-trained controls (wide, deep, attention aggregation, pool, five
+  seeds each) on the six random families at their last checkpoint. (a)
+  compares each log of `last/` with the log of the same evaluation that the
+  note reads (`runs/<run>/reeval`): the MRIR against the `family` baseline,
+  and the iterations of the model and the two MiniSat baselines instance by
+  instance. (b) and (c) use the bootstraps of `--joint` (seed 0, 10000
+  replicates, runs drawn once per replicate for all the families, instances
+  per family): in (b) the contrasts of `--joint` on the `val/` logs, the
+  means at val against those of the note, and, per training family of the
+  random-trained runs and per random family, the difference of the means at
+  val and at last with the interval of `--bootstrap` (the runs trained on
+  uuf50-218 and uuf100-430 are one per model, so their intervals draw the
+  instances only); in (c) the contrast over the six random families is the
+  mean of the six differences of the group means, and p is the permutation
+  test of `--joint` on the run means over the six. The colouring-trained
+  Graph-Q-SAT and GAT-Q-SAT were not evaluated on the random families at
+  their val checkpoint, so that comparison is missing. (d) The columns
+  `decisions`, `conflicts` and `propagations` of a log are the counters of
+  MiniSat in the episode of the model (`MiniSATEnv.solver_counters`, read at
+  its end): the decisions of the model up to the cap and of VSIDS after it,
+  and the conflicts and propagations of the whole episode; `decisions` is
+  `model_iters` plus 1 on every satisfiable formula and equal to it on every
+  unsatisfiable one. The two baselines come from the `METADATA` of the
+  family, which holds only their decisions, so a ratio of the conflicts or of
+  the propagations of the reference to those of the guided solver cannot be
+  formed from these logs and is not computed.
 
 ## Agreement with the referees' scripts
 
@@ -837,4 +869,108 @@ baseline = family, 10000 replicates, seed 0, 95% intervals
 (f) best minus last validation MRIR (results/val_ckpt.tsv), median over the runs
   all: all 0.223 (54 runs); coloring 0.173 (30 runs); random 0.478 (24 runs)
   without the 4 with a truncated validation log: all 0.223 (50 runs); coloring 0.171 (29 runs); random 0.463 (21 runs)
+```
+
+## python paper_numbers.py --reeval
+
+```
+baseline = family, cap 500, logs of results/reeval_cap500; 10000 replicates, seed 0, 95% intervals, bootstraps as in --joint
+
+(a) reproducibility: every log of last/ against the log of the same evaluation read by the note (runs/<run>/reeval)
+  colouring-trained on colouring: 240 (run, family) pairs, MRIR identical in 240, largest |difference| 0.0000; 24030 instances, iterations of the model different on 11, MiniSat baselines different on 0
+    gqsat_graphqsat flat175-417 flat175-86.cnf: 228 in the note, 238 now
+    gqsat_gatqsat flat125-301 flat125-56.cnf: 13 in the note, 14 now
+    gqsat_graphqsat_s4 flat150-360 flat150-72.cnf: 101 in the note, 119 now
+    gqsat_gatpool_s2 flat175-417 flat175-41.cnf: 142 in the note, 143 now
+    gqsat_attnagg_s4 flat125-301 flat125-20.cnf: 187 in the note, 320 now
+    gqsat_attnagg_s4 flat150-360 flat150-72.cnf: 483 in the note, 460 now
+    gqsat_attnagg_s4 flat175-417 flat175-27.cnf: 817 in the note, 769 now
+    gqsat_attnagg_s4 flat200-479 flat200-69.cnf: 2249 in the note, 2045 now
+    gqsat_graphdeep_s1 flat200-479 flat200-80.cnf: 1264 in the note, 1626 now
+    gqsat_graphdeep_s2 flat150-360 flat150-33.cnf: 149 in the note, 128 now
+    gqsat_graphdeep_s3 flat30-60 flat30-3.cnf: 10 in the note, 9 now
+  random-trained on random 3-SAT: 144 (run, family) pairs, MRIR identical in 144, largest |difference| 0.0000; 14400 instances, iterations of the model different on 2, MiniSat baselines different on 0
+    gqsat_gatqsat_uf50_s1 uf100-430 uf100-0929.cnf: 13 in the note, 14 now
+    gqsat_gatqsat_uf100_s2 uf100-430 uf100-0963.cnf: 372 in the note, 371 now
+
+(b) best-validation checkpoints (val/) against the last ones (the logs of the note)
+  GAT-Q-SAT minus Graph-Q-SAT, colouring-trained on colouring, at val
+  (a) <=100 nodes  +0.189  [+0.033, +0.337] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.39/2.46/2.48/2.49/2.52 vs 2.19/2.23/2.31/2.31/2.36
+  (b) >=125 nodes  +1.041  [+0.709, +1.369] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.43/2.66/2.69/3.03/3.20 vs 1.64/1.75/1.76/1.80/1.86
+  (c) all eight    +0.615  [+0.424, +0.799] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.41/2.57/2.59/2.78/2.83 vs 1.97/1.99/2.02/2.06/2.06
+  growth (b)-(a)   +0.852  [+0.507, +1.210] *
+  GAT-Q-SAT minus Graph-Q-SAT deep, colouring-trained on colouring, at val
+  (a) <=100 nodes  +0.031  [-0.131, +0.156]    p = 52/252 = 0.2063  above 1/5, 0/5  runs 2.39/2.46/2.48/2.49/2.52 vs 2.35/2.44/2.44/2.45/2.51
+  (b) >=125 nodes  +0.360  [-0.015, +0.726]    p = 9/252 = 0.0357  above 3/5, 0/5  runs 2.43/2.66/2.69/3.03/3.20 vs 2.21/2.32/2.45/2.56/2.68
+  (c) all eight    +0.196  [-0.024, +0.391]    p = 8/252 = 0.0317  above 2/5, 0/5  runs 2.41/2.57/2.59/2.78/2.83 vs 2.32/2.38/2.40/2.50/2.59
+  growth (b)-(a)   +0.329  [-0.036, +0.732]  
+  Graph-Q-SAT wide minus Graph-Q-SAT, colouring-trained on colouring, at val
+  (a) <=100 nodes  +0.030  [-0.107, +0.168]    p = 68/252 = 0.2698  above 2/5, 0/5  runs 2.22/2.27/2.30/2.36/2.39 vs 2.19/2.23/2.31/2.31/2.36
+  (b) >=125 nodes  +0.157  [-0.081, +0.385]    p = 17/252 = 0.0675  above 3/5, 0/5  runs 1.69/1.80/1.88/2.06/2.15 vs 1.64/1.75/1.76/1.80/1.86
+  (c) all eight    +0.094  [-0.033, +0.213]    p = 3/252 = 0.0119  above 4/5, 0/5  runs 2.04/2.08/2.09/2.14/2.21 vs 1.97/1.99/2.02/2.06/2.06
+  growth (b)-(a)   +0.127  [-0.166, +0.413]  
+
+  mean MRIR of the colouring-trained variants on colouring: val / last
+    family            Graph-Q-SAT        GAT-Q-SAT Graph-Q-SAT wide Attention aggreg   GAT-Q-SAT pool Graph-Q-SAT deep
+    flat30-60       1.86 / 1.93    1.92 / 1.93    2.00 / 1.86    1.69 / 1.67    1.90 / 1.86    1.92 / 1.84
+    flat50-115      2.13 / 2.15    2.28 / 2.26    2.14 / 2.23    1.68 / 1.80    2.20 / 1.94    2.15 / 2.08
+    flat75-180      2.50 / 2.45    2.73 / 2.88    2.56 / 2.57    1.48 / 1.66    2.79 / 2.42    2.79 / 2.73
+    flat100-239     2.62 / 2.73    2.94 / 3.04    2.54 / 2.61    1.12 / 1.17    2.97 / 2.41    2.89 / 2.74
+    flat125-301     2.37 / 2.42    3.16 / 3.49    2.74 / 2.35    0.51 / 0.74    3.20 / 2.86    3.21 / 3.15
+    flat150-360     2.01 / 2.04    3.30 / 3.50    2.06 / 1.92    0.46 / 0.65    3.26 / 2.49    2.72 / 2.88
+    flat175-417     1.45 / 1.57    2.60 / 2.78    1.63 / 1.68    0.42 / 0.46    2.78 / 2.04    2.23 / 2.06
+    flat200-479     1.22 / 1.31    2.16 / 2.45    1.25 / 1.51    0.49 / 0.55    2.60 / 1.87    1.61 / 1.51
+
+  random-trained on random 3-SAT, mean MRIR val / last, and the difference GAT-Q-SAT minus Graph-Q-SAT [interval] at val and at last
+  trained on uf50-218 (5 vs 5 runs)
+    uf50-218     GAT-Q-SAT  2.26 /  2.17  Graph-Q-SAT  2.33 /  2.14  val  -0.07 [ -0.38,  +0.31]    last  +0.03 [ -0.30,  +0.30]  
+    uf100-430    GAT-Q-SAT  2.74 /  2.60  Graph-Q-SAT  2.92 /  2.65  val  -0.18 [ -1.13,  +0.80]    last  -0.05 [ -0.81,  +0.54]  
+    uf250-1065   GAT-Q-SAT  2.36 /  2.62  Graph-Q-SAT  3.24 /  3.65  val  -0.87 [ -2.23,  +0.24]    last  -1.03 [ -3.01,  +0.46]  
+    uuf50-218    GAT-Q-SAT  2.49 /  2.58  Graph-Q-SAT  2.36 /  2.23  val  +0.13 [ -0.07,  +0.30]    last  +0.35 [ +0.14,  +0.57] *
+    uuf100-430   GAT-Q-SAT  2.26 /  2.39  Graph-Q-SAT  2.35 /  1.89  val  -0.09 [ -0.41,  +0.21]    last  +0.49 [ +0.11,  +0.88] *
+    uuf250-1065  GAT-Q-SAT  1.62 /  1.62  Graph-Q-SAT  1.58 /  1.50  val  +0.03 [ -0.05,  +0.14]    last  +0.11 [ +0.00,  +0.22] *
+  trained on uf100-430 (5 vs 5 runs)
+    uf50-218     GAT-Q-SAT  1.33 /  0.73  Graph-Q-SAT  1.32 /  0.99  val  +0.01 [ -0.27,  +0.30]    last  -0.26 [ -0.64,  +0.25]  
+    uf100-430    GAT-Q-SAT  1.15 /  0.54  Graph-Q-SAT  1.36 /  0.74  val  -0.21 [ -0.53,  +0.10]    last  -0.20 [ -0.71,  +0.37]  
+    uf250-1065   GAT-Q-SAT  2.64 /  1.19  Graph-Q-SAT  4.17 /  3.67  val  -1.53 [ -3.61,  +0.61]    last  -2.48 [ -5.36,  -0.34] *
+    uuf50-218    GAT-Q-SAT  1.41 /  0.65  Graph-Q-SAT  1.17 /  0.70  val  +0.24 [ +0.10,  +0.38] *  last  -0.05 [ -0.48,  +0.47]  
+    uuf100-430   GAT-Q-SAT  1.20 /  0.68  Graph-Q-SAT  0.87 /  0.65  val  +0.33 [ +0.21,  +0.46] *  last  +0.03 [ -0.22,  +0.35]  
+    uuf250-1065  GAT-Q-SAT  1.46 /  0.97  Graph-Q-SAT  1.17 /  0.99  val  +0.30 [ +0.12,  +0.46] *  last  -0.02 [ -0.45,  +0.38]  
+  trained on uuf50-218 (1 vs 1 runs)
+    uf50-218     GAT-Q-SAT  1.90 /  1.68  Graph-Q-SAT  1.77 /  1.72  val  +0.13 [ -0.04,  +0.50]    last  -0.04 [ -0.29,  +0.34]  
+    uf100-430    GAT-Q-SAT  1.63 /  1.56  Graph-Q-SAT  1.75 /  1.66  val  -0.12 [ -0.66,  +0.56]    last  -0.10 [ -0.47,  +0.42]  
+    uf250-1065   GAT-Q-SAT  2.07 /  1.75  Graph-Q-SAT  1.65 /  1.77  val  +0.42 [ -0.21,  +1.11]    last  -0.01 [ -0.56,  +0.81]  
+    uuf50-218    GAT-Q-SAT  2.56 /  1.59  Graph-Q-SAT  2.60 /  2.38  val  -0.04 [ -0.28,  +0.14]    last  -0.80 [ -1.03,  -0.62] *
+    uuf100-430   GAT-Q-SAT  2.46 /  1.60  Graph-Q-SAT  2.33 /  1.99  val  +0.13 [ -0.04,  +0.30]    last  -0.38 [ -0.55,  -0.26] *
+    uuf250-1065  GAT-Q-SAT  1.60 /  1.15  Graph-Q-SAT  1.60 /  1.60  val  +0.00 [ -0.05,  +0.10]    last  -0.45 [ -0.55,  -0.34] *
+  trained on uuf100-430 (1 vs 1 runs)
+    uf50-218     GAT-Q-SAT  1.50 /  1.23  Graph-Q-SAT  1.47 /  1.12  val  +0.03 [ -0.28,  +0.24]    last  +0.11 [ -0.07,  +0.41]  
+    uf100-430    GAT-Q-SAT  1.23 /  1.27  Graph-Q-SAT  1.49 /  0.83  val  -0.26 [ -0.74,  +0.23]    last  +0.44 [ -0.00,  +0.73]  
+    uf250-1065   GAT-Q-SAT  1.77 /  1.88  Graph-Q-SAT  2.30 /  1.44  val  -0.53 [ -2.11,  +0.06]    last  +0.44 [ -0.13,  +1.06]  
+    uuf50-218    GAT-Q-SAT  1.94 /  1.66  Graph-Q-SAT  1.81 /  1.56  val  +0.13 [ -0.01,  +0.30]    last  +0.10 [ +0.01,  +0.25] *
+    uuf100-430   GAT-Q-SAT  1.72 /  1.38  Graph-Q-SAT  1.42 /  1.16  val  +0.30 [ +0.18,  +0.38] *  last  +0.22 [ +0.13,  +0.35] *
+    uuf250-1065  GAT-Q-SAT  1.55 /  1.45  Graph-Q-SAT  1.46 /  1.40  val  +0.08 [ -0.01,  +0.19]    last  +0.05 [ +0.01,  +0.12] *
+
+  colouring-trained GAT-Q-SAT and Graph-Q-SAT on random 3-SAT at val: logs of 0 of 10 runs in val/ (not evaluated: no comparison)
+
+(c) colouring-trained controls on random 3-SAT (ctrl_random/, last checkpoint; GAT-Q-SAT and Graph-Q-SAT from the logs of the note): mean MRIR
+    family            Graph-Q-SAT Graph-Q-SAT wide Graph-Q-SAT deep Attention aggreg        GAT-Q-SAT   GAT-Q-SAT pool
+    uf50-218                 0.59             0.83             1.34             0.34             1.36             1.31
+    uf100-430                0.37             0.49             0.98             0.24             1.05             1.11
+    uf250-1065               0.93             1.23             1.89             0.74             1.46             1.76
+    uuf50-218                0.64             0.72             1.30             0.32             1.59             1.21
+    uuf100-430               0.67             0.61             1.04             0.54             1.23             0.98
+    uuf250-1065              1.04             0.85             1.26             0.96             1.37             1.12
+  contrasts over the six families (mean of the differences of the group means), runs drawn once for all six, p as in --joint
+  GAT-Q-SAT minus Graph-Q-SAT wide         +0.555  [+0.278, +0.864] *  p = 1/252 = 0.0040
+  GAT-Q-SAT minus Graph-Q-SAT deep         +0.043  [-0.227, +0.314]    p = 95/252 = 0.3770
+  GAT-Q-SAT minus Attention aggregation    +0.819  [+0.627, +1.039] *  p = 1/252 = 0.0040
+  GAT-Q-SAT minus GAT-Q-SAT pool           +0.093  [-0.279, +0.498]    p = 92/252 = 0.3651
+  Graph-Q-SAT wide minus Graph-Q-SAT       +0.081  [-0.239, +0.370]    p = 78/252 = 0.3095
+  Graph-Q-SAT deep minus Graph-Q-SAT       +0.593  [+0.310, +0.867] *  p = 2/252 = 0.0079
+  Attention aggregation minus Graph-Q-SAT  -0.182  [-0.424, -0.015] *  p = 12/252 = 0.0476
+  GAT-Q-SAT pool minus Graph-Q-SAT         +0.543  [+0.128, +0.922] *  p = 8/252 = 0.0317
+
+(d) conflicts and propagations: the columns decisions, conflicts and propagations of a log are the counters of MiniSat in the episode of the model, read when it ends (solver_counters of the environment): the decisions of the model up to the cap and those of VSIDS after it, and the conflicts and propagations of the whole episode. The two MiniSat baselines come from the METADATA of the family, which holds only their decisions, so the ratio of the conflicts (or of the propagations) of the reference to those of the guided solver cannot be formed from these logs, and is not computed.
+  check of the definition, over the 88860 rows of results/reeval_cap500, decisions minus model_iters: 1 on 68460 satisfiable, 0 on 20400 unsatisfiable
 ```

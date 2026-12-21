@@ -13,6 +13,7 @@ cost iterations on all the families but uuf50-218 (a tie) and uuf100-430.
 Usage:
   python paper_numbers.py [--baseline family|no_restarts|with_restarts|best|stronger] [--cap 500]
   python paper_numbers.py --latex      # the rows of the tables of the note
+  python paper_numbers.py --reeval     # the complete re-evaluation of results/reeval_cap500
 """
 import argparse
 import decimal
@@ -212,8 +213,17 @@ def resolve(baseline, dataset):
     return baseline
 
 
+# run -> (directory, suffix): the log of the run is read from there and only
+# from there (--reeval, which fills it through use)
+SOURCE = {}
+
+
 def logs(run, dataset, cap, model):
     """The logs of one evaluation, in the order in which they are read."""
+    if run in SOURCE:
+        d, sfx = SOURCE[run]
+        p = os.path.join(d, f"{dataset}-{model}-max{cap}{sfx}.tsv")
+        return [p] if os.path.exists(p) else []
     dirs = [os.path.join("runs", run, "reeval"), os.path.join("runs", run),
             os.path.join("runs", run, "transfer")]
     if REEVAL_ROOT:
@@ -1256,6 +1266,162 @@ def extra(b, cap):
 TRUNCATED_VAL = ("Dec08_", "Nov13_", "Dec23_14", "Nov14_")
 
 
+# ---------------------------------------------------------------------------
+# --reeval: the complete re-evaluation at cap 500 of results/reeval_cap500,
+# i.e. last/ (every run at the checkpoint of the logs of the note), val/
+# (every run at its best validation checkpoint, results/val_ckpt.tsv, the
+# logs named -val) and ctrl_random/ (the 20 colouring-trained controls on the
+# six random families, at their last checkpoint)
+REEVAL_CAP500 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "reeval_cap500")
+CONTROLS = ["Graph-Q-SAT wide", "Graph-Q-SAT deep", "Attention aggregation", "GAT-Q-SAT pool"]
+
+
+def use(kind, runs=()):
+    """Read the logs of the runs from results/reeval_cap500/<kind> (None: back
+    to the logs of the note), emptying the cache of mats."""
+    SOURCE.clear()
+    if kind:
+        sfx = "-val" if kind == "val" else ""
+        SOURCE.update({r: (os.path.join(REEVAL_CAP500, kind, r), sfx) for r in runs})
+    _PER_PROBLEM.clear()
+
+
+def rows_by_problem(path):
+    with open(path, newline="") as f:
+        return {r["problem"]: r for r in csv.DictReader(f, delimiter="\t")}
+
+
+def group_line(groups, fams, cap, b, lab, perm=True):
+    """The contrast of the first group minus the second, as the mean over fams
+    of the difference of the group means, with the interval of joint_reps
+    and, if perm, the permutation test on the run means over fams."""
+    pt, out, A = joint_reps(groups, fams, cap, b)
+    diff = lambda v: sum(v[d][0] - v[d][1] for d in fams) / len(fams)
+    lo, hi = interval(diff(out))
+    line = f"  {lab:40s} {diff(pt):+6.3f}  [{lo:+6.3f}, {hi:+6.3f}]{excl(lo, hi)}"
+    if perm:
+        x, y = run_means(A, fams, 0), run_means(A, fams, 1)
+        c, t = perm_test(x, y)
+        line += f"  p = {c}/{t} = {c / t:.4f}"
+    print(line)
+
+
+def reeval(b, cap):
+    """The checks and contrasts of the complete re-evaluation at cap 500."""
+    import numpy as np
+    col_runs = [r for r, (v, t) in RUNS.items() if t in COL]
+    rnd_runs = [r for r, (v, t) in RUNS.items() if t not in COL]
+    print(f"baseline = {b}, cap {cap}, logs of results/reeval_cap500; {BOOT_REPS} replicates,"
+          f" seed 0, {int(BOOT_LEVEL * 100)}% intervals, bootstraps as in --joint\n")
+
+    print("(a) reproducibility: every log of last/ against the log of the same evaluation"
+          " read by the note (runs/<run>/reeval)")
+    for lab, runs, fams in (("colouring-trained on colouring", col_runs, FLAT_ALL),
+                            ("random-trained on random 3-SAT", rnd_runs, RAND)):
+        n = same = ninst = ndiff = nbase = 0
+        big, odd = 0.0, []
+        for r in runs:
+            v = NAME[RUNS[r][0]]
+            for d in fams:
+                use(None)
+                p = logs(r, d, cap, v)[0]
+                use("last", [r])
+                q = logs(r, d, cap, v)[0]
+                bb = resolve(b, d)
+                x, y = statistics.median(scores(q, bb)[0]), statistics.median(scores(p, bb)[0])
+                n, same, big = n + 1, same + (x == y), max(big, abs(x - y))
+                P, Q = rows_by_problem(p), rows_by_problem(q)
+                if set(P) != set(Q):
+                    odd.append(f"    {r} {d}: instances differ")
+                for k in sorted(set(P) & set(Q)):
+                    ninst += 1
+                    nbase += any(P[k][c] != Q[k][c]
+                                 for c in ("minisat_no_restarts", "minisat_with_restarts"))
+                    if P[k]["model_iters"] != Q[k]["model_iters"]:
+                        ndiff += 1
+                        odd.append(f"    {r} {d} {k}: {P[k]['model_iters']} in the note,"
+                                   f" {Q[k]['model_iters']} now")
+        print(f"  {lab}: {n} (run, family) pairs, MRIR identical in {same}, largest |difference|"
+              f" {big:.4f}; {ninst} instances, iterations of the model different on {ndiff},"
+              f" MiniSat baselines different on {nbase}")
+        print("\n".join(odd))
+    use(None)
+
+    print("\n(b) best-validation checkpoints (val/) against the last ones (the logs of the note)")
+    a, g, dp, wd = "GAT-Q-SAT", "Graph-Q-SAT", "Graph-Q-SAT deep", "Graph-Q-SAT wide"
+    use("val", col_runs)
+    for va, vb in ((a, g), (a, dp), (wd, g)):
+        print(f"  {va} minus {vb}, colouring-trained on colouring, at val")
+        joint_block([(va, runs_of(va, COL)), (vb, runs_of(vb, COL))], SETS, cap, b)
+    print("\n  mean MRIR of the colouring-trained variants on colouring: val / last")
+    cols = {}
+    for k in ("val", None):
+        use(k, col_runs)
+        cols[k] = {(v, d): group(v, COL, d, cap, b) for v in VARIANTS for d in FLAT_ALL}
+    print(f"    {'family':12s} " + " ".join(f"{v[:16]:>16s}" for v in VARIANTS))
+    for d in FLAT_ALL:
+        print(f"    {d:12s} " + " ".join(f"{cols['val'][v, d]:7.2f} / {cols[None][v, d]:4.2f}"
+                                         for v in VARIANTS))
+    print("\n  random-trained on random 3-SAT, mean MRIR val / last, and the difference"
+          f" {a} minus {g} [interval] at val and at last")
+    tr = ("uf50-218", "uf100-430", "uuf50-218", "uuf100-430")
+    for t in tr:
+        print(f"  trained on {t} ({len(runs_of(a, {t}))} vs {len(runs_of(g, {t}))} runs)")
+        for d in RAND:
+            cells = []
+            for k in ("val", None):
+                use(k, rnd_runs)
+                m = mats([(a, runs_of(a, {t})), (g, runs_of(g, {t}))], d, cap, b)
+                pt, out = boot_reps(*m)
+                lo, hi = interval(out)
+                cells.append((np.median(m[0], 1).mean(), np.median(m[1], 1).mean(), pt, lo, hi))
+            (av, gv, pv, lv, hv), (al, gl, pl, ll, hl) = cells
+            print(f"    {d:12s} {a} {av:5.2f} / {al:5.2f}  {g} {gv:5.2f} / {gl:5.2f}"
+                  f"  val {pv:+6.2f} [{lv:+6.2f}, {hv:+6.2f}]{excl(lv, hv)}"
+                  f"  last {pl:+6.2f} [{ll:+6.2f}, {hl:+6.2f}]{excl(ll, hl)}")
+    use(None)
+    have = [r for r in col_runs if RUNS[r][0] in (a, g)
+            and os.path.exists(os.path.join(REEVAL_CAP500, "val", r, f"{RAND[0]}-{NAME[RUNS[r][0]]}-max{cap}-val.tsv"))]
+    print(f"\n  colouring-trained {a} and {g} on random 3-SAT at val: logs of {len(have)} of"
+          f" {len(runs_of(a, COL)) + len(runs_of(g, COL))} runs in val/"
+          + ("" if have else " (not evaluated: no comparison)"))
+
+    print(f"\n(c) colouring-trained controls on random 3-SAT (ctrl_random/, last checkpoint;"
+          f" {a} and {g} from the logs of the note): mean MRIR")
+    ctrl = [r for r in col_runs if RUNS[r][0] in CONTROLS]
+    use("ctrl_random", ctrl)
+    order = [g, wd, dp, "Attention aggregation", a, "GAT-Q-SAT pool"]
+    print(f"    {'family':12s} " + " ".join(f"{v[:16]:>16s}" for v in order))
+    for d in RAND:
+        print(f"    {d:12s} " + " ".join(f"{fmt(group(v, COL, d, cap, b), 16)}" for v in order))
+    print(f"  contrasts over the six families (mean of the differences of the group means),"
+          f" runs drawn once for all six, p as in --joint")
+    for v in CONTROLS:
+        group_line([(a, runs_of(a, COL)), (v, runs_of(v, COL))], RAND, cap, b, f"{a} minus {v}")
+    for v in CONTROLS:
+        group_line([(v, runs_of(v, COL)), (g, runs_of(g, COL))], RAND, cap, b, f"{v} minus {g}")
+    use(None)
+
+    print("\n(d) conflicts and propagations: the columns decisions, conflicts and propagations"
+          " of a log are the counters of MiniSat in the episode of the model, read when it ends"
+          " (solver_counters of the environment): the decisions of the model up to the cap and"
+          " those of VSIDS after it, and the conflicts and propagations of the whole episode."
+          " The two MiniSat baselines come from the METADATA of the family, which holds only"
+          " their decisions, so the ratio of the conflicts (or of the propagations) of the"
+          " reference to those of the guided solver cannot be formed from these logs, and is"
+          " not computed.")
+    c, n = {}, 0
+    for path in glob.glob(os.path.join(REEVAL_CAP500, "*", "*", "*.tsv")):
+        kind = "unsatisfiable" if os.path.basename(path).startswith("uuf") else "satisfiable"
+        for row in rows_by_problem(path).values():
+            n += 1
+            k = (kind, "NA" if row["decisions"] == "NA"
+                 else int(row["decisions"]) - int(row["model_iters"]))
+            c[k] = c.get(k, 0) + 1
+    print(f"  check of the definition, over the {n} rows of results/reeval_cap500, decisions"
+          f" minus model_iters: " + ", ".join(f"{k[1]} on {c[k]} {k[0]}" for k in sorted(c, key=str)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--baseline", default="family",
@@ -1283,6 +1449,8 @@ def main():
                     help="the check of the port: the logs before it against those after")
     ap.add_argument("--extra", action="store_true",
                     help="further contrasts: ratio scale, caps, random-trained, transfer after the port")
+    ap.add_argument("--reeval", action="store_true",
+                    help="the complete re-evaluation at cap 500 of results/reeval_cap500")
     a = ap.parse_args()
     global REEVAL_ROOT, MIN_ITERS
     REEVAL_ROOT = a.reeval_root
@@ -1296,7 +1464,8 @@ def main():
         return
     for opt, fun in ((a.joint, joint), (a.multiplicity, multiplicity),
                      (a.sensitivity, sensitivity), (a.families, families),
-                     (a.port, port), (a.extra, extra)):
+                     (a.port, port), (a.extra, extra),
+                     (a.reeval, reeval)):
         if opt:
             fun(b, cap)
             return
