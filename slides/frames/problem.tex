@@ -24,7 +24,7 @@
           heuristic, usually VSIDS (Variable State Independent Decaying Sum), which ranks the variables by activity counters, increased for the variables involved in each conflict and periodically decayed.
     \item The counters usually carry little information at the start of the search, and a poor
           decision may make the search longer but cannot make the answer wrong: the heuristic is
-          (arguably) a natural place for a learned policy.
+          a natural place for a learned policy.
     \item Graph-Q-SAT (Kurin et al., 2020) learns it by Deep Q-Learning on the bipartite
           graph of the formula, and sums the messages of all the neighbors of a node with the
           same weight.
