@@ -172,15 +172,23 @@ def minisat_counters(dataset, baseline):
     return _COUNTERS[k]
 
 
+# the pseudo-count added to both conflict counts, which are 0 on many small
+# instances; with 0, a ratio 0/0 is 1 and c/0 is infinite
+PSEUDO = 1
+
+
 def counter_ratio(path, row, baseline):
     """The ratio of MEASURE of the baseline to that of the episode of the model
-    on the instance of a row; for the conflicts, which are 0 on many small
-    instances, both counts are increased by 1 (a ratio of 1 when neither
-    solver meets a conflict)."""
+    on the instance of a row, for the conflicts with PSEUDO added to both."""
     dataset = os.path.basename(path).split("-max")[0].rsplit("-", 1)[0]
     ref = float(minisat_counters(dataset, baseline)[row["problem"]][MEASURE])
     own = float(row[MEASURE])
-    return (ref + 1) / (own + 1) if MEASURE == "conflicts" else ref / own
+    if MEASURE != "conflicts":
+        return ref / own
+    if PSEUDO == 0 and own == 0:
+        return 1.0 if ref == 0 else float("inf")
+    return (ref + PSEUDO) / (own + PSEUDO)
+
 
 # where the instances of a dataset are, as in reeval.sh and transfer_study.py
 DATA = {"aim": "data/aim", "planning": "data/planning"}
@@ -706,7 +714,6 @@ def joint(b, cap):
     """The contrasts of the colouring-trained variants over sets of families,
     with runs shared by the families (joint_reps), and the share of the gap
     between GAT-Q-SAT and Graph-Q-SAT closed by Graph-Q-SAT deep."""
-    import numpy as np
     print(f"baseline = {b}, cap {cap}, colouring-trained on colouring: two-way bootstrap"
           f" (runs drawn once per replicate for all the families, instances per family),"
           f" {BOOT_REPS} replicates, seed 0, {int(BOOT_LEVEL * 100)}% intervals")
@@ -719,6 +726,13 @@ def joint(b, cap):
         print(f"{va} minus {vb}")
         joint_block([(va, runs_of(va, COL)), (vb, runs_of(vb, COL))], SETS, cap, b)
         print()
+    share(b, cap)
+
+
+def share(b, cap):
+    """The share of the gap between GAT-Q-SAT and Graph-Q-SAT closed by
+    Graph-Q-SAT deep on the families from 125 nodes (in --joint)."""
+    import numpy as np
     a, g, dp = "GAT-Q-SAT", "Graph-Q-SAT", "Graph-Q-SAT deep"
     print(f"share of the gap {a} minus {g} closed by {dp}: (deep - Graph-Q-SAT) / (GAT-Q-SAT -"
           f" Graph-Q-SAT), the three groups in one two-way bootstrap over the four families"
@@ -1281,7 +1295,7 @@ def extra(b, cap):
 
     print("\n(f) best minus last validation MRIR (results/val_ckpt.tsv), median over the runs")
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "val_ckpt.tsv")) as f:
-        vc = list(_csv.DictReader(f, delimiter="\t"))
+        vc = [r for r in _csv.DictReader(f, delimiter="\t") if r["run"] in RUNS]
     cut = [r for r in RUNS if r.startswith(TRUNCATED_VAL)]
     for lab, keep in (("all", lambda r: True), (f"without the {len(cut)} with a truncated validation log",
                                                lambda r: r["run"] not in cut)):
@@ -1337,9 +1351,32 @@ def group_line(groups, fams, cap, b, lab, perm=True):
     print(line)
 
 
+def finite_block(groups, cap, b):
+    """As joint_block, for a measure whose replicates may be infinite: each
+    interval comes from the replicates in which the contrast is finite, and
+    the number of the others is printed."""
+    import numpy as np
+    pt, out, A = joint_reps(groups, FLAT_ALL, cap, b)
+    diff = lambda v, fs: sum(v[d][0] - v[d][1] for d in fs) / len(fs)
+    rows = [(lab, diff(pt, fs), diff(out, fs), fs) for lab, fs in SETS]
+    rows.append(("growth (b)-(a)", diff(pt, LARGE) - diff(pt, SMALL),
+                 diff(out, LARGE) - diff(out, SMALL), None))
+    for lab, p, o, fs in rows:
+        ok = np.isfinite(o)
+        lo, hi = interval(o[ok])
+        line = f"  {lab:16s} {p:+6.3f}  [{lo:+6.3f}, {hi:+6.3f}]{excl(lo, hi)}"
+        if (~ok).any():
+            line += f"  ({(~ok).sum()} replicates not finite, left out)"
+        if fs is not None:
+            c, t = perm_test(run_means(A, fs, 0), run_means(A, fs, 1))
+            line += f"  p = {c}/{t}"
+        print(line)
+
+
 def reeval(b, cap):
     """The checks and contrasts of the complete re-evaluation at cap 500."""
     import numpy as np
+    global MEASURE, PSEUDO
     col_runs = [r for r, (v, t) in RUNS.items() if t in COL]
     rnd_runs = [r for r, (v, t) in RUNS.items() if t not in COL]
     print(f"baseline = {b}, cap {cap}, logs of results/reeval_cap500; {BOOT_REPS} replicates,"
@@ -1384,6 +1421,36 @@ def reeval(b, cap):
     for va, vb in ((a, g), (a, dp), (wd, g)):
         print(f"  {va} minus {vb}, colouring-trained on colouring, at val")
         joint_block([(va, runs_of(va, COL)), (vb, runs_of(vb, COL))], SETS, cap, b)
+    pl = "GAT-Q-SAT pool"
+    print(f"  {pl} minus {a}, colouring-trained, at val: per family (interval of --bootstrap,"
+          f" permutation test on the per-run MRIR) and over the four from 125 nodes")
+    groups = [(pl, runs_of(pl, COL)), (a, runs_of(a, COL))]
+    for d in LARGE:
+        m = mats(groups, d, cap, b)
+        pt, out = boot_reps(*m)
+        lo, hi = interval(out)
+        c, t = perm_test(np.median(m[0], 1), np.median(m[1], 1))
+        print(f"    {d:12s} {pt:+6.3f}  [{lo:+6.3f}, {hi:+6.3f}]{excl(lo, hi)}  p = {c}/{t}")
+    group_line(groups, LARGE, cap, b, "  over the four")
+    print("  at val, as in --joint:")
+    share(b, cap)
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "results",
+                           "val_curves.tsv"), newline="") as f:
+        curves = {}
+        for r in csv.DictReader(f, delimiter="\t"):
+            curves.setdefault(r["run"], []).append(float(r["val_mrir"]))
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "results",
+                           "val_ckpt.tsv"), newline="") as f:
+        vc = {r["run"]: r for r in csv.DictReader(f, delimiter="\t")}
+    ties = {r: sum(x == max(v) for x in v) for r, v in curves.items() if r in RUNS}
+    print(f"  validation points at the maximum (results/val_curves.tsv): "
+          f"{sum(n > 1 for n in ties.values())} of {len(ties)} runs reach it more than once ("
+          + ", ".join(f"{r} {n}" for r, n in ties.items() if n > 1) + "); select_val_ckpt.py"
+          f" takes the first step reaching the maximum, as dqn.py keeps best_eval_so_far")
+    print("  runs with a truncated validation log: " + "; ".join(
+        f"{r} {vc[r]['n_evals']} of 50 evaluations, best at step {vc[r]['best_step']}"
+        f" ({vc[r]['best_ckpt']}), last logged {vc[r]['last_step']}"
+        for r in RUNS if r.startswith(TRUNCATED_VAL)))
     print("\n  mean MRIR of the colouring-trained variants on colouring: val / last")
     cols = {}
     for k in ("val", None):
@@ -1410,6 +1477,22 @@ def reeval(b, cap):
             print(f"    {d:12s} {a} {av:5.2f} / {al:5.2f}  {g} {gv:5.2f} / {gl:5.2f}"
                   f"  val {pv:+6.2f} [{lv:+6.2f}, {hv:+6.2f}]{excl(lv, hv)}"
                   f"  last {pl:+6.2f} [{ll:+6.2f}, {hl:+6.2f}]{excl(ll, hl)}")
+    t = "uf100-430"
+    nov13 = [r for r in runs_of(a, {t}) if r in PRE_PORT]
+    print(f"  trained on {t}, {a} minus {g} at val [interval of --bootstrap]: all the runs,"
+          f" without the {a} run with a truncated validation log ({nov13[0]}), and only the"
+          f" runs trained after the port")
+    use("val", rnd_runs)
+    sets = (("5 vs 5", runs_of(a, {t}), runs_of(g, {t})),
+            ("4 vs 5", runs_of(a, {t}, drop=nov13), runs_of(g, {t})),
+            ("4 vs 4", runs_of(a, {t}, drop=PRE_PORT), runs_of(g, {t}, drop=PRE_PORT)))
+    for d in RAND:
+        cells = []
+        for lab, ra, rg in sets:
+            pt, out = boot_reps(*mats([(a, ra), (g, rg)], d, cap, b))
+            lo, hi = interval(out)
+            cells.append(f"{lab} {pt:+6.2f} [{lo:+6.2f}, {hi:+6.2f}]{excl(lo, hi)}")
+        print(f"    {d:12s} " + "  ".join(cells))
     use(None)
     print(f"\n  colouring-trained {a} and {g} on random 3-SAT: mean MRIR at val (val_cross/)"
           f" / at last (the logs of the note), and the difference {a} minus {g}")
@@ -1467,7 +1550,8 @@ def reeval(b, cap):
           " MiniSat alone (results/minisat_counters, the baseline of the MRIR: with restarts on"
           " colouring) to the same counter in the episode of the model (the decisions of the"
           " model up to the cap, then VSIDS, the conflicts and propagations of the whole"
-          " episode); for the conflicts both counts plus 1; median over the instances, mean"
+          " episode); for the conflicts a pseudo-count added to both counts (1, and 0 and 5 to"
+          " compare); median over the instances, mean"
           " over the runs, bootstraps as in --joint")
     c = {}
     for path in glob.glob(os.path.join(MINISAT_COUNTERS, "*.tsv")):
@@ -1502,12 +1586,22 @@ def reeval(b, cap):
                 pg += row["propagations"] == "0"
     print(f"  no conflict: MiniSat alone on {zr} of {nr} instances, the model in {zg} of {ng}"
           f" episodes (mostly flat30-60 and flat50-115); no propagation: {pg} episodes")
-    global MEASURE
     use("last", col_runs)
+    MEASURE = "conflicts"
+    for k in (0, 5):
+        PSEUDO = k
+        _PER_PROBLEM.clear()
+        print(f"\n  conflicts with pseudo-count {k}" + (" (0/0 = 1, c/0 = infinite)" if k == 0 else ""))
+        for va, vb in ((a, g), (a, dp)):
+            pt, _, A = joint_reps([(va, runs_of(va, COL)), (vb, runs_of(vb, COL))], FLAT_ALL, cap, b)
+            inf = sum(int(np.isinf(np.median(x, 1)).sum()) for d in FLAT_ALL for x in A[d])
+            print(f"  {va} minus {vb} (infinite run medians: {inf})")
+            finite_block([(va, runs_of(va, COL)), (vb, runs_of(vb, COL))], cap, b)
+    PSEUDO = 1
     for m in ("conflicts", "propagations"):
         MEASURE = m
         _PER_PROBLEM.clear()
-        print(f"\n  {m}: reference / guided")
+        print(f"\n  {m}: reference / guided" + (", pseudo-count 1" if m == "conflicts" else ""))
         for va, vb in ((a, g), (a, dp), (wd, g)):
             print(f"  {va} minus {vb}")
             joint_block([(va, runs_of(va, COL)), (vb, runs_of(vb, COL))], SETS, cap, b)

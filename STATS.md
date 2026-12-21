@@ -104,10 +104,23 @@ unchanged byte for byte.
   MRIR (with restarts on colouring) over the counter of the episode of the
   model, the median over the instances, the mean over the runs; for the
   conflicts, which are 0 on many episodes of flat30-60 and flat50-115, both
-  counts are increased by 1 (with 0/0 = 1 and c/0 = infinity instead no
-  median is infinite, and the mean of a variant rises by up to 1.5 on
+  counts are increased by a pseudo-count, 1 unless stated (with 0/0 = 1 and
+  c/0 = infinity instead the mean of a variant rises by up to 1.5 on
   flat50-115, 0.2 on flat125-301 and 0.08 from flat150-360 on). The logs are those of `last/`, since the
   logs of the note have no counters; (a) shows they give the same MRIR.
+  Further at val, in (b): GAT-Q-SAT pool minus GAT-Q-SAT per family from
+  125 nodes (interval of `--bootstrap`, permutation test on the per-run
+  MRIR of the family) and over the four; the share closed by deep computed
+  exactly as in `--joint` (the same function); the validation points at the
+  maximum, `select_val_ckpt.py` taking the first step that reaches it; the
+  four truncated validation logs; and, for the runs trained on uf100-430,
+  the difference without the GAT-Q-SAT run with a truncated validation log
+  (`Nov13`) and with the runs trained after the port only. In (d) the
+  conflicts are also given with pseudo-count 0 (0/0 = 1, c/0 infinite: no
+  run median is infinite, but some replicates are, on flat30-60 and
+  flat50-115, and the intervals of the contrasts that include those
+  families come from the finite replicates, whose number left out is
+  printed) and 5.
 
 ## Agreement with the referees' scripts
 
@@ -887,6 +900,8 @@ baseline = family, 10000 replicates, seed 0, 95% intervals
 ## python paper_numbers.py --reeval
 
 ```
+/run/media/david/Donato Meoli/golia/claude-scratch/gatqsat-R/impl2/GATQSAT/paper_numbers.py:1360: RuntimeWarning: invalid value encountered in subtract
+  diff = lambda v, fs: sum(v[d][0] - v[d][1] for d in fs) / len(fs)
 baseline = family, cap 500, logs of results/reeval_cap500; 10000 replicates, seed 0, 95% intervals, bootstraps as in --joint
 
 (a) reproducibility: every log of last/ against the log of the same evaluation read by the note (runs/<run>/reeval)
@@ -922,6 +937,22 @@ baseline = family, cap 500, logs of results/reeval_cap500; 10000 replicates, see
   (b) >=125 nodes  +0.157  [-0.081, +0.385]    p = 17/252 = 0.0675  above 3/5, 0/5  runs 1.69/1.80/1.88/2.06/2.15 vs 1.64/1.75/1.76/1.80/1.86
   (c) all eight    +0.094  [-0.033, +0.213]    p = 3/252 = 0.0119  above 4/5, 0/5  runs 2.04/2.08/2.09/2.14/2.21 vs 1.97/1.99/2.02/2.06/2.06
   growth (b)-(a)   +0.127  [-0.166, +0.413]  
+  GAT-Q-SAT pool minus GAT-Q-SAT, colouring-trained, at val: per family (interval of --bootstrap, permutation test on the per-run MRIR) and over the four from 125 nodes
+    flat125-301  +0.047  [-0.455, +0.456]    p = 87/252
+    flat150-360  -0.039  [-0.646, +0.626]    p = 116/252
+    flat175-417  +0.181  [-0.425, +0.842]    p = 72/252
+    flat200-479  +0.437  [-0.116, +1.164]    p = 8/252
+    over the four                          +0.157  [-0.191, +0.537]    p = 44/252 = 0.1746
+  at val, as in --joint:
+share of the gap GAT-Q-SAT minus Graph-Q-SAT closed by Graph-Q-SAT deep: (deep - Graph-Q-SAT) / (GAT-Q-SAT - Graph-Q-SAT), the three groups in one two-way bootstrap over the four families from 125 nodes; replicates with a gap <= 0.05 are dropped
+  flat125-301   1.06  [+0.47, +2.14]  (dropped 29)
+  flat150-360   0.55  [+0.15, +1.16]  (dropped 0)
+  flat175-417   0.68  [+0.26, +1.48]  (dropped 0)
+  flat200-479   0.42  [-0.12, +1.05]  (dropped 9)
+  mean of four  0.65  [+0.40, +1.03]  (dropped 0)
+  flat125-301 minus flat200-479: +0.64  [-0.26, +1.87], share of replicates <= 0: 0.069
+  validation points at the maximum (results/val_curves.tsv): 7 of 54 runs reach it more than once (gqsat_gatqsat_s3 2, gqsat_graphwide_s1 2, gqsat_attnagg_s2 2, gqsat_gatpool_s3 2, gqsat_graphwide_s5 2, gqsat_graphdeep_s1 3, gqsat_graphdeep_s2 2); select_val_ckpt.py takes the first step reaching the maximum, as dqn.py keeps best_eval_so_far
+  runs with a truncated validation log: Dec08_08-39-57_e63e47f25457 22 of 50 evaluations, best at step 20999 (model_21000.chkp), last logged 21999; Nov13_03-55-51_c42e8ad320d8 9 of 50 evaluations, best at step 6999 (model_7000.chkp), last logged 8999; Dec23_14-42-44_90582559eea7 17 of 50 evaluations, best at step 8999 (model_9000.chkp), last logged 16999; Nov14_03-26-36_54337a27a809 47 of 50 evaluations, best at step 2999 (model_3000.chkp), last logged 46999
 
   mean MRIR of the colouring-trained variants on colouring: val / last
     family            Graph-Q-SAT        GAT-Q-SAT Graph-Q-SAT wide Attention aggreg   GAT-Q-SAT pool Graph-Q-SAT deep
@@ -963,6 +994,13 @@ baseline = family, cap 500, logs of results/reeval_cap500; 10000 replicates, see
     uuf50-218    GAT-Q-SAT  1.94 /  1.66  Graph-Q-SAT  1.81 /  1.56  val  +0.13 [ -0.01,  +0.30]    last  +0.10 [ +0.01,  +0.25] *
     uuf100-430   GAT-Q-SAT  1.72 /  1.38  Graph-Q-SAT  1.42 /  1.16  val  +0.30 [ +0.18,  +0.38] *  last  +0.22 [ +0.13,  +0.35] *
     uuf250-1065  GAT-Q-SAT  1.55 /  1.45  Graph-Q-SAT  1.46 /  1.40  val  +0.08 [ -0.01,  +0.19]    last  +0.05 [ +0.01,  +0.12] *
+  trained on uf100-430, GAT-Q-SAT minus Graph-Q-SAT at val [interval of --bootstrap]: all the runs, without the GAT-Q-SAT run with a truncated validation log (Nov13_03-55-51_c42e8ad320d8), and only the runs trained after the port
+    uf50-218     5 vs 5  +0.01 [ -0.27,  +0.30]    4 vs 5  +0.00 [ -0.29,  +0.33]    4 vs 4  -0.00 [ -0.33,  +0.34]  
+    uf100-430    5 vs 5  -0.21 [ -0.53,  +0.10]    4 vs 5  -0.19 [ -0.53,  +0.13]    4 vs 4  -0.18 [ -0.58,  +0.17]  
+    uf250-1065   5 vs 5  -1.53 [ -3.61,  +0.61]    4 vs 5  -1.37 [ -3.57,  +0.90]    4 vs 4  -0.94 [ -2.70,  +1.38]  
+    uuf50-218    5 vs 5  +0.24 [ +0.10,  +0.38] *  4 vs 5  +0.25 [ +0.11,  +0.40] *  4 vs 4  +0.22 [ +0.07,  +0.37] *
+    uuf100-430   5 vs 5  +0.33 [ +0.21,  +0.46] *  4 vs 5  +0.35 [ +0.21,  +0.48] *  4 vs 4  +0.33 [ +0.19,  +0.47] *
+    uuf250-1065  5 vs 5  +0.30 [ +0.12,  +0.46] *  4 vs 5  +0.30 [ +0.09,  +0.46] *  4 vs 4  +0.25 [ +0.05,  +0.40] *
 
   colouring-trained GAT-Q-SAT and Graph-Q-SAT on random 3-SAT: mean MRIR at val (val_cross/) / at last (the logs of the note), and the difference GAT-Q-SAT minus Graph-Q-SAT
     uf50-218     GAT-Q-SAT  1.37 /  1.36  Graph-Q-SAT  0.92 /  0.59  difference  +0.45 /  +0.77
@@ -1003,12 +1041,36 @@ baseline = family, cap 500, logs of results/reeval_cap500; 10000 replicates, see
   Attention aggregation minus Graph-Q-SAT  -0.182  [-0.424, -0.015] *  p = 12/252 = 0.0476
   GAT-Q-SAT pool minus Graph-Q-SAT         +0.543  [+0.128, +0.922] *  p = 8/252 = 0.0317
 
-(d) conflicts and propagations, colouring-trained on colouring, last checkpoint (last/, whose MRIR are those of the note): per instance the ratio of the counter of MiniSat alone (results/minisat_counters, the baseline of the MRIR: with restarts on colouring) to the same counter in the episode of the model (the decisions of the model up to the cap, then VSIDS, the conflicts and propagations of the whole episode); for the conflicts both counts plus 1; median over the instances, mean over the runs, bootstraps as in --joint
+(d) conflicts and propagations, colouring-trained on colouring, last checkpoint (last/, whose MRIR are those of the note): per instance the ratio of the counter of MiniSat alone (results/minisat_counters, the baseline of the MRIR: with restarts on colouring) to the same counter in the episode of the model (the decisions of the model up to the cap, then VSIDS, the conflicts and propagations of the whole episode); for the conflicts a pseudo-count added to both counts (1, and 0 and 5 to compare); median over the instances, mean over the runs, bootstraps as in --joint
   MiniSat alone, decisions minus steps (steps = METADATA): 1 on 2202 satisfiable, 0 on 600 unsatisfiable
   episodes of the model (94860 rows of results/reeval_cap500), decisions minus model_iters: 1 on 71460 satisfiable, 0 on 23400 unsatisfiable
   no conflict: MiniSat alone on 47 of 801 instances, the model in 2902 of 24030 episodes (mostly flat30-60 and flat50-115); no propagation: 0 episodes
 
-  conflicts: reference / guided
+  conflicts with pseudo-count 0 (0/0 = 1, c/0 = infinite)
+  GAT-Q-SAT minus Graph-Q-SAT (infinite run medians: 0)
+  (a) <=100 nodes  +1.163  [+0.641, +1.829] *  (202 replicates not finite, left out)  p = 1/252
+  (b) >=125 nodes  +1.404  [+0.995, +1.895] *  p = 1/252
+  (c) all eight    +1.283  [+0.965, +1.687] *  (202 replicates not finite, left out)  p = 1/252
+  growth (b)-(a)   +0.241  [-0.548, +0.979]    (202 replicates not finite, left out)
+  GAT-Q-SAT minus Graph-Q-SAT deep (infinite run medians: 0)
+  (a) <=100 nodes  +0.202  [-0.652, +0.785]    (1060 replicates not finite, left out)  p = 43/252
+  (b) >=125 nodes  +0.552  [+0.085, +1.000] *  p = 1/252
+  (c) all eight    +0.377  [-0.104, +0.724]    (1060 replicates not finite, left out)  p = 2/252
+  growth (b)-(a)   +0.350  [-0.403, +1.342]    (1060 replicates not finite, left out)
+
+  conflicts with pseudo-count 5
+  GAT-Q-SAT minus Graph-Q-SAT (infinite run medians: 0)
+  (a) <=100 nodes  +0.268  [+0.118, +0.400] *  p = 1/252
+  (b) >=125 nodes  +1.168  [+0.813, +1.546] *  p = 1/252
+  (c) all eight    +0.718  [+0.529, +0.913] *  p = 1/252
+  growth (b)-(a)   +0.901  [+0.520, +1.326] *
+  GAT-Q-SAT minus Graph-Q-SAT deep (infinite run medians: 0)
+  (a) <=100 nodes  +0.030  [-0.109, +0.160]    p = 69/252
+  (b) >=125 nodes  +0.482  [+0.105, +0.820] *  p = 2/252
+  (c) all eight    +0.256  [+0.062, +0.427] *  p = 1/252
+  growth (b)-(a)   +0.452  [+0.029, +0.833] *
+
+  conflicts: reference / guided, pseudo-count 1
   GAT-Q-SAT minus Graph-Q-SAT
   (a) <=100 nodes  +0.629  [+0.348, +1.017] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.45/2.47/2.60/2.73/2.74 vs 1.85/1.91/1.92/2.05/2.11
   (b) >=125 nodes  +1.347  [+0.951, +1.810] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 2.72/2.78/2.98/3.10/3.34 vs 1.33/1.42/1.60/1.88/1.95
