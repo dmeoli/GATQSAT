@@ -53,3 +53,4 @@ gqsat_gatqsat_uf100_s1	GAT-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-4
 gqsat_gatqsat_uf100_s2	GAT-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	50	39999	1.5571	model_40000.chkp	1	49999	0.3673	model_50029.chkp
 gqsat_gatqsat_uf100_s3	GAT-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	50	43999	1.4473	model_44000.chkp	1	49999	0.3332	model_50101.chkp
 gqsat_gatqsat_uf100_s4	GAT-Q-SAT	uf100-430	data/uniform-random-3-sat/val/uf100-430	49	6999	1.4819	model_7000.chkp	1	49999	0.2991	model_50081.chkp
+gqsat_graphqsat_retrain_not_in_paper	Graph-Q-SAT	flat50-115	data/graph-coloring/val/flat50-115	50	35999	2.5000	model_36000.chkp	1	49999	2.3542	model_50000.chkp
