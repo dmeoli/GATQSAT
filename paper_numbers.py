@@ -1496,6 +1496,12 @@ def reeval(b, cap):
             lo, hi = interval(out)
             cells.append(f"{lab} {pt:+6.2f} [{lo:+6.2f}, {hi:+6.2f}]{excl(lo, hi)}")
         print(f"    {d:12s} " + "  ".join(cells))
+    use(None)
+    ra, rg = runs_of(a, {t}, drop=PRE_PORT), runs_of(g, {t}, drop=PRE_PORT)
+    pt, out = boot_reps(*mats([(a, ra), (g, rg)], "uf250-1065", cap, b))
+    lo, hi = interval(out)
+    print(f"  trained on {t}, only the runs trained after the port (4 vs 4), last checkpoint"
+          f" (the logs of the note), uf250-1065: {a} minus {g} {pt:+.2f} [{lo:+.2f}, {hi:+.2f}]")
     print(f"\n  random-trained on colouring: mean MRIR at val (val_transfer/) / at last (the logs"
           f" of the note), the difference {a} minus {g} at val and at last, and the contrasts of"
           f" --joint at val and at last")

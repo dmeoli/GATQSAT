@@ -124,7 +124,8 @@ unchanged byte for byte.
   but at val; the random-trained runs on colouring at val against last,
   with the contrasts of `--joint`; and, for the runs trained on uf100-430,
   the difference without the GAT-Q-SAT run with a truncated validation log
-  (`Nov13`) and with the runs trained after the port only. In (d) the
+  (`Nov13`) and with the runs trained after the port only, and with these
+  4 vs 4 at the last checkpoint on uf250-1065 (cited in the paper). In (d) the
   conflicts are also given with pseudo-count 0 (0/0 = 1, c/0 infinite: no
   run median is infinite, but some replicates are, on flat30-60 and
   flat50-115, and the intervals of the contrasts that include those
@@ -1015,6 +1016,7 @@ share of the gap GAT-Q-SAT minus Graph-Q-SAT closed by Graph-Q-SAT deep: (deep -
     uuf50-218    5 vs 5  +0.24 [ +0.10,  +0.38] *  4 vs 5  +0.25 [ +0.11,  +0.40] *  4 vs 4  +0.22 [ +0.07,  +0.37] *
     uuf100-430   5 vs 5  +0.33 [ +0.21,  +0.46] *  4 vs 5  +0.35 [ +0.21,  +0.48] *  4 vs 4  +0.33 [ +0.19,  +0.47] *
     uuf250-1065  5 vs 5  +0.30 [ +0.12,  +0.46] *  4 vs 5  +0.30 [ +0.09,  +0.46] *  4 vs 4  +0.25 [ +0.05,  +0.40] *
+  trained on uf100-430, only the runs trained after the port (4 vs 4), last checkpoint (the logs of the note), uf250-1065: GAT-Q-SAT minus Graph-Q-SAT -1.80 [-4.84, +0.25]
 
   random-trained on colouring: mean MRIR at val (val_transfer/) / at last (the logs of the note), the difference GAT-Q-SAT minus Graph-Q-SAT at val and at last, and the contrasts of --joint at val and at last
   trained on uf50-218 (5 vs 5 runs)
