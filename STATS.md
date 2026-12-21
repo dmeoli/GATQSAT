@@ -70,7 +70,9 @@ unchanged byte for byte.
   evaluations at the checkpoint with the best validation MRIR
   (`results/val_ckpt.tsv`, files named `-val`), `val_cross/` the
   colouring-trained Graph-Q-SAT and GAT-Q-SAT (five seeds each) at that
-  checkpoint on the six random families, and `ctrl_random/` the 20
+  checkpoint on the six random families, `val_transfer/` the 20 runs
+  trained on uf50-218 and uf100-430 at that checkpoint on the eight
+  colouring families, and `ctrl_random/` the 20
   colouring-trained controls (wide, deep, attention aggregation, pool, five
   seeds each) on the six random families at their last checkpoint. (a)
   compares each log of `last/` with the log of the same evaluation that the
@@ -113,7 +115,14 @@ unchanged byte for byte.
   MRIR of the family) and over the four; the share closed by deep computed
   exactly as in `--joint` (the same function); the validation points at the
   maximum, `select_val_ckpt.py` taking the first step that reaches it; the
-  four truncated validation logs; and, for the runs trained on uf100-430,
+  four truncated validation logs (the ties are counted over the 54 runs of
+  `RUNS`); GAT-Q-SAT minus Graph-Q-SAT with the sixth run of Graph-Q-SAT
+  (`gqsat_graphqsat_retrain_not_in_paper`, whose validation points are the
+  last rows of `results/val_curves.tsv` and `results/val_ckpt.tsv`, with
+  its `val_set` written without the leading `../`, which no reader uses;
+  `--extra` (f) reads only the runs of `RUNS`), as in `--sensitivity` (i)
+  but at val; the random-trained runs on colouring at val against last,
+  with the contrasts of `--joint`; and, for the runs trained on uf100-430,
   the difference without the GAT-Q-SAT run with a truncated validation log
   (`Nov13`) and with the runs trained after the port only. In (d) the
   conflicts are also given with pseudo-count 0 (0/0 = 1, c/0 infinite: no
@@ -953,6 +962,11 @@ share of the gap GAT-Q-SAT minus Graph-Q-SAT closed by Graph-Q-SAT deep: (deep -
   flat125-301 minus flat200-479: +0.64  [-0.26, +1.87], share of replicates <= 0: 0.069
   validation points at the maximum (results/val_curves.tsv): 7 of 54 runs reach it more than once (gqsat_gatqsat_s3 2, gqsat_graphwide_s1 2, gqsat_attnagg_s2 2, gqsat_gatpool_s3 2, gqsat_graphwide_s5 2, gqsat_graphdeep_s1 3, gqsat_graphdeep_s2 2); select_val_ckpt.py takes the first step reaching the maximum, as dqn.py keeps best_eval_so_far
   runs with a truncated validation log: Dec08_08-39-57_e63e47f25457 22 of 50 evaluations, best at step 20999 (model_21000.chkp), last logged 21999; Nov13_03-55-51_c42e8ad320d8 9 of 50 evaluations, best at step 6999 (model_7000.chkp), last logged 8999; Dec23_14-42-44_90582559eea7 17 of 50 evaluations, best at step 8999 (model_9000.chkp), last logged 16999; Nov14_03-26-36_54337a27a809 47 of 50 evaluations, best at step 2999 (model_3000.chkp), last logged 46999
+  GAT-Q-SAT minus Graph-Q-SAT at val with the sixth run of Graph-Q-SAT (gqsat_graphqsat_retrain_not_in_paper, val/), 5 vs 6
+  (a) <=100 nodes  +0.162  [+0.005, +0.310] *  p = 2/462 = 0.0043  above 4/5, 0/6  runs 2.39/2.46/2.48/2.49/2.52 vs 2.19/2.23/2.31/2.31/2.36/2.44
+  (b) >=125 nodes  +1.030  [+0.703, +1.361] *  p = 1/462 = 0.0022  above 5/5, 0/6  runs 2.43/2.66/2.69/3.03/3.20 vs 1.64/1.75/1.76/1.80/1.83/1.86
+  (c) all eight    +0.596  [+0.403, +0.780] *  p = 1/462 = 0.0022  above 5/5, 0/6  runs 2.41/2.57/2.59/2.78/2.83 vs 1.97/1.99/2.02/2.06/2.06/2.13
+  growth (b)-(a)   +0.868  [+0.528, +1.229] *
 
   mean MRIR of the colouring-trained variants on colouring: val / last
     family            Graph-Q-SAT        GAT-Q-SAT Graph-Q-SAT wide Attention aggreg   GAT-Q-SAT pool Graph-Q-SAT deep
@@ -1002,6 +1016,46 @@ share of the gap GAT-Q-SAT minus Graph-Q-SAT closed by Graph-Q-SAT deep: (deep -
     uuf100-430   5 vs 5  +0.33 [ +0.21,  +0.46] *  4 vs 5  +0.35 [ +0.21,  +0.48] *  4 vs 4  +0.33 [ +0.19,  +0.47] *
     uuf250-1065  5 vs 5  +0.30 [ +0.12,  +0.46] *  4 vs 5  +0.30 [ +0.09,  +0.46] *  4 vs 4  +0.25 [ +0.05,  +0.40] *
 
+  random-trained on colouring: mean MRIR at val (val_transfer/) / at last (the logs of the note), the difference GAT-Q-SAT minus Graph-Q-SAT at val and at last, and the contrasts of --joint at val and at last
+  trained on uf50-218 (5 vs 5 runs)
+    flat30-60    GAT-Q-SAT  1.46 /  1.47  Graph-Q-SAT  0.87 /  0.84  difference  +0.60 /  +0.63
+    flat50-115   GAT-Q-SAT  1.47 /  1.48  Graph-Q-SAT  0.89 /  1.03  difference  +0.58 /  +0.45
+    flat75-180   GAT-Q-SAT  1.50 /  1.63  Graph-Q-SAT  0.88 /  1.16  difference  +0.62 /  +0.47
+    flat100-239  GAT-Q-SAT  1.64 /  1.50  Graph-Q-SAT  0.81 /  1.08  difference  +0.84 /  +0.41
+    flat125-301  GAT-Q-SAT  1.60 /  1.37  Graph-Q-SAT  0.72 /  0.81  difference  +0.89 /  +0.56
+    flat150-360  GAT-Q-SAT  1.25 /  1.08  Graph-Q-SAT  0.60 /  0.73  difference  +0.65 /  +0.35
+    flat175-417  GAT-Q-SAT  1.09 /  0.94  Graph-Q-SAT  0.57 /  0.54  difference  +0.51 /  +0.40
+    flat200-479  GAT-Q-SAT  0.82 /  0.79  Graph-Q-SAT  0.64 /  0.65  difference  +0.18 /  +0.14
+   at val
+  (a) <=100 nodes  +0.657  [-0.101, +1.356]    p = 19/252 = 0.0754  above 2/5, 0/5  runs 0.55/1.25/1.72/1.84/2.24 vs 0.22/0.28/0.84/1.15/1.82
+  (b) >=125 nodes  +0.558  [-0.090, +1.145]    p = 16/252 = 0.0635  above 3/5, 0/5  runs 0.19/0.78/1.51/1.54/1.93 vs 0.38/0.38/0.53/0.57/1.29
+  (c) all eight    +0.608  [-0.080, +1.228]    p = 16/252 = 0.0635  above 3/5, 0/5  runs 0.37/1.01/1.63/1.67/2.08 vs 0.30/0.33/0.70/0.84/1.55
+  growth (b)-(a)   -0.099  [-0.413, +0.213]  
+   at last
+  (a) <=100 nodes  +0.491  [-0.261, +1.230]    p = 32/252 = 0.1270  above 1/5, 0/5  runs 0.69/1.57/1.62/1.80/1.92 vs 0.18/0.20/1.15/1.77/1.85
+  (b) >=125 nodes  +0.364  [-0.193, +0.891]    p = 41/252 = 0.1627  above 1/5, 0/5  runs 0.35/0.94/0.97/1.19/1.77 vs 0.30/0.36/0.41/1.07/1.27
+  (c) all eight    +0.428  [-0.213, +1.017]    p = 32/252 = 0.1270  above 1/5, 0/5  runs 0.52/1.26/1.29/1.50/1.85 vs 0.24/0.28/0.78/1.42/1.56
+  growth (b)-(a)   -0.127  [-0.550, +0.254]  
+  trained on uf100-430 (5 vs 5 runs)
+    flat30-60    GAT-Q-SAT  0.69 /  1.34  Graph-Q-SAT  0.19 /  0.21  difference  +0.51 /  +1.13
+    flat50-115   GAT-Q-SAT  0.18 /  1.00  Graph-Q-SAT  0.18 /  0.15  difference  -0.00 /  +0.84
+    flat75-180   GAT-Q-SAT  0.23 /  0.78  Graph-Q-SAT  0.21 /  0.14  difference  +0.03 /  +0.63
+    flat100-239  GAT-Q-SAT  0.29 /  0.56  Graph-Q-SAT  0.23 /  0.14  difference  +0.06 /  +0.42
+    flat125-301  GAT-Q-SAT  0.40 /  0.41  Graph-Q-SAT  0.28 /  0.21  difference  +0.11 /  +0.20
+    flat150-360  GAT-Q-SAT  0.47 /  0.34  Graph-Q-SAT  0.36 /  0.29  difference  +0.11 /  +0.05
+    flat175-417  GAT-Q-SAT  0.54 /  0.41  Graph-Q-SAT  0.44 /  0.34  difference  +0.11 /  +0.08
+    flat200-479  GAT-Q-SAT  0.59 /  0.42  Graph-Q-SAT  0.50 /  0.41  difference  +0.09 /  +0.00
+   at val
+  (a) <=100 nodes  +0.147  [+0.014, +0.297] *  p = 11/252 = 0.0437  above 2/5, 0/5  runs 0.21/0.22/0.23/0.49/0.58 vs 0.14/0.20/0.21/0.23/0.23
+  (b) >=125 nodes  +0.104  [+0.007, +0.185] *  p = 7/252 = 0.0278  above 1/5, 0/5  runs 0.44/0.46/0.51/0.51/0.56 vs 0.31/0.34/0.38/0.39/0.56
+  (c) all eight    +0.126  [+0.041, +0.212] *  p = 3/252 = 0.0119  above 3/5, 0/5  runs 0.33/0.37/0.39/0.48/0.55 vs 0.22/0.27/0.30/0.30/0.39
+  growth (b)-(a)   -0.043  [-0.218, +0.108]  
+   at last
+  (a) <=100 nodes  +0.757  [+0.467, +1.048] *  p = 1/252 = 0.0040  above 5/5, 0/5  runs 0.41/0.89/0.92/0.95/1.42 vs 0.11/0.14/0.16/0.16/0.24
+  (b) >=125 nodes  +0.082  [-0.078, +0.259]    p = 51/252 = 0.2024  above 2/5, 0/5  runs 0.20/0.26/0.31/0.54/0.65 vs 0.23/0.27/0.29/0.29/0.48
+  (c) all eight    +0.420  [+0.212, +0.639] *  p = 2/252 = 0.0079  above 4/5, 0/5  runs 0.31/0.61/0.62/0.72/1.03 vs 0.19/0.20/0.21/0.23/0.36
+  growth (b)-(a)   -0.675  [-0.871, -0.468] *
+
   colouring-trained GAT-Q-SAT and Graph-Q-SAT on random 3-SAT: mean MRIR at val (val_cross/) / at last (the logs of the note), and the difference GAT-Q-SAT minus Graph-Q-SAT
     uf50-218     GAT-Q-SAT  1.37 /  1.36  Graph-Q-SAT  0.92 /  0.59  difference  +0.45 /  +0.77
     uf100-430    GAT-Q-SAT  1.23 /  1.05  Graph-Q-SAT  1.07 /  0.37  difference  +0.15 /  +0.68
@@ -1043,7 +1097,7 @@ share of the gap GAT-Q-SAT minus Graph-Q-SAT closed by Graph-Q-SAT deep: (deep -
 
 (d) conflicts and propagations, colouring-trained on colouring, last checkpoint (last/, whose MRIR are those of the note): per instance the ratio of the counter of MiniSat alone (results/minisat_counters, the baseline of the MRIR: with restarts on colouring) to the same counter in the episode of the model (the decisions of the model up to the cap, then VSIDS, the conflicts and propagations of the whole episode); for the conflicts a pseudo-count added to both counts (1, and 0 and 5 to compare); median over the instances, mean over the runs, bootstraps as in --joint
   MiniSat alone, decisions minus steps (steps = METADATA): 1 on 2202 satisfiable, 0 on 600 unsatisfiable
-  episodes of the model (94860 rows of results/reeval_cap500), decisions minus model_iters: 1 on 71460 satisfiable, 0 on 23400 unsatisfiable
+  episodes of the model (111681 rows of results/reeval_cap500), decisions minus model_iters: 1 on 88281 satisfiable, 0 on 23400 unsatisfiable
   no conflict: MiniSat alone on 47 of 801 instances, the model in 2902 of 24030 episodes (mostly flat30-60 and flat50-115); no propagation: 0 episodes
 
   conflicts with pseudo-count 0 (0/0 = 1, c/0 = infinite)

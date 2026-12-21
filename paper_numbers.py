@@ -1451,6 +1451,9 @@ def reeval(b, cap):
         f"{r} {vc[r]['n_evals']} of 50 evaluations, best at step {vc[r]['best_step']}"
         f" ({vc[r]['best_ckpt']}), last logged {vc[r]['last_step']}"
         for r in RUNS if r.startswith(TRUNCATED_VAL)))
+    use("val", col_runs + [SIXTH])
+    print(f"  {a} minus {g} at val with the sixth run of {g} ({SIXTH}, val/), 5 vs 6")
+    joint_block([(a, runs_of(a, COL)), (g, runs_of(g, COL, add=[SIXTH]))], SETS, cap, b)
     print("\n  mean MRIR of the colouring-trained variants on colouring: val / last")
     cols = {}
     for k in ("val", None):
@@ -1493,6 +1496,26 @@ def reeval(b, cap):
             lo, hi = interval(out)
             cells.append(f"{lab} {pt:+6.2f} [{lo:+6.2f}, {hi:+6.2f}]{excl(lo, hi)}")
         print(f"    {d:12s} " + "  ".join(cells))
+    print(f"\n  random-trained on colouring: mean MRIR at val (val_transfer/) / at last (the logs"
+          f" of the note), the difference {a} minus {g} at val and at last, and the contrasts of"
+          f" --joint at val and at last")
+    for t in ("uf50-218", "uf100-430"):
+        groups = [(a, runs_of(a, {t})), (g, runs_of(g, {t}))]
+        tr_runs = runs_of(a, {t}) + runs_of(g, {t})
+        m = {}
+        for k in ("val_transfer", None):
+            use(k, tr_runs)
+            m[k] = {(v, d): group(v, {t}, d, cap, b) for v in (a, g) for d in FLAT_ALL}
+        print(f"  trained on {t} ({len(groups[0][1])} vs {len(groups[1][1])} runs)")
+        for d in FLAT_ALL:
+            dv, dl = (m[k][a, d] - m[k][g, d] for k in ("val_transfer", None))
+            print(f"    {d:12s} {a} {m['val_transfer'][a, d]:5.2f} / {m[None][a, d]:5.2f}"
+                  f"  {g} {m['val_transfer'][g, d]:5.2f} / {m[None][g, d]:5.2f}"
+                  f"  difference {dv:+6.2f} / {dl:+6.2f}")
+        for k, kl in (("val_transfer", "val"), (None, "last")):
+            use(k, tr_runs)
+            print(f"   at {kl}")
+            joint_block(groups, SETS, cap, b)
     use(None)
     print(f"\n  colouring-trained {a} and {g} on random 3-SAT: mean MRIR at val (val_cross/)"
           f" / at last (the logs of the note), and the difference {a} minus {g}")

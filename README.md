@@ -27,9 +27,9 @@ of the added depth.
 | `paper_numbers.py` | the tables of the note, from the logs |
 | `make_plots.py`, `paper_analysis.py`, `transfer_study.py`, `figstyle.py` | the figures of the note, from the same logs; `transfer_study.py` also runs the evaluations on the SATLIB families |
 | `data/` | the instances, from [SATLIB](https://www.cs.ubc.ca/~hoos/SATLIB/benchm.html), with the training, validation and test splits (`train_val_test_split.sh`, seed 123456) and the `METADATA` of each family |
-| `runs/` | for each of the 54 runs, the last checkpoint and the one with the best validation MRIR in `ckpt/` (with `model.yaml`, `status.yaml` and `CHECKPOINTS`, from `pack_ckpts.py`) and the logs of its evaluations (`reeval/`, `transfer/`); for the 10 runs trained before the port, also all their checkpoints, their event files and the logs written before the port |
+| `runs/` | for each of the 54 runs (and for the sixth run of Graph-Q-SAT on coloring, `gqsat_graphqsat_retrain_not_in_paper`, which the note leaves out), the last checkpoint and the one with the best validation MRIR in `ckpt/` (with `model.yaml`, `status.yaml` and `CHECKPOINTS`, from `pack_ckpts.py`) and the logs of its evaluations (`reeval/`, `transfer/`); for the 10 runs trained before the port, also all their checkpoints, their event files and the logs written before the port |
 | `results/times/` | the timed evaluations that give the seconds of Tables 5 and 6 and of Figure 10 (one CPU core each, always 24 running), in `const/`: both runs (`pass1/`, the one reported, and `pass2/`), each with MiniSat alone at cap 0 (`minisat/`), and the script that ran them; the other directories hold two earlier campaigns (`pass1/`, `pass2/` and `minisat/` on coloring, `rand/` and `rand10/` on random 3-SAT), not used in the note |
-| `results/reeval_cap500/` | the complete re-evaluation at cap 500, one log per run and family as in `runs/<run>/reeval`: `last/` every run at the checkpoint of the note, `val/` at the one with the best validation MRIR, `val_cross/` the coloring-trained Graph-Q-SAT and GAT-Q-SAT at that checkpoint on the random families, `ctrl_random/` the 20 coloring-trained controls on the random families (read by `paper_numbers.py --reeval`) |
+| `results/reeval_cap500/` | the complete re-evaluation at cap 500, one log per run and family as in `runs/<run>/reeval`: `last/` every run at the checkpoint of the note, `val/` at the one with the best validation MRIR, `val_cross/` the coloring-trained Graph-Q-SAT and GAT-Q-SAT at that checkpoint on the random families, `val_transfer/` the random-trained runs at that checkpoint on the coloring families, `ctrl_random/` the 20 coloring-trained controls on the random families (read by `paper_numbers.py --reeval`) |
 | `results/minisat_counters/` | the decisions, conflicts and propagations of MiniSat alone, with and without restarts, on the test instances of each family (`minisat_counters.py`) |
 | `report/` | the note (`latexmk -pdf gatqsat.tex`) and its figures |
 | `notebooks/gatqsat.ipynb` | the trainings and the evaluations of the coloring-trained runs of the note on Colab in one *Run all* (the runs on random formulas are not in it: the first of each group was trained before the port, the other four with `SEED=1` to `4` and `GRAD_CLIP=1.0` through `train.sh` on a CPU server, and the logs of their evaluations are in `runs/`), which resumes from what is already on Drive |
@@ -111,7 +111,7 @@ families, `ckpt` last or val, any cap, the families of the note or given ones).
 `results/times/const` holds the script of the timing campaign and its log next
 to the timed logs. `results/val_ckpt.tsv` names, for each run, the last
 checkpoint and the one with the best validation MRIR, and
-`results/val_curves.tsv` holds every validation point of the 54 runs, from which
+`results/val_curves.tsv` holds every validation point of the 54 runs (and, in its last rows and in the last row of `val_ckpt.tsv`, of the sixth run of Graph-Q-SAT), from which
 `python select_val_ckpt.py --from-curves results/val_curves.tsv` rebuilds the
 former.
 
