@@ -139,7 +139,7 @@ def scores(path, baseline, names=False):
             it = float(row["model_iters"])
             nr, wr = float(row["minisat_no_restarts"]), float(row["minisat_with_restarts"])
             b = {"no_restarts": nr, "with_restarts": wr, "best": min(nr, wr)}[baseline]
-            out.append(b / it)
+            out.append(b / it if MEASURE is None else counter_ratio(path, row, baseline))
             probs.append(row.get("problem"))
         elif row.get("score"):              # log before the port: only the score is there
             if baseline != "no_restarts":
@@ -150,6 +150,37 @@ def scores(path, baseline, names=False):
 
 
 REEVAL_ROOT = None   # set by --reeval-root when the logs live outside the repo
+
+# None: the MRIR, on the decisions; "conflicts" or "propagations": the median
+# over the instances of the ratio of that counter of MiniSat alone (the
+# baseline, results/minisat_counters) to the same counter in the episode of
+# the model (the last three columns of a log), read by scores (--reeval)
+MEASURE = None
+MINISAT_COUNTERS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "results", "minisat_counters")
+_COUNTERS = {}
+
+
+def minisat_counters(dataset, baseline):
+    """Instance -> row of results/minisat_counters for the family and the
+    baseline (no_restarts or with_restarts)."""
+    k = (dataset, baseline)
+    if k not in _COUNTERS:
+        sfx = {"no_restarts": "norestarts", "with_restarts": "restarts"}[baseline]
+        with open(os.path.join(MINISAT_COUNTERS, f"{dataset}-{sfx}.tsv"), newline="") as f:
+            _COUNTERS[k] = {r["instance"]: r for r in csv.DictReader(f, delimiter="\t")}
+    return _COUNTERS[k]
+
+
+def counter_ratio(path, row, baseline):
+    """The ratio of MEASURE of the baseline to that of the episode of the model
+    on the instance of a row; for the conflicts, which are 0 on many small
+    instances, both counts are increased by 1 (a ratio of 1 when neither
+    solver meets a conflict)."""
+    dataset = os.path.basename(path).split("-max")[0].rsplit("-", 1)[0]
+    ref = float(minisat_counters(dataset, baseline)[row["problem"]][MEASURE])
+    own = float(row[MEASURE])
+    return (ref + 1) / (own + 1) if MEASURE == "conflicts" else ref / own
 
 # where the instances of a dataset are, as in reeval.sh and transfer_study.py
 DATA = {"aim": "data/aim", "planning": "data/planning"}
@@ -1281,7 +1312,7 @@ def use(kind, runs=()):
     to the logs of the note), emptying the cache of mats."""
     SOURCE.clear()
     if kind:
-        sfx = "-val" if kind == "val" else ""
+        sfx = "-val" if kind.startswith("val") else ""
         SOURCE.update({r: (os.path.join(REEVAL_CAP500, kind, r), sfx) for r in runs})
     _PER_PROBLEM.clear()
 
@@ -1380,11 +1411,40 @@ def reeval(b, cap):
                   f"  val {pv:+6.2f} [{lv:+6.2f}, {hv:+6.2f}]{excl(lv, hv)}"
                   f"  last {pl:+6.2f} [{ll:+6.2f}, {hl:+6.2f}]{excl(ll, hl)}")
     use(None)
-    have = [r for r in col_runs if RUNS[r][0] in (a, g)
-            and os.path.exists(os.path.join(REEVAL_CAP500, "val", r, f"{RAND[0]}-{NAME[RUNS[r][0]]}-max{cap}-val.tsv"))]
-    print(f"\n  colouring-trained {a} and {g} on random 3-SAT at val: logs of {len(have)} of"
-          f" {len(runs_of(a, COL)) + len(runs_of(g, COL))} runs in val/"
-          + ("" if have else " (not evaluated: no comparison)"))
+    print(f"\n  colouring-trained {a} and {g} on random 3-SAT: mean MRIR at val (val_cross/)"
+          f" / at last (the logs of the note), and the difference {a} minus {g}")
+    pair = [r for r in col_runs if RUNS[r][0] in (a, g)]
+    cross = {}
+    for k in ("val_cross", None):
+        use(k, pair)
+        cross[k] = {(v, d): group(v, COL, d, cap, b) for v in (a, g) for d in RAND}
+    for d in RAND:
+        dv, dl = (cross[k][a, d] - cross[k][g, d] for k in ("val_cross", None))
+        print(f"    {d:12s} {a} {cross['val_cross'][a, d]:5.2f} / {cross[None][a, d]:5.2f}"
+              f"  {g} {cross['val_cross'][g, d]:5.2f} / {cross[None][g, d]:5.2f}"
+              f"  difference {dv:+6.2f} / {dl:+6.2f}")
+    for k, lab in (("val_cross", "val"), (None, "last")):
+        n = sum(cross[k][a, d] > cross[k][g, d] for d in RAND)
+        print(f"    at {lab}: {a} ahead in the mean on {n} of the 6 families")
+    print("  exact one-sided permutation test (as in --sensitivity (ii)) on the per-run MRIR of"
+          " each family and on the run means over the six, and the joint contrast over the six")
+    for lab, drop in (("all the runs (5 vs 5)", ()),
+                      ("only the runs trained after the port (4 vs 4)", PRE_PORT)):
+        print(f"  {lab}")
+        groups = [(a, runs_of(a, COL, drop=drop)), (g, runs_of(g, COL, drop=drop))]
+        for k, kl in (("val_cross", "val"), (None, "last")):
+            use(k, pair)
+            A = {d: mats(groups, d, cap, b) for d in RAND}
+            cells = []
+            for d in RAND:
+                c, t = perm_test(np.median(A[d][0], 1), np.median(A[d][1], 1))
+                cells.append(f"{d} {c}/{t}")
+            x, y = run_means(A, RAND, 0), run_means(A, RAND, 1)
+            c, t = perm_test(x, y)
+            print(f"    {kl:4s} " + ", ".join(cells) + f"; mean over the six {x.mean() - y.mean():+.2f},"
+                  f" p = {c}/{t} = {c / t:.4f}")
+            group_line(groups, RAND, cap, b, f"  {kl}: {a} minus {g} over the six", perm=False)
+    use(None)
 
     print(f"\n(c) colouring-trained controls on random 3-SAT (ctrl_random/, last checkpoint;"
           f" {a} and {g} from the logs of the note): mean MRIR")
@@ -1402,24 +1462,61 @@ def reeval(b, cap):
         group_line([(v, runs_of(v, COL)), (g, runs_of(g, COL))], RAND, cap, b, f"{v} minus {g}")
     use(None)
 
-    print("\n(d) conflicts and propagations: the columns decisions, conflicts and propagations"
-          " of a log are the counters of MiniSat in the episode of the model, read when it ends"
-          " (solver_counters of the environment): the decisions of the model up to the cap and"
-          " those of VSIDS after it, and the conflicts and propagations of the whole episode."
-          " The two MiniSat baselines come from the METADATA of the family, which holds only"
-          " their decisions, so the ratio of the conflicts (or of the propagations) of the"
-          " reference to those of the guided solver cannot be formed from these logs, and is"
-          " not computed.")
+    print("\n(d) conflicts and propagations, colouring-trained on colouring, last checkpoint"
+          " (last/, whose MRIR are those of the note): per instance the ratio of the counter of"
+          " MiniSat alone (results/minisat_counters, the baseline of the MRIR: with restarts on"
+          " colouring) to the same counter in the episode of the model (the decisions of the"
+          " model up to the cap, then VSIDS, the conflicts and propagations of the whole"
+          " episode); for the conflicts both counts plus 1; median over the instances, mean"
+          " over the runs, bootstraps as in --joint")
+    c = {}
+    for path in glob.glob(os.path.join(MINISAT_COUNTERS, "*.tsv")):
+        kind = "unsatisfiable" if os.path.basename(path).startswith("uuf") else "satisfiable"
+        with open(path, newline="") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                k = (kind, int(row["decisions"]) - int(row["steps"]),
+                     row["steps"] == row["metadata_steps"])
+                c[k] = c.get(k, 0) + 1
+    print("  MiniSat alone, decisions minus steps (steps = METADATA): "
+          + ", ".join(f"{k[1]} on {c[k]} {k[0]}{'' if k[2] else ' (steps != METADATA)'}"
+                      for k in sorted(c)))
     c, n = {}, 0
     for path in glob.glob(os.path.join(REEVAL_CAP500, "*", "*", "*.tsv")):
         kind = "unsatisfiable" if os.path.basename(path).startswith("uuf") else "satisfiable"
         for row in rows_by_problem(path).values():
             n += 1
-            k = (kind, "NA" if row["decisions"] == "NA"
-                 else int(row["decisions"]) - int(row["model_iters"]))
+            k = (kind, int(row["decisions"]) - int(row["model_iters"]))
             c[k] = c.get(k, 0) + 1
-    print(f"  check of the definition, over the {n} rows of results/reeval_cap500, decisions"
-          f" minus model_iters: " + ", ".join(f"{k[1]} on {c[k]} {k[0]}" for k in sorted(c, key=str)))
+    print(f"  episodes of the model ({n} rows of results/reeval_cap500), decisions minus"
+          f" model_iters: " + ", ".join(f"{k[1]} on {c[k]} {k[0]}" for k in sorted(c)))
+    zr = zg = nr = ng = pg = 0
+    for d in FLAT_ALL:
+        ref = minisat_counters(d, resolve(b, d))
+        nr += len(ref)
+        zr += sum(r["conflicts"] == "0" for r in ref.values())
+        for r in col_runs:
+            for row in rows_by_problem(os.path.join(
+                    REEVAL_CAP500, "last", r, f"{d}-{NAME[RUNS[r][0]]}-max{cap}.tsv")).values():
+                ng += 1
+                zg += row["conflicts"] == "0"
+                pg += row["propagations"] == "0"
+    print(f"  no conflict: MiniSat alone on {zr} of {nr} instances, the model in {zg} of {ng}"
+          f" episodes (mostly flat30-60 and flat50-115); no propagation: {pg} episodes")
+    global MEASURE
+    use("last", col_runs)
+    for m in ("conflicts", "propagations"):
+        MEASURE = m
+        _PER_PROBLEM.clear()
+        print(f"\n  {m}: reference / guided")
+        for va, vb in ((a, g), (a, dp), (wd, g)):
+            print(f"  {va} minus {vb}")
+            joint_block([(va, runs_of(va, COL)), (vb, runs_of(vb, COL))], SETS, cap, b)
+        print(f"  mean over the runs of the median ratio of the {m}")
+        print(f"    {'family':12s} " + " ".join(f"{v[:16]:>16s}" for v in VARIANTS))
+        for d in FLAT_ALL:
+            print(f"    {d:12s} " + " ".join(f"{fmt(group(v, COL, d, cap, b), 16)}" for v in VARIANTS))
+    MEASURE = None
+    use(None)
 
 
 def main():
