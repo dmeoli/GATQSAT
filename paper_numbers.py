@@ -1300,7 +1300,8 @@ def e12(b, cap):
     print(f"  all: VSIDS decision of the tail {1e6 * min(y[3] for y in R.values()):.2f} to"
           f" {1e6 * max(y[3] for y in R.values()):.2f} us; model decision / VSIDS decision"
           f" {min(y[1] / y[3] for y in R.values()):.0f} to {max(y[1] / y[3] for y in R.values()):.0f}")
-    for nm, d in (("flat_g500", "flat"), ("uf_g50", "uf"), ("uuf_g50", "uuf")):
+    for nm, d in (("flat_g50", "flat, cap 50"), ("flat_g500", "flat, cap 500"),
+                  ("uf_g50", "uf, cap 50"), ("uuf_g50", "uuf, cap 50")):
         print(f"  forward {a} / {g}, same family and cap ({d}): "
               f"{statistics.fmean(float(x['forward_sec']) for x in rows(os.path.join(E12, 'e2', nm.replace('_g', '_a') + '.decisions.tsv')) if x['model'] == '1') / statistics.fmean(float(x['forward_sec']) for x in rows(os.path.join(E12, 'e2', nm + '.decisions.tsv')) if x['model'] == '1'):.2f}")
 

@@ -1241,9 +1241,10 @@ E2 - the parts of a decision of the model, under the load of 24 jobs (one thread
   Graph-Q-SAT: 28.2 to 37.1 ms per decision; forward 90.4 to 91.0%, graph 7.4 to 8.2%, solver 0.099 to 0.146 ms; 1244 to 1646 VSIDS decisions of the tail
   GAT-Q-SAT: 46.3 to 56.3 ms per decision; forward 94.2 to 94.4%, graph 4.5 to 4.9%, solver 0.096 to 0.140 ms; 2126 to 2576 VSIDS decisions of the tail
   all: VSIDS decision of the tail 21.02 to 23.82 us; model decision / VSIDS decision 1244 to 2576
-  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (flat): 1.81
-  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (uf): 1.78
-  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (uuf): 1.70
+  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (flat, cap 50): 1.58
+  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (flat, cap 500): 1.81
+  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (uf, cap 50): 1.78
+  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (uuf, cap 50): 1.70
 
   replay_forward.py: the states of the first instance of the trajectory, both networks on each state, 5 passes; GAT-Q-SAT / Graph-Q-SAT of the median forward and of the total per pass
     flat_g500 151 states: median 1.77, total 1.77
