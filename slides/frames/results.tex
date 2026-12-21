@@ -181,7 +181,7 @@
   {\scriptsize median seconds per instance at caps 10 to 1000 (one CPU core), mean of the five seeds of each model and training family}
   \end{center}
   \begin{itemize}\footnotesize
-    \item At cap 10 (the cap of the timings of Kurin et al.) 30 of the 40 seed medians are below MiniSat alone (24 with the median of the per-instance ratios), among them all 20 of the seeds trained on \texttt{uf50-218} (0.39 to 0.82 times); against MiniSat as released this advantage would presumably shrink.
+    \item At cap 10 (the cap of the timings of Kurin et al.) 30 of the 40 seed medians are below MiniSat alone (24 with the median of the per-instance ratios), among them all 20 of the seeds trained on \texttt{uf50-218} (0.39 to 0.82 times); this holds only against the MiniSat of the environment (cf. MiniSat as released, below).
     \item At caps 50 to 1000 the groups take 0.95 to 44 times as long; only six seed medians are lower, all of Graph-Q-SAT on \texttt{uuf250-1065} at cap 50. At caps 500 and 1000 GAT-Q-SAT takes 1.7 to 2.3 times as long as Graph-Q-SAT.
   \end{itemize}
 \end{frame}
@@ -193,6 +193,28 @@
   {\footnotesize\raggedright Time summed over the instances solved at cap 10, as in Figure 5 of Kurin et al.: mean of the five seeds, band from the lowest to the highest; the seeds trained on \texttt{uf50-218} take less time in total than MiniSat alone (black) on both families, 0.57 and 0.74 times for Graph-Q-SAT (0.49 and 0.72 in Kurin et al.).\par}
 \end{frame}
 
+\begin{frame}{MiniSat as released and the cost of a decision}
+  \begin{center}\footnotesize
+  \colorbox{lamalunga-canvas}{\begin{tabular}{l@{\qquad}cc@{\qquad}cc@{\qquad}cc}
+    \toprule
+     & \multicolumn{2}{c}{MiniSat alone} & \multicolumn{2}{c}{released, no restarts} & \multicolumn{2}{c}{released, restarts} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+     & median & total & median & total & median & total \\
+    \midrule
+    \texttt{flat200-479} & 0.0150 & 2.25 & 0.0119 & 1.43 & 0.0108 & 1.20 \\
+    \texttt{uf250-1065}  & 1.25 & 160 & 0.33 & 40 & 0.45 & 88 \\
+    \texttt{uuf250-1065} & 3.87 & 400 & 0.95 & 98 & 3.10 & 297 \\
+    \bottomrule
+  \end{tabular}}\\[1mm]
+  {\scriptsize seconds per instance (median and total over the 100), one core with 24 busy; MiniSat 2.2 built unchanged}
+  \end{center}
+  \begin{itemize}\footnotesize
+    \item Without restarts, MiniSat as released makes the same search as MiniSat alone (same conflicts on all 300 instances), $3.80$ and $4.07$ times faster in the median on the random families ($1.26$ on \texttt{flat200-479}, the least firm ratio).
+    \item The guided solver is slower than it in every timed evaluation, cap 10 included ($1.48$ to $9.27$ times). With default restarts, MiniSat as released is slower than the guided solver only in 11 of the 40 at cap 10, all on \texttt{uuf250-1065}.
+    \item A decision of the model costs 28 to 37 ms (Graph-Q-SAT) and 46 to 56 ms (GAT-Q-SAT), 90 to 94\% in the forward pass, 5 to 8\% in building the graph: 1244 to 2576 decisions of VSIDS.
+  \end{itemize}
+\end{frame}
+
 % ==================================================================== conclusions
 \begin{frame}{Conclusions}
   \begin{itemize}\scriptsize
@@ -200,7 +222,7 @@
     \item From 125 nodes on, Graph-Q-SAT deep closed about half of the gap at the last checkpoints and about two thirds (possibly all of it) at the best-validation ones, and GAT-Q-SAT remained ahead of it beyond the variation at the last checkpoints only. Graph-Q-SAT wide stayed within the variation of Graph-Q-SAT, attention aggregation was worse than Graph-Q-SAT on every coloring family, and GAT-Q-SAT pool did not add to the gain (at the best-validation checkpoints it was ahead on the two largest families, within the variation).
     \item Trained on coloring, GAT-Q-SAT had the higher mean on all six random 3-SAT families, beyond the variation at the last checkpoint only, where Graph-Q-SAT deep was about as good: there the advantage seems due to the depth. It also had the higher mean on eight of the eleven informative SATLIB families (beyond the variation on two, on the boundary on a third), but Graph-Q-SAT was ahead on the small-world graphs closest to random ones (beyond it only at $p = 1$).
     \item Trained on random 3-SAT, the differences beyond that variation at the last checkpoint were few and mostly in favor of GAT-Q-SAT; none of them remained at the best-validation checkpoints, where a new one appeared (GAT-Q-SAT trained on \texttt{uf100-430} ahead on the three unsatisfiable families), an indication only.
-    \item On the largest coloring family the median time of GAT-Q-SAT was the lower at caps 500 and 1000, its total time not; with either model the guided solver was slower than MiniSat alone at caps 50 to 1000 (save for a few evaluations at cap 50), and faster in most evaluations at cap 10 on the two largest random families.
+    \item On the largest coloring family the median time of GAT-Q-SAT was the lower at caps 500 and 1000, its total time not. The guided solver beat MiniSat alone (the MiniSat of the environment) in most evaluations at cap 10 only; MiniSat as released, with the same search 4 times faster on random 3-SAT, beat it in all of them without restarts, and in all but 11 of 40 at cap 10 with restarts. Over 90\% of a decision of the model went to the forward pass.
     \item These results suggest that the attention layers make the learned heuristic degrade less with the size of the coloring instances (at least with a single training size), apparently in part through the two further steps of message passing that they add.
   \end{itemize}
 \end{frame}
@@ -209,7 +231,7 @@
   \begin{itemize}\footnotesize
     \item With five seeds, the bootstrap intervals do not separate the differences at 30, 50 and 100 nodes, nor those between GAT-Q-SAT and Graph-Q-SAT deep below 200 nodes; the runs trained before the port often stand apart from the other four of their group, mostly away from their training family.
     \item Several comparisons weaken at the best-validation checkpoints; those made at the last checkpoint only (at the other caps, on the transfer panel, of the controls on random 3-SAT, and of the running times) may depend on the checkpoint as well.
-    \item MiniSat alone is the MiniSat of the environment, presumably slower than as released. Of the restricted heuristics of Shirokikh et al., I evaluated only the cap.
+    \item The running time was measured for the two main models only, on three families, with one thread on a CPU; the guided solver only inside the environment, and MiniSat as released on a later day than the campaign. Of the restricted heuristics of Shirokikh et al., I evaluated only the cap, without its restarts.
     \item Seven of the thirteen SATLIB families of the panel have fewer than 10 instances, and the largest SATLIB instances (e.g., bounded model checking) are beyond the size I could evaluate.
     \item Graph-Q-SAT deep separates the depth from the attention only for layers like those of GAT-Q-SAT, in which the edge embeddings enter only through the attention scores, and it also differs in the normalization of the aggregation (I have not run a control with uniform weights $1/|\mathcal N_i|$).
   \end{itemize}
