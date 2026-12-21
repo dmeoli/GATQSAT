@@ -28,7 +28,7 @@ of the added depth.
 | `make_plots.py`, `paper_analysis.py`, `transfer_study.py`, `figstyle.py` | the figures of the note, from the same logs; `transfer_study.py` also runs the evaluations on the SATLIB families |
 | `data/` | the instances, from [SATLIB](https://www.cs.ubc.ca/~hoos/SATLIB/benchm.html), with the training, validation and test splits (`train_val_test_split.sh`, seed 123456) and the `METADATA` of each family |
 | `runs/` | for each of the 54 runs (and for the sixth run of Graph-Q-SAT on coloring, `gqsat_graphqsat_retrain_not_in_paper`, which the note leaves out), the last checkpoint and the one with the best validation MRIR in `ckpt/` (with `model.yaml`, `status.yaml` and `CHECKPOINTS`, from `pack_ckpts.py`) and the logs of its evaluations (`reeval/`, `transfer/`); for the 10 runs trained before the port, also all their checkpoints, their event files and the logs written before the port |
-| `results/times/` | the timed evaluations that give the seconds of Tables 5 and 6 and of Figure 10 (one CPU core each, always 24 running), in `const/`: both runs (`pass1/`, the one reported, and `pass2/`), each with MiniSat alone at cap 0 (`minisat/`), and the script that ran them; the other directories hold two earlier campaigns (`pass1/`, `pass2/` and `minisat/` on coloring, `rand/` and `rand10/` on random 3-SAT), not used in the note |
+| `results/times/` | the timed evaluations that give the seconds of Tables 5 and 6 and of Figure 10 (one CPU core each, always 24 running), in `const/`: both runs (`pass1/`, the one reported, and `pass2/`), each with MiniSat alone at cap 0 (`minisat/`), and the script that ran them; in `e12/`, MiniSat as released (`times/stock_minisat.sh`) and the parts of a decision of the guided solver (`--time_decisions`, `times/replay_forward.py`), with `e12.sh`, which ran them, and `e12_summary.py`; the other directories hold two earlier campaigns (`pass1/`, `pass2/` and `minisat/` on coloring, `rand/` and `rand10/` on random 3-SAT), not used in the note |
 | `results/reeval_cap500/` | the complete re-evaluation at cap 500, one log per run and family as in `runs/<run>/reeval`: `last/` every run at the checkpoint of the note, `val/` at the one with the best validation MRIR, `val_cross/` the coloring-trained Graph-Q-SAT and GAT-Q-SAT at that checkpoint on the random families, `val_transfer/` the random-trained runs at that checkpoint on the coloring families, `ctrl_random/` the 20 coloring-trained controls on the random families (read by `paper_numbers.py --reeval`) |
 | `results/minisat_counters/` | the decisions, conflicts and propagations of MiniSat alone, with and without restarts, on the test instances of each family (`minisat_counters.py`) |
 | `report/` | the note (`latexmk -pdf gatqsat.tex`) and its figures |
@@ -109,7 +109,11 @@ evaluations on the CPU server, and `.github/workflows/reeval.yml` installs it to
 re-evaluate the runs on the GitHub runners (one job per run and group of
 families, `ckpt` last or val, any cap, the families of the note or given ones).
 `results/times/const` holds the script of the timing campaign and its log next
-to the timed logs. `results/val_ckpt.tsv` names, for each run, the last
+to the timed logs. `results/times/e12` was run by `e12.sh` from a copy of commit
+`12116d0` (the `minisat` submodule at `2ac8c34`) on the cores of the same node,
+under the same load of 24 jobs (MiniSat as released also alone on the node);
+`python paper_numbers.py --e12` gives its numbers. The states dumped for the
+replay (`--dump_states`, 7 MB of `.npz`) are not in the repository. `results/val_ckpt.tsv` names, for each run, the last
 checkpoint and the one with the best validation MRIR, and
 `results/val_curves.tsv` holds every validation point of the 54 runs (and, in its last rows and in the last row of `val_ckpt.tsv`, of the sixth run of Graph-Q-SAT), from which
 `python select_val_ckpt.py --from-curves results/val_curves.tsv` rebuilds the

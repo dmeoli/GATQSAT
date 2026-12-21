@@ -1,0 +1,9 @@
+Compiling: build/dynamic/minisat/core/Solver.o
+Compiling: build/dynamic/minisat/simp/SimpSolver.o
+Compiling: build/dynamic/minisat/utils/Options.o
+Compiling: build/dynamic/minisat/utils/System.o
+Compiling: build/dynamic/minisat/gym/GymSolver.o
+Linking Shared Library: build/dynamic/lib/libminisat.so.2.1.0
+Regenerating the SWIG wrapper with swig
+g++ -O2 -fPIC -c minisat/gym/GymSolver_wrap.cxx -o minisat/gym/GymSolver_wrap.o -I. -I/usr/include/python3.12 -I"/home/meoli/gatqsat-times/e12/venv/lib/python3.12/site-packages/numpy/_core/include"
+g++ -shared -o minisat/gym/_GymSolver.so build/dynamic/minisat/core/Solver.o build/dynamic/minisat/simp/SimpSolver.o build/dynamic/minisat/utils/Options.o build/dynamic/minisat/utils/System.o build/dynamic/minisat/gym/GymSolver.o minisat/gym/GymSolver_wrap.o /usr/lib/x86_64-linux-gnu/libz.so

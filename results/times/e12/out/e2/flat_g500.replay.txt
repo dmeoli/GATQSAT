@@ -1,0 +1,6 @@
+/home/meoli/gatqsat-times/e12/venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+151 states of flat200-1.npz, 5 passes, 1 thread(s)
+model	median forward ms	median tensor ms	total forward s per pass
+/home/meoli/gatqsat-times/ckpts/gqsat_graphqsat:model_50000.chkp	47.440	0.039	6.692
+/home/meoli/gatqsat-times/ckpts/gqsat_gatqsat:model_50000.chkp	83.823	0.040	11.872

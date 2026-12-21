@@ -1180,3 +1180,77 @@ share of the gap GAT-Q-SAT minus Graph-Q-SAT closed by Graph-Q-SAT deep: (deep -
     flat175-417              1.36             2.52             1.53             0.51             1.86             2.02
     flat200-479              1.22             2.07             1.39             0.56             1.78             1.41
 ```
+
+## python paper_numbers.py --e12
+
+```
+E1 - MiniSat as released (stock_minisat.sh), node 0, one thread per job, core 2; iso: alone on the node, load: 23 cores of the ballast of times_const.sh (24 jobs); wall seconds per instance, median / total over the 100
+  flat200-479: MiniSat alone of the environment (campaign) pass 1 0.0150 / 2.25, pass 2 0.0150 / 2.25
+    norestarts iso  pass 1 0.0119 / 1.41 | pass 2 0.0122 / 1.42
+    norestarts load pass 1 0.0119 / 1.43 | pass 2 0.0122 / 1.43
+    norestarts MiniSat alone (campaign, pass 1) / released (load, pass 1): median 1.26, total 1.57
+    restarts   iso  pass 1 0.0108 / 1.20 | pass 2 0.0106 / 1.18
+    restarts   load pass 1 0.0108 / 1.20 | pass 2 0.0108 / 1.20
+    restarts   MiniSat alone (campaign, pass 1) / released (load, pass 1): median 1.40, total 1.87
+    MiniSat alone of the environment timed with E2 (load 24): 0.0312 / 4.63 (over the campaign: median 2.08, total 2.06; over the released, no restarts, load, pass 1: median 2.62, total 3.23)
+  uf250-1065: MiniSat alone of the environment (campaign) pass 1 1.2467 / 159.60, pass 2 1.2606 / 161.34
+    norestarts iso  pass 1 0.3289 / 40.37 | pass 2 0.3289 / 40.38
+    norestarts load pass 1 0.3284 / 40.40 | pass 2 0.3304 / 40.42
+    norestarts MiniSat alone (campaign, pass 1) / released (load, pass 1): median 3.80, total 3.95
+    restarts   iso  pass 1 0.4521 / 87.85 | pass 2 0.4511 / 87.76
+    restarts   load pass 1 0.4524 / 87.87 | pass 2 0.4515 / 87.86
+    restarts   MiniSat alone (campaign, pass 1) / released (load, pass 1): median 2.76, total 1.82
+    MiniSat alone of the environment timed with E2 (load 24): 1.3868 / 189.88 (over the campaign: median 1.11, total 1.19; over the released, no restarts, load, pass 1: median 4.22, total 4.70)
+  uuf250-1065: MiniSat alone of the environment (campaign) pass 1 3.8679 / 399.73, pass 2 3.8707 / 400.06
+    norestarts iso  pass 1 0.9487 / 97.65 | pass 2 0.9483 / 97.78
+    norestarts load pass 1 0.9507 / 97.83 | pass 2 0.9498 / 97.82
+    norestarts MiniSat alone (campaign, pass 1) / released (load, pass 1): median 4.07, total 4.09
+    restarts   iso  pass 1 3.0937 / 296.50 | pass 2 3.0871 / 296.43
+    restarts   load pass 1 3.0956 / 296.63 | pass 2 3.0878 / 296.76
+    restarts   MiniSat alone (campaign, pass 1) / released (load, pass 1): median 1.25, total 1.35
+    MiniSat alone of the environment timed with E2 (load 24): 3.8946 / 423.88 (over the campaign: median 1.01, total 1.06; over the released, no restarts, load, pass 1: median 4.10, total 4.33)
+  load against iso, median and total: within 1.8%; pass 2 against pass 1: within 2.1%
+
+  the same search: released (iso, pass 1, no restarts) against the environment (MiniSat alone, E2)
+    flat200-479 (SAT): conflicts differ on 0 of 100; decisions released minus environment from 0 to 7 (equal on 24); decisions of the environment minus the steps of METADATA [1]
+    uf250-1065 (SAT): conflicts differ on 0 of 100; decisions released minus environment from 0 to 11 (equal on 6); decisions of the environment minus the steps of METADATA [1]
+    uuf250-1065 (UNSAT): conflicts differ on 0 of 100; decisions released minus environment from 0 to 0 (equal on 100); decisions of the environment minus the steps of METADATA [0]
+    (the environment stops when every clause is satisfied, the released MiniSat decides on the variables still unassigned; METADATA counts the steps, i.e., the decisions but the last on SAT)
+    flat200-479: released, load, pass 1, no restarts: 16.20 us of wall time per decision (88498 decisions)
+    uf250-1065: released, load, pass 1, no restarts: 5.31 us of wall time per decision (7612562 decisions)
+    uuf250-1065: released, load, pass 1, no restarts: 5.35 us of wall time per decision (18279918 decisions)
+
+  cap 10 to 1000, the median time of each evaluation of the random-trained seeds on the two largest random families (40 per cap) against that of the released MiniSat (load, the same pass): below it in
+    norestarts pass 1: cap 10: 0 (median ratio 1.48 to 9.27, total 0, per instance 0); cap 50: 0 (median ratio 3.70 to 14.94, total 0, per instance 0); cap 500: 0 (median ratio 15.18 to 86.34, total 0, per instance 0); cap 1000: 0 (median ratio 26.51 to 185.95, total 0, per instance 0)
+    norestarts pass 2: cap 10: 0 (median ratio 1.56 to 9.17, total 0, per instance 0); cap 50: 0 (median ratio 3.76 to 15.30, total 0, per instance 0); cap 500: 0 (median ratio 15.09 to 83.04, total 0, per instance 0); cap 1000: 0 (median ratio 26.39 to 183.58, total 0, per instance 0)
+    cap 10, released with restarts, pass 1, the evaluations below it: Graph-Q-SAT uf50-218 uuf250-1065 0.86; Graph-Q-SAT uf50-218 uuf250-1065 0.89; Graph-Q-SAT uf50-218 uuf250-1065 0.88; Graph-Q-SAT uf50-218 uuf250-1065 0.91; Graph-Q-SAT uf50-218 uuf250-1065 0.94; Graph-Q-SAT uf100-430 uuf250-1065 0.88; GAT-Q-SAT uf50-218 uuf250-1065 0.90; GAT-Q-SAT uf50-218 uuf250-1065 0.93; GAT-Q-SAT uf50-218 uuf250-1065 0.88; GAT-Q-SAT uf50-218 uuf250-1065 0.97; GAT-Q-SAT uf50-218 uuf250-1065 0.96
+    restarts   pass 1: cap 10: 11 (median ratio 0.86 to 6.73, total 8, per instance 0); cap 50: 0 (median ratio 1.14 to 10.84, total 0, per instance 0); cap 500: 0 (median ratio 4.66 to 62.67, total 0, per instance 0); cap 1000: 0 (median ratio 8.14 to 134.98, total 0, per instance 0)
+    cap 10, released with restarts, pass 2, the evaluations below it: Graph-Q-SAT uf50-218 uuf250-1065 0.86; Graph-Q-SAT uf50-218 uuf250-1065 0.89; Graph-Q-SAT uf50-218 uuf250-1065 0.88; Graph-Q-SAT uf50-218 uuf250-1065 0.91; Graph-Q-SAT uf50-218 uuf250-1065 0.93; Graph-Q-SAT uf100-430 uuf250-1065 0.90; GAT-Q-SAT uf50-218 uuf250-1065 0.91; GAT-Q-SAT uf50-218 uuf250-1065 0.92; GAT-Q-SAT uf50-218 uuf250-1065 0.87; GAT-Q-SAT uf50-218 uuf250-1065 0.94; GAT-Q-SAT uf50-218 uuf250-1065 0.97
+    restarts   pass 2: cap 10: 11 (median ratio 0.86 to 6.71, total 10, per instance 0); cap 50: 0 (median ratio 1.16 to 11.20, total 0, per instance 0); cap 500: 0 (median ratio 4.64 to 60.76, total 0, per instance 0); cap 1000: 0 (median ratio 8.12 to 134.34, total 0, per instance 0)
+    flat200-479, the 30 evaluations at caps 50 to 1000: 144 to 3662 times the median of the released MiniSat with restarts (load, pass 1)
+
+E2 - the parts of a decision of the model, under the load of 24 jobs (one thread, node 0): mean ms per decision of the model, and share of their sum
+  flat_g50  Graph-Q-SAT  4907 decisions: solver 0.146 (0.4%) graph 3.052 (8.2%) tensor 0.066 (0.2%) forward 33.553 (90.4%) other 0.306 (0.8%); total 37.1 ms; a VSIDS decision of the tail 22.56 us, the decision of the model costs 1646 of them
+  flat_a50  GAT-Q-SAT    4747 decisions: solver 0.127 (0.2%) graph 2.744 (4.9%) tensor 0.056 (0.1%) forward 52.992 (94.2%) other 0.344 (0.6%); total 56.3 ms; a VSIDS decision of the tail 21.84 us, the decision of the model costs 2576 of them
+  flat_g500 Graph-Q-SAT 33359 decisions: solver 0.138 (0.4%) graph 2.641 (8.2%) tensor 0.048 (0.1%) forward 29.255 (90.5%) other 0.254 (0.8%); total 32.3 ms; a VSIDS decision of the tail 23.55 us, the decision of the model costs 1373 of them
+  flat_a500 GAT-Q-SAT   27839 decisions: solver 0.140 (0.2%) graph 2.743 (4.9%) tensor 0.050 (0.1%) forward 52.918 (94.2%) other 0.324 (0.6%); total 56.2 ms; a VSIDS decision of the tail 23.82 us, the decision of the model costs 2359 of them
+  uf_g50    Graph-Q-SAT  5000 decisions: solver 0.100 (0.3%) graph 2.141 (7.5%) tensor 0.054 (0.2%) forward 26.113 (91.0%) other 0.288 (1.0%); total 28.7 ms; a VSIDS decision of the tail 23.06 us, the decision of the model costs 1244 of them
+  uf_a50    GAT-Q-SAT    4993 decisions: solver 0.101 (0.2%) graph 2.237 (4.5%) tensor 0.055 (0.1%) forward 46.433 (94.4%) other 0.358 (0.7%); total 49.2 ms; a VSIDS decision of the tail 21.02 us, the decision of the model costs 2340 of them
+  uuf_g50   Graph-Q-SAT  5000 decisions: solver 0.099 (0.3%) graph 2.104 (7.4%) tensor 0.056 (0.2%) forward 25.719 (91.0%) other 0.271 (1.0%); total 28.2 ms; a VSIDS decision of the tail 22.21 us, the decision of the model costs 1272 of them
+  uuf_a50   GAT-Q-SAT    5000 decisions: solver 0.096 (0.2%) graph 2.179 (4.7%) tensor 0.049 (0.1%) forward 43.598 (94.3%) other 0.329 (0.7%); total 46.3 ms; a VSIDS decision of the tail 21.75 us, the decision of the model costs 2126 of them
+  Graph-Q-SAT: 28.2 to 37.1 ms per decision; forward 90.4 to 91.0%, graph 7.4 to 8.2%, solver 0.099 to 0.146 ms; 1244 to 1646 VSIDS decisions of the tail
+  GAT-Q-SAT: 46.3 to 56.3 ms per decision; forward 94.2 to 94.4%, graph 4.5 to 4.9%, solver 0.096 to 0.140 ms; 2126 to 2576 VSIDS decisions of the tail
+  all: VSIDS decision of the tail 21.02 to 23.82 us; model decision / VSIDS decision 1244 to 2576
+  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (flat): 1.81
+  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (uf): 1.78
+  forward GAT-Q-SAT / Graph-Q-SAT, same family and cap (uuf): 1.70
+
+  replay_forward.py: the states of the first instance of the trajectory, both networks on each state, 5 passes; GAT-Q-SAT / Graph-Q-SAT of the median forward and of the total per pass
+    flat_g500 151 states: median 1.77, total 1.77
+    flat_a500 112 states: median 1.76, total 1.75
+    uf_g50     51 states: median 1.89, total 1.75
+    uf_a50     51 states: median 1.77, total 1.76
+    uuf_g50    51 states: median 1.83, total 1.75
+    uuf_a50    51 states: median 1.79, total 1.74
+    range: median 1.76 to 1.89, total 1.74 to 1.77
+```

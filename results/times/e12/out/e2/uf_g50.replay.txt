@@ -1,0 +1,6 @@
+/home/meoli/gatqsat-times/e12/venv/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+51 states of uf250-01.npz, 5 passes, 1 thread(s)
+model	median forward ms	median tensor ms	total forward s per pass
+/home/meoli/gatqsat-times/ckpts/gqsat_graphqsat_uf50_s1:model_50000.chkp	37.608	0.039	2.471
+/home/meoli/gatqsat-times/ckpts/gqsat_gatqsat_uf50_s1:model_50004.chkp	71.103	0.039	4.319

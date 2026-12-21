@@ -1,0 +1,4 @@
+[2026-12-21T12:25:22+0000] binary: /home/meoli/gatqsat-times/e12/code/build-stock-minisat/src/build/release/bin/minisat
+[2026-12-21T12:25:23+0000] pass 1: 600 jobs on 1 cores
+[2026-12-21T12:34:31+0000] pass 2: 600 jobs on 1 cores
+[2026-12-21T12:43:40+0000] done: /home/meoli/gatqsat-times/e12/out/e1/load

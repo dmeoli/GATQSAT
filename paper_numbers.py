@@ -14,6 +14,7 @@ Usage:
   python paper_numbers.py [--baseline family|no_restarts|with_restarts|best|stronger] [--cap 500]
   python paper_numbers.py --latex      # the rows of the tables of the note
   python paper_numbers.py --reeval     # the complete re-evaluation of results/reeval_cap500
+  python paper_numbers.py --e12        # MiniSat as released and the parts of a decision
 """
 import argparse
 import decimal
@@ -1172,6 +1173,151 @@ def times(b):
         print(f"    cap {c}: " + "; ".join(cells))
 
 
+E12 = os.path.join(TIMES_ROOT, "e12", "out")
+E12_KEY = {"flat200-479": "flat", "uf250-1065": "uf", "uuf250-1065": "uuf"}
+
+
+def e12(b, cap):
+    """E1 and E2 of results/times/e12: MiniSat as released (stock_minisat.sh)
+    against MiniSat alone of the environment, and the parts of a decision of
+    the guided solver (evaluate.py --time_decisions, replay_forward.py)."""
+    import numpy as np
+    rows = lambda p: list(csv.DictReader(open(p), delimiter="\t"))
+    mt = lambda t: (statistics.median(t), sum(t))
+    fams = ("flat200-479",) + RAND_TIMED
+    g, a = "Graph-Q-SAT", "GAT-Q-SAT"
+
+    def stock(cond, p, mode, d):
+        return {x["problem"]: x for x in rows(os.path.join(E12, "e1", cond, f"pass{p}", mode, f"{d}.tsv"))}
+
+    print("E1 - MiniSat as released (stock_minisat.sh), node 0, one thread per job, core 2;"
+          " iso: alone on the node, load: 23 cores of the ballast of times_const.sh (24 jobs);"
+          " wall seconds per instance, median / total over the 100")
+    ST = {}
+    for d in fams:
+        env = {p: [v[0] for v in tlog(None, None, d, 0, p).values()] for p in (1, 2)}
+        print(f"  {d}: MiniSat alone of the environment (campaign) pass 1 {mt(env[1])[0]:.4f} / {mt(env[1])[1]:.2f},"
+              f" pass 2 {mt(env[2])[0]:.4f} / {mt(env[2])[1]:.2f}")
+        for mode in ("norestarts", "restarts"):
+            for cond in ("iso", "load"):
+                for p in (1, 2):
+                    ST[cond, p, mode, d] = [float(x["wall_sec"]) for x in stock(cond, p, mode, d).values()]
+                print(f"    {mode:10s} {cond:4s} " + " | ".join(
+                    f"pass {p} {mt(ST[cond, p, mode, d])[0]:.4f} / {mt(ST[cond, p, mode, d])[1]:.2f}" for p in (1, 2)))
+            s = mt(ST["load", 1, mode, d])
+            print(f"    {mode:10s} MiniSat alone (campaign, pass 1) / released (load, pass 1):"
+                  f" median {mt(env[1])[0] / s[0]:.2f}, total {mt(env[1])[1] / s[1]:.2f}")
+        today = [float(x["sec to solve"]) for x in rows(os.path.join(E12, "e2", f"{E12_KEY[d]}_m0p.tsv"))]
+        print(f"    MiniSat alone of the environment timed with E2 (load 24): {mt(today)[0]:.4f} / {mt(today)[1]:.2f}"
+              f" (over the campaign: median {mt(today)[0] / mt(env[1])[0]:.2f}, total {mt(today)[1] / mt(env[1])[1]:.2f};"
+              f" over the released, no restarts, load, pass 1: median {mt(today)[0] / mt(ST['load', 1, 'norestarts', d])[0]:.2f},"
+              f" total {mt(today)[1] / mt(ST['load', 1, 'norestarts', d])[1]:.2f})")
+    dev = lambda x, y: abs(x / y - 1)
+    k = [(c, p, m, d) for c in ("iso", "load") for p in (1, 2) for m in ("norestarts", "restarts") for d in fams]
+    il = max(max(dev(mt(ST["load", p, m, d])[i], mt(ST["iso", p, m, d])[i]) for i in (0, 1))
+             for _, p, m, d in k)
+    pp = max(max(dev(mt(ST[c, 2, m, d])[i], mt(ST[c, 1, m, d])[i]) for i in (0, 1)) for c, _, m, d in k)
+    print(f"  load against iso, median and total: within {100 * il:.1f}%; pass 2 against pass 1: within {100 * pp:.1f}%")
+
+    print("\n  the same search: released (iso, pass 1, no restarts) against the environment (MiniSat alone, E2)")
+    for d in fams:
+        s = stock("iso", 1, "norestarts", d)
+        e = {x["problem"]: x for x in rows(os.path.join(E12, "e2", f"{E12_KEY[d]}_m0p.tsv"))}
+        cf = sum(s[q]["conflicts"] != e[q]["conflicts"] for q in s)
+        dd = [int(s[q]["decisions"]) - int(e[q]["decisions"]) for q in s]
+        dm = [int(e[q]["decisions"]) - int(s[q]["metadata_steps"]) for q in s]
+        res = sorted({x["result"] for x in s.values()})
+        print(f"    {d} ({'/'.join(res)}): conflicts differ on {cf} of {len(s)}; decisions released minus"
+              f" environment from {min(dd)} to {max(dd)} (equal on {sum(x == 0 for x in dd)});"
+              f" decisions of the environment minus the steps of METADATA {sorted(set(dm))}")
+    print("    (the environment stops when every clause is satisfied, the released MiniSat decides on the"
+          " variables still unassigned; METADATA counts the steps, i.e., the decisions but the last on SAT)")
+    for d in fams:
+        s = stock("load", 1, "norestarts", d)
+        n = sum(int(x["decisions"]) for x in s.values())
+        print(f"    {d}: released, load, pass 1, no restarts: {1e6 * sum(float(x['wall_sec']) for x in s.values()) / n:.2f}"
+              f" us of wall time per decision ({n} decisions)")
+
+    print("\n  cap 10 to 1000, the median time of each evaluation of the random-trained seeds on the two"
+          " largest random families (40 per cap) against that of the released MiniSat"
+          " (load, the same pass): below it in")
+    tr = ("uf50-218", "uf100-430")
+    ev = [(v, t, r, d) for v in (g, a) for t in tr for r in runs_of(v, {t}) for d in RAND_TIMED]
+    for mode in ("norestarts", "restarts"):
+        for p in (1, 2):
+            cells = []
+            for c in (10, 50, 500, 1000):
+                x = []
+                for v, t, r, d in ev:
+                    tm = tlog(r, NAME[v], d, c, p)
+                    s = {q: float(y["wall_sec"]) for q, y in stock("load", p, mode, d).items()}
+                    x.append((statistics.median(v_[0] for v_ in tm.values()) / statistics.median(s.values()),
+                              sum(v_[0] for v_ in tm.values()) / sum(s.values()),
+                              float(np.median([tm[q][0] / s[q] for q in tm]))))
+                if c == 10 and mode == "restarts":
+                    below = [(e, y) for e, y in zip(ev, x) if y[0] < 1]
+                    print(f"    cap 10, released with restarts, pass {p}, the evaluations below it: " + "; ".join(
+                        f"{e[0]} {e[1]} {e[3]} {y[0]:.2f}" for e, y in below))
+                x = np.array(x)
+                cells.append(f"cap {c}: {(x[:, 0] < 1).sum()} (median ratio {x[:, 0].min():.2f} to {x[:, 0].max():.2f},"
+                             f" total {(x[:, 1] < 1).sum()}, per instance {(x[:, 2] < 1).sum()})")
+            print(f"    {mode:10s} pass {p}: " + "; ".join(cells))
+    x = [statistics.median(v_[0] for v_ in tlog(r, NAME[v], "flat200-479", c, 1).values())
+         / statistics.median(ST["load", 1, "restarts", "flat200-479"])
+         for v in (g, a) for r in runs_of(v, COL) for c in (50, 500, 1000)]
+    print(f"    flat200-479, the 30 evaluations at caps 50 to 1000: {min(x):.0f} to {max(x):.0f} times the median"
+          f" of the released MiniSat with restarts (load, pass 1)")
+
+    print("\nE2 - the parts of a decision of the model, under the load of 24 jobs (one thread, node 0):"
+          " mean ms per decision of the model, and share of their sum")
+    parts = ("solver_sec", "graph_sec", "tensor_sec", "forward_sec")
+    E2 = (("flat_g50", g), ("flat_a50", a), ("flat_g500", g), ("flat_a500", a),
+          ("uf_g50", g), ("uf_a50", a), ("uuf_g50", g), ("uuf_a50", a))
+    R = {}
+    for nm, v in E2:
+        d = rows(os.path.join(E12, "e2", f"{nm}.decisions.tsv"))
+        ep = rows(os.path.join(E12, "e2", f"{nm}.tsv"))
+        mod = [x for x in d if x["model"] == "1"]
+        tail = [x for x in d if x["model"] == "0" and x["step"] != "0"]
+        m = {k: statistics.fmean(float(x[k]) for x in mod) for k in parts}
+        m["other"] = statistics.fmean(float(x["act_sec"]) - float(x["tensor_sec"]) - float(x["forward_sec"]) for x in mod)
+        tot = sum(m.values())
+        vs = sum(int(x["decisions"]) for x in ep) - len(mod)
+        us = sum(float(x["solver_sec"]) for x in tail) / vs
+        R[nm] = (v, tot, m, us)
+        print(f"  {nm:9s} {v:11s} {len(mod):5d} decisions: " + " ".join(
+            f"{k.replace('_sec', '')} {1e3 * m[k]:.3f} ({100 * m[k] / tot:.1f}%)" for k in m)
+              + f"; total {1e3 * tot:.1f} ms; a VSIDS decision of the tail {1e6 * us:.2f} us,"
+              f" the decision of the model costs {tot / us:.0f} of them")
+    for v in (g, a):
+        x = [R[n] for n in R if R[n][0] == v]
+        sh = lambda k: [100 * y[2][k] / y[1] for y in x]
+        print(f"  {v}: {1e3 * min(y[1] for y in x):.1f} to {1e3 * max(y[1] for y in x):.1f} ms per decision;"
+              f" forward {min(sh('forward_sec')):.1f} to {max(sh('forward_sec')):.1f}%, graph"
+              f" {min(sh('graph_sec')):.1f} to {max(sh('graph_sec')):.1f}%, solver {1e3 * min(y[2]['solver_sec'] for y in x):.3f}"
+              f" to {1e3 * max(y[2]['solver_sec'] for y in x):.3f} ms; {min(y[1] / y[3] for y in x):.0f} to"
+              f" {max(y[1] / y[3] for y in x):.0f} VSIDS decisions of the tail")
+    print(f"  all: VSIDS decision of the tail {1e6 * min(y[3] for y in R.values()):.2f} to"
+          f" {1e6 * max(y[3] for y in R.values()):.2f} us; model decision / VSIDS decision"
+          f" {min(y[1] / y[3] for y in R.values()):.0f} to {max(y[1] / y[3] for y in R.values()):.0f}")
+    for nm, d in (("flat_g500", "flat"), ("uf_g50", "uf"), ("uuf_g50", "uuf")):
+        print(f"  forward {a} / {g}, same family and cap ({d}): "
+              f"{statistics.fmean(float(x['forward_sec']) for x in rows(os.path.join(E12, 'e2', nm.replace('_g', '_a') + '.decisions.tsv')) if x['model'] == '1') / statistics.fmean(float(x['forward_sec']) for x in rows(os.path.join(E12, 'e2', nm + '.decisions.tsv')) if x['model'] == '1'):.2f}")
+
+    print("\n  replay_forward.py: the states of the first instance of the trajectory, both networks"
+          " on each state, 5 passes; GAT-Q-SAT / Graph-Q-SAT of the median forward and of the total per pass")
+    x = []
+    for nm in ("flat_g500", "flat_a500", "uf_g50", "uf_a50", "uuf_g50", "uuf_a50"):
+        r = rows(os.path.join(E12, "e2", f"{nm}.replay.tsv"))
+        ms = sorted({y["model"] for y in r}, key=lambda s: "_gatqsat" in os.path.basename(s))
+        f = {m: [float(y["forward_sec"]) for y in r if y["model"] == m] for m in ms}
+        q = (statistics.median(f[ms[1]]) / statistics.median(f[ms[0]]), sum(f[ms[1]]) / sum(f[ms[0]]))
+        x.append(q)
+        print(f"    {nm:9s} {len(f[ms[0]]) // 5:3d} states: median {q[0]:.2f}, total {q[1]:.2f}")
+    print(f"    range: median {min(y[0] for y in x):.2f} to {max(y[0] for y in x):.2f},"
+          f" total {min(y[1] for y in x):.2f} to {max(y[1] for y in x):.2f}")
+
+
 def families(b, cap):
     """The medians of Table 1: the decisions of MiniSat without and with
     restarts on the test instances of each family (METADATA, no model, no cap)."""
@@ -1671,6 +1817,8 @@ def main():
                     help="further contrasts: ratio scale, caps, random-trained, transfer after the port")
     ap.add_argument("--reeval", action="store_true",
                     help="the complete re-evaluation at cap 500 of results/reeval_cap500")
+    ap.add_argument("--e12", action="store_true",
+                    help="E1 (MiniSat as released) and E2 (the parts of a decision) of results/times/e12")
     a = ap.parse_args()
     global REEVAL_ROOT, MIN_ITERS
     REEVAL_ROOT = a.reeval_root
@@ -1685,7 +1833,7 @@ def main():
     for opt, fun in ((a.joint, joint), (a.multiplicity, multiplicity),
                      (a.sensitivity, sensitivity), (a.families, families),
                      (a.port, port), (a.extra, extra),
-                     (a.reeval, reeval)):
+                     (a.reeval, reeval), (a.e12, e12)):
         if opt:
             fun(b, cap)
             return

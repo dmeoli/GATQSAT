@@ -1,0 +1,9 @@
+make: Entering directory '/home/meoli/gatqsat-times/e12/code/build-stock-minisat/src'
+Compiling: build/release/minisat/simp/Main.o
+Compiling: build/release/minisat/core/Solver.o
+Compiling: build/release/minisat/simp/SimpSolver.o
+Compiling: build/release/minisat/utils/Options.o
+Compiling: build/release/minisat/utils/System.o
+Linking Static Library: build/release/lib/libminisat.a
+Linking Binary: build/release/bin/minisat
+make: Leaving directory '/home/meoli/gatqsat-times/e12/code/build-stock-minisat/src'

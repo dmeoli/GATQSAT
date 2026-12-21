@@ -84,6 +84,18 @@ if [ ! -x "$BIN" ]; then
 fi
 log "binary: $BIN"
 
+# -- the instances ------------------------------------------------------------
+# the SATLIB files of uf/uuf end with a line "%" and a line "0", on which the
+# parser of stock MiniSat stops with a PARSE ERROR; the parser of the
+# environment stops at the "%", so the copies run here end before that line
+cnf() { echo "$WORK/cnf/$1/$2"; }  # family problem -> its copy
+for f in $FAMS uuf250-1065; do
+    mkdir -p "$WORK/cnf/$f"
+    for pr in $(ls "$(data "$f")" | grep '\.cnf$'); do
+        sed '/^%/,$d' "$(data "$f")/$pr" > "$(cnf "$f" "$pr")"
+    done
+done
+
 # -- the jobs -----------------------------------------------------------------
 mode_args() { [ "$1" = norestarts ] && echo "-rfirst=2147483647"; }
 meta() {  # family problem mode -> its steps in METADATA
@@ -95,7 +107,7 @@ job() {  # core pass family problem mode
     o=$(mktemp)
     t0=$(date +%s%N)
     bind "$c" timeout "$TIMEOUT" "$BIN" -verb=1 $(mode_args "$m") \
-        "$(data "$f")/$pr" >"$o" 2>&1
+        "$(cnf "$f" "$pr")" >"$o" 2>&1
     rc=$?
     t1=$(date +%s%N)
     case $rc in 10) res=SAT ;; 20) res=UNSAT ;; 124) res=TIMEOUT ;; esac
@@ -118,7 +130,7 @@ worker() {  # core pass queue: pops lines "family problem mode" under a lock
     touch "$q.idle.$c"
     while [ ! -e "$q.end" ]; do  # ballast: untimed, output dropped
         bind "$c" timeout 300 "$BIN" -verb=0 \
-            "$(data uuf250-1065)/uuf250-01.cnf" >/dev/null 2>&1
+            "$(cnf uuf250-1065 uuf250-01.cnf)" >/dev/null 2>&1
     done
 }
 
