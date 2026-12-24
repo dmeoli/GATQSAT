@@ -147,7 +147,20 @@ bash train_maxsat.sh gatqsat <train> <eval> runs/maxsat_gatqsat
 python smspp/export_torchscript.py runs/<run>/model.yaml runs/<run>/model_50000.chkp policy.pt
 ```
 
-## Cite
+## Citing
+
+If you use this software, please cite it as
+
+```bibtex
+@software{meoli_gatqsat,
+  title   = {{GAT-Q-SAT}: Graph Attention Q-learning for {SAT} branching},
+  author  = {Meoli, Donato},
+  license = {Apache-2.0},
+  url     = {https://github.com/dmeoli/GATQSAT}
+}
+```
+
+and the work it extends as
 
 ```bibtex
 @inproceedings{kurin2020graphqsat,

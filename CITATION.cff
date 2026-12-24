@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "GAT-Q-SAT: Graph Attention Q-learning for SAT branching"
+authors:
+  - family-names: Meoli
+    given-names: Donato
+    orcid: "https://orcid.org/0009-0001-2500-2606"
+license: Apache-2.0
+repository-code: "https://github.com/dmeoli/GATQSAT"
+url: "https://github.com/dmeoli/GATQSAT"
