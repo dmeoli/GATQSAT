@@ -72,31 +72,7 @@ def add_common_options(parser):
         "--env-name",
         type=str,
         default="sat-v0",
-        help="Environment: sat-v0 (MiniSat) or maxsat-v0 (the branch and "
-             "bound of SMS++ on weighted MaxSAT, smspp/SMSppMaxSATEnv.py).")
-    parser.add_argument(
-        "--bnb-solver",
-        type=str,
-        default="CaDiCaLSATSolver",
-        help="maxsat-v0: the SATSolver of SMS++ in each node.")
-    parser.add_argument(
-        "--bnb-max-iter",
-        type=int,
-        default=20,
-        help="maxsat-v0: the calls of the SAT solver of OLL in each node.")
-    parser.add_argument(
-        "--bnb-features",
-        type=int,
-        default=1,
-        help="maxsat-v0: the rows of the vertices, 0 those of Graph-Q-SAT "
-             "(2 columns), 1 those of a weighted MaxSAT node (7 columns).")
-    parser.add_argument(
-        "--bnb-index-feature",
-        type=int,
-        default=0,
-        help="maxsat-v0: 1 adds to the rows of the vertices the index of the "
-             "variable over the number of variables (0 for a clause), by which "
-             "the rule of the cores breaks its ties.")
+        help="Environment: sat-v0 (MiniSat).")
     parser.add_argument(
         "--debug",
         action="store_true",
@@ -207,50 +183,6 @@ def build_eval_argparser():
 
 def build_argparser():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--pretrain-bc-steps",
-        type=int,
-        default=0,
-        help="maxsat-v0: batch updates of a pretraining on the transitions the "
-             "rule of the cores of SMS++ plays, with the TD loss plus the large "
-             "margin loss of DQfD (Hester et al., AAAI 2018), before the DQN; 0 "
-             "for none")
-    parser.add_argument(
-        "--bc-demo-transitions",
-        type=int,
-        default=20000,
-        help="maxsat-v0: the transitions of the rule of the cores collected for "
-             "the pretraining (at most --buffer-size)")
-    parser.add_argument(
-        "--bc-margin",
-        type=float,
-        default=0.8,
-        help="the margin of the large margin loss, by which the Q of the action "
-             "of the rule must exceed those of the others")
-    parser.add_argument(
-        "--bc-expert-set",
-        type=int,
-        default=1,
-        help="1: the expert actions of the pretraining are all those the rule "
-             "of the cores may take, any variable of largest core score with "
-             "its value in the best solution first (the rule breaks the ties "
-             "by an index the graph does not show; needs --bnb-features 1); 0: "
-             "the action the rule took")
-    parser.add_argument(
-        "--bc-grad-clip",
-        type=float,
-        default=10.0,
-        help="the gradient clipping of the pretraining")
-    parser.add_argument(
-        "--bc-lr",
-        type=float,
-        default=None,
-        help="the learning rate of the pretraining, --lr if not given")
-    parser.add_argument(
-        "--bc-lambda",
-        type=float,
-        default=1.0,
-        help="the weight of the large margin loss against the TD loss")
     parser.add_argument(
         "--lr",
         type=float,
@@ -638,16 +570,6 @@ def make_env(problems_paths, args, problems_list=None, test_mode=False):
     # non-standard return tuples are incompatible with the env-checker / OrderEnforcing
     # wrappers gym injects from 0.21 onwards. Direct construction is identical to what
     # gym.make produced on the original (unwrapped) gym and works on any gym/gymnasium.
-    if getattr(args, "env_name", "sat-v0") == "maxsat-v0":
-        from smspp.SMSppMaxSATEnv import SMSppMaxSATEnv
-        return SMSppMaxSATEnv(
-            problems_paths=problems_paths,
-            args=args,
-            test_mode=test_mode,
-            max_cap_fill_buffer=False if test_mode else args.max_cap_fill_buffer,
-            penalty_size=args.penalty_size if hasattr(args, "penalty_size") else None,
-            max_data_limit_per_set=max_data_limit_per_set
-        )
     return gym_sat_Env(
         problems_paths=problems_paths,
         problems_list=problems_list,

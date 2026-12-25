@@ -2,7 +2,6 @@ __pycache__
 
 runs/*/*.insyncdl
 runs/*/buffer.pkl
-smspp/build/
 
 # LaTeX build files of the note and of the slides
 *.aux
