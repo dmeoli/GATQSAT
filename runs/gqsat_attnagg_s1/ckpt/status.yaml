@@ -2,16 +2,6 @@
 args: !!python/object:argparse.Namespace
   activation: relu
   batch_updates: 50000
-  bc_demo_transitions: 20000
-  bc_expert_set: 1
-  bc_grad_clip: 10.0
-  bc_lambda: 1.0
-  bc_lr: null
-  bc_margin: 0.8
-  bnb_features: 1
-  bnb_index_feature: 0
-  bnb_max_iter: 20
-  bnb_solver: CaDiCaLSATSolver
   bsize: 64
   buffer_size: 20000
   compare_with_restarts: false
@@ -59,7 +49,6 @@ args: !!python/object:argparse.Namespace
   no_cuda: false
   opt: adam
   penalty_size: 0.1
-  pretrain_bc_steps: 0
   priority_alpha: 0.5
   priority_beta: 0.5
   save_freq: 500
